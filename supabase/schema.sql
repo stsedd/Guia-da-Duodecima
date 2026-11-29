@@ -1783,6 +1783,60 @@ grant execute on function public.imsg_grupo_pode_ler(uuid, timestamptz), public.
                           public.imsg_grupo_marcar_lida(uuid, uuid, bigint), public.imsg_adicionar_do_grupo(uuid, uuid, uuid),
                           public.imsg_adm_grupos(), public.imsg_adm_grupo_mensagens(uuid, bigint) to authenticated;
 
+-- ---------------------------------------------------------------------
+-- 10. Cargo de Mestre (substitui o antigo cargo "Staff"/admin)
+--    - Papéis: 'mestre' e 'dono'. Só os Donos dão ou tiram cargos (Praetorium).
+--    - Mestre: vê os personagens e as fichas de todos (só leitura) e os @ dos
+--      jogadores. Não lança fama, não edita personagens, não lê conversas.
+--    - O que era da Staff (fama sem link, editar/excluir personagens, auditoria,
+--      marcar membro) passa a ser só dos Donos: eh_admin() agora é "é dono".
+-- ---------------------------------------------------------------------
+update public.papeis set papel = 'mestre' where papel = 'admin';
+alter table public.papeis drop constraint if exists papeis_papel_check;
+alter table public.papeis add constraint papeis_papel_check check (papel in ('mestre', 'dono'));
+
+create or replace function public.eh_admin() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.papeis where usuario_id = auth.uid() and papel = 'dono');
+$$;
+
+create or replace function public.eh_mestre() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.papeis where usuario_id = auth.uid() and papel in ('mestre', 'dono'));
+$$;
+
+-- Mestres leem personagens (com a ficha), os perfis (para o @) e as imagens das fichas.
+drop policy if exists "personagens: ver os seus" on public.personagens;
+create policy "personagens: ver os seus" on public.personagens
+  for select using (jogador_id = (select auth.uid()) or (select public.eh_mestre()));
+drop policy if exists "perfis: o próprio e a Staff" on public.perfis;
+drop policy if exists "perfis: o próprio, mestres e Donos" on public.perfis;
+create policy "perfis: o próprio, mestres e Donos" on public.perfis
+  for select using (id = (select auth.uid()) or (select public.eh_mestre()));
+drop policy if exists "fichas: ver imagens" on storage.objects;
+create policy "fichas: ver imagens" on storage.objects for select to authenticated
+  using (bucket_id = 'fichas' and ((storage.foldername(name))[1] = (select auth.uid())::text or (select public.eh_mestre())));
+
+create or replace function public.definir_papel(alvo uuid, novo text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.eh_dono() then raise exception 'Só os Donos mudam cargos.' using errcode = '42501'; end if;
+  if novo is not null and novo not in ('mestre', 'dono') then raise exception 'Cargo inválido.'; end if;
+  if alvo = auth.uid() and novo is distinct from 'dono'
+     and (select count(*) from public.papeis where papel = 'dono') <= 1 then
+    raise exception 'Você é o único dono: promova outra pessoa antes.';
+  end if;
+  if novo is null then
+    delete from public.papeis where usuario_id = alvo;
+  else
+    insert into public.papeis (usuario_id, papel, concedido_por) values (alvo, novo, auth.uid())
+    on conflict (usuario_id) do update set papel = excluded.papel, concedido_por = excluded.concedido_por, concedido_em = now();
+  end if;
+end $$;
+
+revoke execute on function public.eh_mestre() from public, anon;
+grant execute on function public.eh_mestre() to authenticated;
+
 -- =====================================================================
 -- Depois do seu primeiro login no site, rode SÓ a linha abaixo (trocando
 -- SEU_ID_DISCORD pelo ID numérico da sua conta Discord verificada) para virar o dono:

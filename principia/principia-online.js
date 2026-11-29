@@ -54,8 +54,11 @@
     const data = iso => { try { return new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }); } catch { return ''; } };
     const dataHora = iso => { try { return new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
     const uid = () => S.session?.user?.id || null;
-    const ehStaff = () => S.conta?.papel === 'admin' || S.conta?.papel === 'dono';
+    // Cargos: 'dono' (administra tudo) e 'mestre' (vê as fichas de todos, só leitura).
+    // O antigo cargo "Staff" acabou: o que era dele agora é só dos Donos (ehStaff = é dono).
     const ehDono = () => S.conta?.papel === 'dono';
+    const ehStaff = ehDono;
+    const ehMestre = () => S.conta?.papel === 'mestre' || ehDono();
     const ehMembro = () => !!S.conta?.membro;
     const nomeDeus = id => (S.deuses || []).find(d => d.id === id)?.nome || id || '';
     const titulo = t => TITULOS[t || 'nenhum'] || TITULOS.nenhum;
@@ -277,7 +280,8 @@
     function aplicar() {
       html.classList.toggle('on-logado', !!uid());
       html.classList.toggle('on-membro', ehMembro());
-      html.classList.toggle('on-staff', ehStaff());
+      html.classList.toggle('on-staff', ehMestre()); // mostra o Praetorium (mestres e Donos)
+      html.classList.toggle('on-dono', ehDono());
       renderChip();
       travarFicha();
       // A Minha Ficha (principia/ficha/nuvem.js) escuta isto para sincronizar com a conta certa.
@@ -285,7 +289,7 @@
       if (WM.isOpen('conta')) renderConta();
       if (WM.isOpen('famae')) { renderFamae(); if (!S.tabula) carregarTabula(); }
       if (WM.isOpen('praetorium')) renderPraetorium();
-      if (!ehStaff() && WM.isOpen('praetorium')) WM.close('praetorium');
+      if (!ehMestre() && WM.isOpen('praetorium')) WM.close('praetorium');
     }
 
     /* Selo da conta no canto inferior esquerdo: avatar e @ do Discord. */
@@ -301,13 +305,13 @@
       if (S.carregando) { inner = '<span class="on-spin" aria-hidden="true"></span><span>Conta</span>'; cls += ' is-loading'; }
       else if (p) {
         inner = `${p.avatar_url ? `<img src="${esc(p.avatar_url)}" alt="" referrerpolicy="no-referrer">` : '<span class="on-chip-ini" aria-hidden="true">' + esc((p.nome_exibicao || p.discord_usuario || '?').slice(0, 1).toUpperCase()) + '</span>'}<span>@${esc(p.discord_usuario || 'conta')}</span><i class="on-chip-dot" aria-hidden="true"></i>`;
-        cls += ehStaff() ? ' is-staff' : ehMembro() ? ' is-membro' : ' is-visitante';
+        cls += ehMestre() ? ' is-staff' : ehMembro() ? ' is-membro' : ' is-visitante';
       } else {
         inner = '<svg class="os-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 19.5c1.2-3.6 3.9-5.4 7-5.4s5.8 1.8 7 5.4"/></svg><span>' + (ON ? 'Entrar' : 'Visitante') + '</span>';
         cls += ' is-out';
       }
       chip.className = cls;
-      chip.title = p ? `${p.nome_exibicao || p.discord_usuario} · ${ehStaff() ? 'Staff' : ehMembro() ? 'membro da Duodécima' : 'visitante'}` : ON ? 'Entrar com o Discord' : 'Contas ainda não ativadas';
+      chip.title = p ? `${p.nome_exibicao || p.discord_usuario} · ${ehDono() ? 'Dono' : ehMestre() ? 'Mestre' : ehMembro() ? 'membro da Duodécima' : 'visitante'}` : ON ? 'Entrar com o Discord' : 'Contas ainda não ativadas';
       chip.innerHTML = inner;
     }
 
@@ -338,7 +342,7 @@
       if (S.carregando) { contaBody.innerHTML = carregando('Abrindo sua conta…'); return; }
       if (!uid()) { contaBody.innerHTML = telaEntrar(); return; }
       const p = S.conta?.perfil || {};
-      const status = ehDono() ? 'Dono' : ehStaff() ? 'Staff' : ehMembro() ? 'Membro' : 'Visitante';
+      const status = ehDono() ? 'Dono' : ehMestre() ? 'Mestre' : ehMembro() ? 'Membro' : 'Visitante';
       contaBody.innerHTML = `
         <header class="on-me">
           ${p.avatar_url ? `<img class="on-avatar" src="${esc(p.avatar_url)}" alt="" referrerpolicy="no-referrer">` : '<span class="on-avatar on-avatar--ini" aria-hidden="true">' + esc((p.nome_exibicao || '?').slice(0, 1)) + '</span>'}
@@ -349,7 +353,7 @@
         ${ehMembro() ? secaoPersonagens() : avisoVisitante()}
         <footer class="on-foot">
           <button class="os-btn" type="button" data-on="sair">Sair</button>
-          ${ehStaff() ? '<button class="os-btn" type="button" data-app="praetorium">Abrir o Praetorium</button>' : ''}
+          ${ehMestre() ? '<button class="os-btn" type="button" data-app="praetorium">Abrir o Praetorium</button>' : ''}
           <details class="on-danger"><summary>Excluir minha conta</summary>
             <p>Apaga o seu perfil, todos os seus personagens e os lançamentos de fama deles. Não dá para desfazer.</p>
             <button class="os-btn on-btn-danger" type="button" data-on="excluir-conta">Excluir minha conta e meus personagens</button>
@@ -594,23 +598,30 @@
        ====================================================================== */
     const admBody = $('#onAdmBody');
     async function carregarAdm() {
-      if (!S.sb || !ehStaff()) return;
+      if (!S.sb || !ehMestre()) return;
       try {
-        const [personagens, perfis, papeis, fama, auditoria] = await Promise.all([db.todos(), db.perfis(), db.papeis(), db.famaRecente(), db.auditoria()]);
-        Object.assign(S.adm, { personagens, perfis, fama, auditoria, papeis: Object.fromEntries(papeis.map(p => [p.usuario_id, p.papel])), carregado: true });
+        if (ehDono()) {
+          const [personagens, perfis, papeis, fama, auditoria] = await Promise.all([db.todos(), db.perfis(), db.papeis(), db.famaRecente(), db.auditoria()]);
+          Object.assign(S.adm, { personagens, perfis, fama, auditoria, papeis: Object.fromEntries(papeis.map(p => [p.usuario_id, p.papel])), carregado: true });
+        } else {
+          // Mestre: só a lista de personagens (para ver as fichas) e os @ dos jogadores.
+          const [personagens, perfis] = await Promise.all([db.todos(), db.perfis()]);
+          Object.assign(S.adm, { personagens, perfis, fama: [], auditoria: [], papeis: {}, aba: 'personagens', carregado: true });
+        }
       } catch (err) { toast(msgErro(err)); }
       await carregarDeuses();
       renderPraetorium();
     }
     const perfilDe = id => S.adm.perfis.find(p => p.id === id);
-    const arroba = id => { const p = perfilDe(id); return p ? (p.discord_usuario || p.nome_exibicao ? '@' + (p.discord_usuario || p.nome_exibicao) : 'jogador sem nome') : id ? 'conta excluída' : 'Staff'; };
+    const arroba = id => { const p = perfilDe(id); return p ? (p.discord_usuario || p.nome_exibicao ? '@' + (p.discord_usuario || p.nome_exibicao) : 'jogador sem nome') : id ? 'conta excluída' : 'sem jogador'; };
     const nomePersonagem = id => S.adm.personagens.find(p => p.id === id)?.nome || 'personagem excluído';
     function renderPraetorium() {
       if (!admBody) return;
-      if (!ehStaff()) { admBody.innerHTML = vazio('Área da Staff', 'O Praetorium abre só para contas da Staff.'); return; }
+      if (!ehMestre()) { admBody.innerHTML = vazio('Área de Mestres e Donos', 'O Praetorium abre só para mestres e Donos.'); return; }
       if (!S.adm.carregado) { admBody.innerHTML = carregando('Abrindo o Praetorium…'); return; }
-      const abas = [['personagens', 'Personagens', S.adm.personagens.filter(p => !p.excluido_em).length], ['fama', 'Fama', S.adm.fama.length], ['jogadores', 'Jogadores', S.adm.perfis.length], ['auditoria', 'Auditoria', S.adm.auditoria.length]];
-      const corpo = { personagens: admPersonagens, fama: admFama, jogadores: admJogadores, auditoria: admAuditoria }[S.adm.aba] || admPersonagens;
+      const abas = [['personagens', 'Personagens', S.adm.personagens.filter(p => !p.excluido_em).length], ['fama', 'Fama', S.adm.fama.length], ['jogadores', 'Jogadores', S.adm.perfis.length], ['auditoria', 'Auditoria', S.adm.auditoria.length]]
+        .filter(([k]) => ehDono() || k === 'personagens');
+      const corpo = (ehDono() ? { personagens: admPersonagens, fama: admFama, jogadores: admJogadores, auditoria: admAuditoria }[S.adm.aba] : null) || admPersonagens;
       admBody.innerHTML = `
         <nav class="on-tabs" role="tablist">${abas.map(([k, t, n]) => `<button type="button" role="tab" aria-selected="${S.adm.aba === k}" data-on="aba" data-aba="${k}">${t}<small>${n}</small></button>`).join('')}
           <button class="os-btn os-btn--ghost on-tabs-refresh" type="button" data-on="adm-atualizar">Atualizar</button></nav>
@@ -620,14 +631,16 @@
     const filtraAdm = txt => { const n = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); return !S.adm.q || n(txt).includes(n(S.adm.q)); };
     function admPersonagens() {
       const lista = S.adm.personagens.filter(p => filtraAdm(`${p.nome} ${arroba(p.jogador_id)} ${nomeDeus(p.divindade)}`));
-      return `<div class="on-sec-head"><h3>Personagens</h3>${S.adm.novo ? '' : '<button class="os-btn" type="button" data-on="adm-novo">Cadastrar personagem</button>'}</div>
+      const dono = ehDono();
+      return `<div class="on-sec-head"><h3>Personagens</h3>${S.adm.novo || !dono ? '' : '<button class="os-btn" type="button" data-on="adm-novo">Cadastrar personagem</button>'}</div>
+        ${dono ? '' : '<p class="on-hint" style="margin:0 0 12px">Como mestre, você vê as fichas de todos só para leitura. Mudanças em personagens e fama são feitas pelos Donos.</p>'}
         ${S.adm.novo ? formPersonagem({}, true) : ''}
         <div class="on-table" role="table">${lista.map(p => S.adm.editando === p.id ? formPersonagem(p, true) : `
           <div class="on-tr${p.excluido_em ? ' is-removido' : ''}" role="row" data-id="${esc(p.id)}">
             <span class="on-td on-td--main"><b>${esc(p.nome)}</b><small>${esc(prole(p))} · ${esc(arroba(p.jogador_id))}${p.publico ? '' : ' · oculto da Tabula'}${p.excluido_em ? ' · excluído em ' + data(p.excluido_em) : ''}</small></span>
             <span class="on-td">${badge(p.titulo, p.elegivel_rebento)}${p.titulo_minimo ? `<small class="on-muted">mínimo: ${esc(titulo(p.titulo_minimo))}</small>` : ''}</span>
             <span class="on-td on-td--num">${sinal(p.fama)}</span>
-            <span class="on-td on-td--act">${p.ficha_salva_em && !p.excluido_em ? '<button class="os-btn os-btn--ghost" type="button" data-on="adm-ver-ficha" title="Abrir a ficha deste personagem só para leitura">Ver ficha</button>' : ''}${p.excluido_em ? '<button class="os-btn os-btn--ghost" type="button" data-on="adm-restaurar">Restaurar</button>' : '<button class="os-btn os-btn--ghost" type="button" data-on="adm-editar">Editar</button><button class="os-btn os-btn--ghost on-btn-danger" type="button" data-on="adm-excluir">Excluir</button>'}</span>
+            <span class="on-td on-td--act">${p.ficha_salva_em && !p.excluido_em ? '<button class="os-btn os-btn--ghost" type="button" data-on="adm-ver-ficha" title="Abrir a ficha deste personagem só para leitura">Ver ficha</button>' : ''}${!dono ? '' : p.excluido_em ? '<button class="os-btn os-btn--ghost" type="button" data-on="adm-restaurar">Restaurar</button>' : '<button class="os-btn os-btn--ghost" type="button" data-on="adm-editar">Editar</button><button class="os-btn os-btn--ghost on-btn-danger" type="button" data-on="adm-excluir">Excluir</button>'}</span>
           </div>`).join('') || '<p class="on-muted">Nenhum personagem.</p>'}</div>`;
     }
     function admFama() {
@@ -660,7 +673,7 @@
           <span class="on-td"><span class="on-status on-status--${membro ? 'membro' : 'visitante'}">${membro ? 'Membro' : 'Visitante'}</span>${p.membro_verificado_em ? `<small class="on-muted">conferido em ${data(p.membro_verificado_em)}</small>` : ''}</span>
           <span class="on-td on-td--act">
             <button class="os-btn os-btn--ghost" type="button" data-on="adm-membro" data-valor="${membro ? '0' : '1'}">${membro ? 'Marcar visitante' : 'Marcar membro'}</button>
-            ${ehDono() ? `<select data-on-papel aria-label="Papel de @${esc(p.discord_usuario || '')}">${opcoes([['admin', 'Staff'], ['dono', 'Dono']], papel, 'Jogador')}</select>` : papel ? `<span class="on-status on-status--staff">${papel === 'dono' ? 'Dono' : 'Staff'}</span>` : ''}
+            ${ehDono() ? `<select data-on-papel aria-label="Papel de @${esc(p.discord_usuario || '')}">${opcoes([['mestre', 'Mestre'], ['dono', 'Dono']], papel, 'Jogador')}</select>` : papel ? `<span class="on-status on-status--staff">${papel === 'dono' ? 'Dono' : 'Mestre'}</span>` : ''}
           </span>
         </div>`;
       }).join('') || '<p class="on-muted">Ninguém ainda.</p>'}</div>`;
@@ -708,7 +721,7 @@
       if (!sel) return;
       const alvo = sel.closest('[data-perfil]')?.dataset.perfil;
       const novo = sel.value || null;
-      if (!confirm(`Mudar o papel de ${arroba(alvo)} para ${novo === 'dono' ? 'Dono' : novo === 'admin' ? 'Staff' : 'Jogador'}?`)) { renderPraetorium(); return; }
+      if (!confirm(`Mudar o papel de ${arroba(alvo)} para ${novo === 'dono' ? 'Dono' : novo === 'mestre' ? 'Mestre' : 'Jogador'}?`)) { renderPraetorium(); return; }
       try { await db.definirPapel(alvo, novo); toast('Papel atualizado.'); await carregarAdm(); if (alvo === uid()) { await carregarConta(); aplicar(); } } catch (err) { toast(msgErro(err)); renderPraetorium(); }
     });
     admBody?.addEventListener('submit', async e => {
@@ -747,7 +760,7 @@
           await A.openUtil('ficha', null);
           const dados = await window.FichaGuia?.nuvem?.lerFichaDaConta?.(id);
           if (!dados) throw new Error('Não consegui abrir esta ficha.');
-          await window.FichaGuia.abrirTemporaria(dados, 'de ' + arroba(p?.jogador_id) + ' · só leitura');
+          await window.FichaGuia.abrirTemporaria(dados, (p?.jogador_id ? 'de ' + arroba(p.jogador_id) : 'sem jogador') + ' · só leitura');
         } catch (err) { toast(msgErro(err)); }
         return;
       }
@@ -767,7 +780,7 @@
     if (fichaHook) P.hooks.ficha = { ...fichaHook, open() { travarFicha(); return fichaHook.open?.(); } };
 
     // Para depuração no console e testes: o estado e as funções de dados.
-    P.online = { ativo: ON, estado: S, db, aplicar, entrar, sair, msgErro, linkFama, ehStaff, recarregarMeus: () => (uid() && ehMembro() ? recarregarMeus() : null) };
+    P.online = { ativo: ON, estado: S, db, aplicar, entrar, sair, msgErro, linkFama, ehStaff, ehMestre, ehDono, recarregarMeus: () => (uid() && ehMembro() ? recarregarMeus() : null) };
     iniciar();
   }
 
