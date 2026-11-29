@@ -120,6 +120,7 @@
        Ex.: "Cura 3d8 + Fé · em água, +1d4 + Fé no início do turno" → "3d8"; "+2 Defesa e RD" → "+2". */
     function destaqueEfeito(resumo) {
       const tudo = String(resumo || '');
+      if (/no (valor )?m[aá]ximo/i.test(tudo)) return { valor: 'MÁX', texto: tudo };
       // Efeito que se repete a cada turno: o destaque é o dado da parte "no início do turno".
       const t = tudo.split(/\s·\s|,\s/).find(p => /in[ií]cio do (seu )?turno|a cada turno|todo turno/i.test(p)) || tudo;
       const dado = t.match(/[+−-]?\s?\d*d\d+/i);

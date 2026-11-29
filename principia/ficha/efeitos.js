@@ -333,6 +333,129 @@
       "+1 em ataques corpo a corpo (+2 com dois aliados próximos afetados)",
       "+2 em testes, ataques, defesas e resistências · RD 1d6 uma vez por turno"
     ]
+  },
+  /* ---- Vesta (efeitos em aliados; textos resumidos do Core) ---- */
+  {
+    "god": "vesta", "source": "Vesta", "id": "manto-chama", "name": "Manto da Chama Sagrada",
+    "rounds": [2, 2, 2],
+    "labels": [
+      "+1 Defesa · reduz o 1º dano de cada turno em 1d6 + Fé · +1d4 de HP no início do turno",
+      "+2 Defesa · reduz o 1º dano de cada turno em 1d8 + Fé · +1d4 de HP no início do turno",
+      "+2 Defesa · reduz o 1º dano de cada turno em 2d6 + Fé · +1d4 de HP no início do turno"
+    ]
+  },
+  {
+    "god": "vesta", "source": "Vesta", "id": "bencao-ignea", "name": "Bênção Ígnea",
+    "rounds": [2, 2, 3],
+    "labels": [
+      "+1 em ataque ou defesa (o que foi escolhido na conjuração)",
+      "+2 em ataque ou defesa (o que foi escolhido para você)",
+      "+3 em ataque ou defesa (o que foi escolhido para você) · +1d4 em toda cura recebida"
+    ]
+  },
+  {
+    "god": "vesta", "source": "Vesta", "id": "laminas-lareira", "name": "Lâminas da Lareira",
+    "rounds": [2, 2, 3],
+    "labels": [
+      "+1d4 de dano ígneo ao acertar com a arma imbuída",
+      "+1d4 de dano ígneo ao acertar com a arma imbuída",
+      "+1d6 de dano ígneo ao acertar com a arma (ou ataque natural/desarmado)"
+    ]
+  },
+  {
+    "god": "vesta", "source": "Vesta", "id": "chamas-curativas", "name": "Chamas Curativas",
+    "rounds": [0, 0, 1],
+    "labels": [
+      "Cura imediata · 1d6 + Fé",
+      "Cura imediata · 2d6 + Fé · pode remover ou reduzir uma condição leve",
+      "Cura 3d6 + Fé · +1d4 de HP no início do próximo turno"
+    ]
+  },
+  {
+    "god": "vesta", "source": "Vesta", "id": "bastiao-esperanca", "name": "Bastião da Esperança",
+    "rounds": [2, 3, 3],
+    "labels": [
+      "Na área: dados de cura de HP ou sanidade no valor máximo, 1 vez por turno",
+      "Na área: dados de cura de HP ou sanidade sempre no valor máximo",
+      "Na área: curas no máximo · 1º aliado curado na rodada ganha 1d6 de HP ou sanidade temporária"
+    ]
+  },
+  {
+    "god": "vesta", "source": "Vesta", "id": "santuario-vesta", "name": "Santuário de Vesta",
+    "rounds": [2, 3, 3],
+    "labels": [
+      "Na área: reduz o 1º dano de cada turno em 1d8 + Fé · +1d8 + Fé de HP no início do turno",
+      "Na área: reduz o 1º dano de cada turno em 2d6 + Fé · +1d10 + Fé de HP no início do turno",
+      "Na área: reduz o 1º dano de cada turno em 2d8 + Fé · 1ª queda a 0 HP fica com 1 HP · +2d6 + Fé de HP no início do turno"
+    ]
+  },
+  {
+    "god": "vesta", "source": "Vesta", "id": "presenca-lar", "name": "Presença do Lar",
+    "rounds": [0, 0, 0],
+    "labels": [
+      "+1 contra medo leve, pressão emocional, desespero e frio sobrenatural (perto da prole)",
+      "+2 contra medo, Abalado, hesitação, pânico leve e instabilidade emocional (perto da prole)",
+      "+2 contra medo e Abalado · 1 vez por combate, ignora Abalado ou Apavorado por 1 turno"
+    ]
+  },
+  /* ---- Febo ---- */
+  {
+    "god": "febo", "source": "Febo", "id": "auxilio-luminoso", "name": "Auxílio Luminoso",
+    "rounds": [1, 1, 1],
+    "labels": [
+      "+1 em um ataque, defesa, resistência ou teste até o próximo turno",
+      "+2 em um ataque, defesa, resistência ou teste até o próximo turno",
+      "+2 (ou +3 se for o único alvo) em um ataque, defesa, resistência ou teste até o próximo turno"
+    ]
+  },
+  /* ---- Victoria (kit atual no Core) ---- */
+  {
+    "god": "victoria", "source": "Victoria", "id": "clamor-vitoria", "name": "Clamor da Vitória",
+    "rounds": [0, 2, 3],
+    "labels": [
+      "1d8 + Carisma de energia temporária · +1 na próxima ação ligada ao objetivo",
+      "2d8 + Carisma de energia temporária · +2 contra medo, intimidação e pressão psicológica",
+      "2d8 + Carisma de energia temporária · +2 contra medo · crítico, inimigo derrotado ou obstáculo superado: +1d8 de energia"
+    ]
+  },
+  {
+    "god": "victoria", "source": "Victoria", "id": "estandarte-vitoria", "name": "Estandarte da Vitória",
+    "rounds": [0, 2, 3],
+    "labels": [
+      "Recupera 2d8 + Carisma de sanidade (ou sanidade temporária)",
+      "Sanidade 2d10 + Carisma · +2 contra medo, desespero e pressão psicológica",
+      "Sanidade 2d12 + Carisma · +2 contra medo · resistência contra desistência e colapso emocional"
+    ]
+  },
+  {
+    "god": "victoria", "source": "Victoria", "id": "presenca-triunfante", "name": "Presença Triunfante",
+    "rounds": [0, 0, 0],
+    "labels": [
+      "Vantagem na próxima rolagem · 1 vez por combate ou cena de disputa",
+      "Vantagem na próxima rolagem · 1 vez por combate ou cena de disputa",
+      "Vantagem na próxima rolagem · 1 vez por combate ou cena de disputa"
+    ]
+  },
+  /* ---- Aquilon (só a 3ª estaca beneficia aliados) ---- */
+  {
+    "god": "aquilon", "source": "Aquilon", "id": "muralha-norte", "name": "Muralha do Norte",
+    "rounds": [2, 2, 3],
+    "labels": [
+      "Cobertura atrás da muralha",
+      "Cobertura atrás da muralha",
+      "+2 em defesa contra ataques à distância (protegido pela muralha)"
+    ],
+    "min": 2
+  },
+  {
+    "god": "aquilon", "source": "Aquilon", "id": "inverno-primordial", "name": "Inverno Primordial",
+    "rounds": [2, 3, 3],
+    "labels": [
+      "Dentro da área",
+      "Dentro da área",
+      "Ignora penalidades de frio · +2 em deslocamento ou defesa dentro da área"
+    ],
+    "min": 2
   }
 ]);
   const archived = new Set(['exploradora-natural','crescimento-purificacao','geocinese']);
@@ -380,6 +503,7 @@
     const mist = highest('bencao-oceanica'), storm = highest('cataclismo');
     const defense = mist < 0 ? 0 : mist === 0 ? 1 : 2;
     const daylight = highest('senhor-dia') + 1;
+    const mantoV = highest('manto-chama'), manto = mantoV < 0 ? 0 : mantoV === 0 ? 1 : 2; // Manto da Chama Sagrada (Vesta)
     const dedication = list.find(e => e.id === 'dedicacao-compartilhada');
     const fortune = list.find(e => e.id === 'bencao-boa-hora' || e.id === 'mau-agouro');
     const aura = highest('aura-protecao') + 1, life = highest('discipula-vida');
@@ -387,7 +511,7 @@
     const insight = janus < 0 ? 0 : janus === 2 ? 2 : 1;
     const glory = list.find(e => e.id === 'gloria-roma');
     const melee = !glory || glory.tier === 2 ? 0 : (glory.tier === 1 && glory.formation ? 2 : 1);
-    return {resistance:aura, advantage:life >= 0, melee, insight, stealth:highest('veu-natureza') === 2 ? 3 : 0, defense:defense + insight + Math.max(0,life) + (highest('dominio-correntes') >= 0 ? 2 : 0), reduction:defense + (storm < 0 ? 0 : storm === 0 ? 2 : 4), d20:daylight + (glory?.tier === 2 ? 2 : 0) + (dedication ? dedication.tier + 1 : 0),
+    return {resistance:aura, advantage:life >= 0, melee, insight, stealth:highest('veu-natureza') === 2 ? 3 : 0, defense:defense + manto + insight + Math.max(0,life) + (highest('dominio-correntes') >= 0 ? 2 : 0), reduction:defense + (storm < 0 ? 0 : storm === 0 ? 2 : 4), d20:daylight + (glory?.tier === 2 ? 2 : 0) + (dedication ? dedication.tier + 1 : 0),
       fortune:fortune ? (fortune.id === 'mau-agouro' ? -1 : 1) : 0};
   }
   window.FichaEfeitos = {catalog, find, aceitaQuerido, normalize, add, advance, bonuses};
