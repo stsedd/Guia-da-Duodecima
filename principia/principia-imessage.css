@@ -237,3 +237,13 @@
   .im-main.tem-contato>.im-thread{display:none}
   .im-contato{border-left:0}
 }
+
+/* v1.2: foto e status editáveis direto em "Meu perfil" */
+label.im-foto-edit{display:block;cursor:pointer;border-radius:50%}
+label.im-foto-edit:hover .im-av{filter:brightness(.85)}
+label.im-foto-edit:focus-within{outline:2px solid var(--os-focus);outline-offset:4px}
+.im-foto-input{position:absolute;width:1px;height:1px;margin:0;padding:0;opacity:0;overflow:hidden;clip:rect(0 0 0 0);pointer-events:none}
+.im-foto-acoes{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:4px}
+.im-foto-escolher{position:relative;cursor:pointer}
+.im-foto-escolher:focus-within{outline:2px solid var(--os-focus);outline-offset:2px}
+.im-side-head .im-icone+.im-icone{margin-left:-2px}

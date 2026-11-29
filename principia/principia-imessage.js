@@ -220,10 +220,11 @@
         <header class="im-side-head">
           <button class="im-quem" type="button" data-im="menu" aria-expanded="${M.menu}" aria-haspopup="true">
             ${adm ? '<span class="im-av im-av--dono" aria-hidden="true">' + svg('shield') + '</span>' : avatar(p)}
-            <span class="im-quem-txt"><b>${adm ? 'Todas as conversas' : esc(p?.nome || '')}</b><small>${adm ? 'Visão dos Donos · só leitura' : esc(p?.personagem || '')}</small></span>
+            <span class="im-quem-txt"><b>${adm ? 'Todas as conversas' : esc(p?.nome || '')}</b><small>${adm ? 'Visão dos Donos · só leitura' : esc(p?.recado || p?.personagem || '')}</small></span>
             <svg class="os-svg im-quem-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
             ${!adm && outros.some(x => x.nao_lidas) ? '<i class="im-ponto" title="Há mensagens em outro perfil"></i>' : ''}
           </button>
+          ${adm ? '' : `<button class="im-icone" type="button" data-im="perfil" title="Editar meu perfil: foto e status" aria-label="Editar meu perfil: foto e status"><svg class="os-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button>`}
           ${adm ? '' : `<button class="im-icone" type="button" data-im="adicionar" title="Adicionar contato pela chave" aria-label="Adicionar contato"><svg class="os-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>`}
         </header>
         ${M.menu ? `<div class="im-menu" role="menu">
@@ -234,7 +235,7 @@
         ${M.erro ? `<p class="on-alert" role="alert">${esc(M.erro)}</p>` : ''}
         <div class="im-lista" role="list">${adm ? listaAdm() : listaPerfil()}</div>
         <footer class="im-side-foot">
-          ${adm ? '' : `<button class="os-btn os-btn--ghost" type="button" data-im="perfil">${svg('user')}Meu perfil e chave</button>`}
+          ${adm ? '' : `<button class="os-btn os-btn--ghost" type="button" data-im="perfil">${svg('user')}Meu perfil: foto, status e chave</button>`}
           <a class="im-discord" href="${esc(A.IMESSAGE_DISCORD || '#')}" target="_blank" rel="noopener noreferrer">Canal antigo no Discord ↗</a>
         </footer>`;
     }
@@ -280,31 +281,35 @@
       const editar = !!p;
       const livres = M.livres;
       return `<form class="on-form im-form" data-im-form="${editar ? 'editar' : 'criar'}">
-        <h3 class="im-form-tit">${editar ? 'Editar perfil' : M.perfis.length ? 'Novo perfil' : 'Crie o perfil do seu personagem'}</h3>
+        <h3 class="im-form-tit">${editar ? 'Nome, status e cor' : M.perfis.length ? 'Novo perfil' : 'Crie o perfil do seu personagem'}</h3>
         ${editar ? '' : '<p class="on-hint">Cada personagem tem o próprio perfil e a própria chave de acesso. Só quem tiver a chave consegue falar com ele.</p>'}
         ${editar ? '' : `<label class="on-field on-field--wide"><span>Personagem</span><select name="personagem" required>${livres.map(x => `<option value="${esc(x.id)}">${esc(x.nome)}</option>`).join('')}</select></label>`}
         <label class="on-field on-field--wide"><span>Nome no iMessage</span><input name="nome" required maxlength="40" autocomplete="off" value="${esc(p?.nome || livres[0]?.nome || '')}" placeholder="Como os contatos veem este personagem"></label>
-        <label class="on-field on-field--wide"><span>Recado <small>(opcional)</small></span><input name="recado" maxlength="140" autocomplete="off" value="${esc(p?.recado || '')}" placeholder="Ex.: em patrulha até o pôr do sol"></label>
+        <label class="on-field on-field--wide"><span>Status <small>(opcional, aparece embaixo do nome)</small></span><input name="recado" maxlength="140" autocomplete="off" value="${esc(p?.recado || '')}" placeholder="Ex.: em patrulha até o pôr do sol"></label>
         <fieldset class="im-cores"><legend>Cor</legend>${CORES.map(([c, nome], i) => `<label class="im-cor im-cor-${c}" title="${nome}"><input type="radio" name="cor" value="${c}"${(p ? p.cor === c : i === 0) ? ' checked' : ''}><span class="os-vh">${nome}</span></label>`).join('')}</fieldset>
-        <div class="on-actions">${editar ? '<button class="os-btn" type="button" data-im="cancelar-edicao">Cancelar</button>' : ''}<button class="os-btn os-btn--primary" type="submit">${editar ? 'Salvar' : 'Criar perfil'}</button></div>
+        <div class="on-actions"><button class="os-btn os-btn--primary" type="submit">${editar ? 'Salvar alterações' : 'Criar perfil'}</button></div>
       </form>`;
     }
     let editandoPerfil = false;
     function telaPerfil() {
       const p = perfilAtual();
       if (!p) return '';
-      if (editandoPerfil) return `<div class="im-painel">${voltar}${formPerfil(p)}</div>`;
+      // Foto e dados editáveis direto, sem passo extra (como o perfil do WhatsApp).
       return `<div class="im-painel">${voltar}
         <div class="im-cartao">
-          <div class="im-foto-edit">
+          <label class="im-foto-edit" title="Escolher foto de perfil">
             ${avatar(p, 'im-av--g')}
-            <label class="im-foto-btn" title="Escolher foto de perfil">${M.enviandoFoto ? '<span class="on-spin" aria-hidden="true"></span>' : '<svg class="os-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3v10H4z"/><circle cx="12" cy="13" r="3.4"/></svg>'}<span class="os-vh">Escolher foto de perfil</span><input type="file" accept="image/*" data-im-foto hidden${M.enviandoFoto ? ' disabled' : ''}></label>
+            <span class="im-foto-btn" aria-hidden="true">${M.enviandoFoto ? '<span class="on-spin"></span>' : '<svg class="os-svg" viewBox="0 0 24 24"><path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3v10H4z"/><circle cx="12" cy="13" r="3.4"/></svg>'}</span>
+            <span class="os-vh">Escolher foto de perfil</span>
+            <input type="file" accept="image/*" data-im-foto class="im-foto-input"${M.enviandoFoto ? ' disabled' : ''}>
+          </label>
+          <div class="im-foto-acoes">
+            <label class="os-btn os-btn--primary im-foto-escolher">${p.foto ? 'Trocar foto' : 'Escolher foto'}<input type="file" accept="image/*" data-im-foto class="im-foto-input"${M.enviandoFoto ? ' disabled' : ''}></label>
+            ${p.foto ? '<button class="os-btn os-btn--ghost" type="button" data-im="tirar-foto">Remover</button>' : ''}
           </div>
-          ${p.foto ? '<button class="im-link" type="button" data-im="tirar-foto">Remover foto</button>' : '<small class="im-foto-dica">Toque na câmera para escolher uma foto.</small>'}
-          <b>${esc(p.nome)}</b>
-          <small>${esc(p.personagem)}${p.recado ? ' · ' + esc(p.recado) : ''}</small>
-          <button class="os-btn os-btn--ghost" type="button" data-im="editar-perfil">Editar perfil</button>
+          <small class="im-foto-dica">${esc(p.personagem)}</small>
         </div>
+        ${formPerfil(p)}
         <section class="im-chave">
           <h3>Chave de acesso</h3>
           <p>Passe esta chave em on para quem pode falar com ${esc(p.nome)}. Quem adicionar a chave aparece nas suas conversas.</p>
