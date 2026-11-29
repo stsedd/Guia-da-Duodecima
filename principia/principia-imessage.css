@@ -247,3 +247,62 @@ label.im-foto-edit:focus-within{outline:2px solid var(--os-focus);outline-offset
 .im-foto-escolher{position:relative;cursor:pointer}
 .im-foto-escolher:focus-within{outline:2px solid var(--os-focus);outline-offset:2px}
 .im-side-head .im-icone+.im-icone{margin-left:-2px}
+
+/* ---------- v1.3: grupos ---------- */
+.im-av--grupo{background:linear-gradient(160deg,#3a2a2d,#1f1517);color:#e7cd8e}
+.im-av--grupo .os-svg{width:58%;height:58%;stroke-width:1.7}
+.im-item.is-inativo{opacity:.7}
+.im-prev-autor{font-weight:600;color:var(--os-win-ink)}
+
+/* Menu do + */
+.im-menu--mais{left:auto;right:10px;width:min(280px,calc(100% - 20px))}
+.im-menu-ico{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:50%;background:var(--os-win-soft);color:var(--os-win-ink)}
+.im-menu-ico .os-svg{width:19px;height:19px;margin:0}
+.im-menu--mais button{padding:9px 8px}
+
+/* Escolha de contatos (novo grupo / adicionar) */
+.im-escolha{display:grid;gap:2px;max-height:320px;overflow:auto;padding:4px;border-radius:12px;background:var(--os-win-bg);border:1px solid var(--os-win-line);text-transform:none;letter-spacing:0}
+.im-escolha-item{position:relative;display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:10px;cursor:pointer;color:var(--os-win-ink);font:600 13.5px/1.25 var(--os-font-ui)}
+.im-escolha-item:hover{background:var(--os-win-soft)}
+.im-escolha-item>span:not(.im-av){flex:1;min-width:0;display:grid;gap:2px}
+.im-escolha-item small{font-weight:500;font-size:11.5px;color:var(--os-win-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.im-escolha-item .im-av{width:34px;height:34px;font-size:12px}
+.im-escolha-item input{position:absolute;opacity:0;pointer-events:none}
+.im-check{width:20px;height:20px;flex:none;border-radius:50%;border:2px solid var(--os-win-line)}
+.im-escolha-item input:checked~.im-check{border-color:#4fc06c;background:#4fc06c url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 12.5 4 4 8-9"/></svg>') center/14px no-repeat}
+.im-escolha-item:has(input:focus-visible){outline:2px solid var(--os-focus)}
+.im-escolha-vazia{margin:4px 0}
+.im-add-grupo{justify-items:stretch;text-align:left}
+
+/* Conversa em grupo: avisos, nome e foto de quem fala */
+.im-aviso{display:flex;justify-content:center;margin:6px 0 10px}
+.im-aviso span{max-width:85%;padding:4px 12px;border-radius:10px;background:rgba(201,164,92,.12);border:1px solid rgba(201,164,92,.22);color:var(--os-win-muted);font-size:11.5px;line-height:1.4;text-align:center}
+.im-msg{display:flex;align-items:flex-end;gap:8px}
+.im-msg-col{display:grid;justify-items:start;min-width:0}
+.im-msg.is-minha .im-msg-col{justify-items:end}
+.im-msg-av{width:30px;flex:none;align-self:flex-end;margin-bottom:18px}
+.im-msg.is-seguida .im-msg-av{margin-bottom:0}
+.im-msg-av .im-av{width:30px;height:30px;font-size:11px}
+.im-msg.is-grupo{max-width:min(84%,600px)}
+.im-autor[class*="im-cor-"]{color:var(--im-c);filter:brightness(1.45)}
+html[data-theme="light"] .im-autor[class*="im-cor-"]{filter:none}
+
+/* Dados do grupo */
+.im-grupo-nome{display:flex;gap:8px;width:100%;max-width:280px}
+.im-grupo-nome input{all:unset;box-sizing:border-box;flex:1;min-width:0;height:36px;padding:0 12px;border-radius:10px;background:var(--os-win-bg);border:1px solid var(--os-win-line);font:700 15px/1 var(--os-font-ui);color:var(--os-win-ink);text-align:center}
+.im-grupo-nome input:focus{border-color:var(--os-red-hi)}
+.im-membros{padding:6px 12px 10px;border-top:1px solid var(--os-win-line)}
+.im-membros-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 4px}
+.im-membros-head h4{margin:0;font:700 10.5px/1 var(--os-font-ui);letter-spacing:.14em;text-transform:uppercase;color:var(--os-win-muted)}
+.im-membros-head .os-btn{height:30px;padding:0 10px;font-size:12px}
+.im-membro{display:flex;align-items:center;gap:10px;padding:7px 4px;border-radius:10px}
+.im-membro .im-av{width:36px;height:36px;font-size:12px}
+.im-membro-txt{flex:1;min-width:0;display:grid;gap:2px}
+.im-membro-txt b{font:600 13.5px/1.2 var(--os-font-ui)}
+.im-membro-txt small{font-size:11.5px;color:var(--os-win-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.im-membro-acoes{display:grid;justify-items:end;gap:3px;flex:none}
+.im-link--forte{color:#4fc06c;text-decoration:none;font-weight:700}
+.im-link--forte:hover{color:#6fd98a;text-decoration:underline}
+.im-link--perigo:hover{color:var(--os-red-hi)}
+.im-tag--admin{background:rgba(79,192,108,.16);color:#4fc06c;vertical-align:1px}
+.im-contato-pe{padding-top:6px}

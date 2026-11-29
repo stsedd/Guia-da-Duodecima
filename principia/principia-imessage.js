@@ -1,16 +1,20 @@
 /* ==========================================================================
    GUIA DA DUODÉCIMA · iMessage (conversas entre personagens, on-game)
 
-   - Cada personagem cadastrado na conta pode ter um perfil (nome, recado, cor).
+   - Cada personagem cadastrado na conta pode ter um perfil (nome, status, cor, foto).
    - Cada perfil tem uma chave de acesso (XXXX-XXXX). Quem recebe a chave em on
      adiciona o perfil e a conversa passa a existir para os dois.
+   - Grupos (como no WhatsApp): quem cria administra (nome, foto, remover);
+     qualquer participante adiciona os próprios contatos; dentro do grupo dá para
+     adicionar outro participante aos contatos sem a chave.
    - Um ícone só: a troca de personagem fica dentro do app; o selo do ícone soma
      as não lidas de todos os perfis da conta.
-   - Quem lê uma conversa: os dois participantes e os Donos (modo "Todas as
-     conversas", só leitura). Staff/admin não lê. Quem decide é o banco
-     (funções imsg_* em supabase/schema.sql, seção 9).
+   - Quem lê: os participantes e os Donos ("Todas as conversas", só leitura).
+     Staff/admin não lê. Quem decide é o banco (funções imsg_* em
+     supabase/schema.sql, seções 9, 9.1 e 9.2).
    - Tempo real pelo Supabase; sem ele, o app confere sozinho de tempos em tempos.
-   - Primeira versão: só texto.
+     "Digitando…" passa pelo canal de transmissão (nada vai para o banco).
+   - Só texto (fotos só no perfil e no grupo).
    ========================================================================== */
 (() => {
   'use strict';
@@ -25,6 +29,7 @@
     if (!A) return;
     const { esc, svg, WM, toast } = A;
     const $ = (s, r = document) => r.querySelector(s);
+    const $$ = (s, r = document) => [...r.querySelectorAll(s)];
     const win = $('.os-win[data-win="imessage"]');
     const body = win && $('#imBody', win);
     if (!body) return;
@@ -54,26 +59,35 @@
       carregado: false, carregando: false, erro: null,
       perfis: [], livres: [], perfil: lerLocal(CHAVE_PERFIL, null),
       modo: 'perfil',            // 'perfil' | 'dono'
-      tela: 'lista',             // 'lista' | 'conversa' | 'perfil' | 'adicionar' | 'novo'
-      menu: false,
-      conversas: [], conversa: null, msgs: [], mais: false, carregandoMsgs: false,
+      tela: 'lista',             // 'lista' | 'conversa' | 'perfil' | 'adicionar' | 'novo' | 'novo-grupo'
+      menu: false, menuMais: false,
+      conversas: [], grupos: [],
+      tipo: 'dm',                // conversa aberta: 'dm' (a dois) ou 'grupo'
+      conversa: null, msgs: [], mais: false, carregandoMsgs: false,
+      grupoDet: null,            // participantes do grupo aberto
       rascunhos: {}, enviando: false,
-      leitura: null,             // até onde o outro lado recebeu/leu a conversa aberta
-      contato: false,            // painel do contato aberto
-      digitandoAte: 0,           // o outro está digitando até este instante
+      leitura: null,             // conversa a dois: até onde o outro lado recebeu/leu
+      contato: false,            // painel do contato / dados do grupo aberto
+      addGrupo: false,           // escolhendo contatos para o grupo aberto
+      digitando: {},             // perfil → { nome, ate }
       enviandoFoto: false,
-      adm: { conversas: [], conversa: null, msgs: [], mais: false }
+      adm: { conversas: [], grupos: [], conversa: null, tipo: 'dm', msgs: [], mais: false }
     };
     const perfilAtual = () => M.perfis.find(p => p.id === M.perfil) || null;
-    const conversaAtual = () => M.conversas.find(c => c.id === M.conversa) || null;
-    const admAtual = () => M.adm.conversas.find(c => c.id === M.adm.conversa) || null;
+    const conversaAtual = () => M.tipo === 'dm' ? M.conversas.find(c => c.id === M.conversa) || null : null;
+    const grupoAtual = () => M.tipo === 'grupo' ? M.grupos.find(g => g.id === M.conversa) || null : null;
+    const abertaAtual = () => conversaAtual() || grupoAtual();
+    const admAtual = () => (M.adm.tipo === 'grupo' ? M.adm.grupos : M.adm.conversas).find(c => c.id === M.adm.conversa) || null;
+    const contatos = () => M.conversas.filter(c => !c.bloqueada);
 
     /* ---------------------------------------------------------------- formatação */
     const ini = nome => String(nome || '?').trim().split(/\s+/).slice(0, 2).map(p => p[0] || '').join('').toUpperCase() || '?';
-    // Fotos ficam no bucket público "imsg-fotos" (foto de personagem, on-game).
+    // Fotos ficam no bucket público "imsg-fotos" (foto de personagem ou de grupo, on-game).
     const CFG = window.DUODECIMA_ONLINE || {};
     const fotoUrl = caminho => caminho ? `${CFG.supabaseUrl}/storage/v1/object/public/imsg-fotos/${caminho.split('/').map(encodeURIComponent).join('/')}` : '';
     const avatar = (p, cls = '') => `<span class="im-av im-cor-${esc(p?.cor || 'cinza')}${cls ? ' ' + cls : ''}${p?.foto ? ' tem-foto' : ''}" aria-hidden="true">${p?.foto ? `<img src="${esc(fotoUrl(p.foto))}" alt="" loading="lazy" decoding="async">` : esc(ini(p?.nome))}</span>`;
+    const ICONE_GRUPO = '<svg class="os-svg" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.2"/><path d="M3.5 19c.8-3.2 3-5 5.5-5s4.7 1.8 5.5 5"/><circle cx="16.5" cy="8" r="2.6"/><path d="M15.5 13.2c2.6-.3 4.4 1.3 5 4.3"/></svg>';
+    const avatarGrupo = (g, cls = '') => `<span class="im-av im-av--grupo${cls ? ' ' + cls : ''}${g?.foto ? ' tem-foto' : ''}" aria-hidden="true">${g?.foto ? `<img src="${esc(fotoUrl(g.foto))}" alt="" loading="lazy" decoding="async">` : ICONE_GRUPO}</span>`;
     // Vistos: um tique = enviada, dois = entregue, dois coloridos = visualizada.
     const TIQUE = '<svg viewBox="0 0 18 12" aria-hidden="true"><path d="M1.5 6.5 5 10l7-8"/></svg>';
     const TIQUES = '<svg viewBox="0 0 22 12" aria-hidden="true"><path d="M1.5 6.5 5 10l7-8"/><path d="M9.5 9.2 10.3 10l7-8"/></svg>';
@@ -83,7 +97,7 @@
       if (l.entregue_ate >= id) return 'entregue';
       return 'enviada';
     }
-    const tiques = (estado, rotulo) => `<span class="im-tiques is-${estado}" title="${{ enviada: 'Enviada', entregue: 'Entregue', lida: 'Visualizada' }[estado]}">${estado === 'enviada' ? TIQUE : TIQUES}${rotulo ? `<span class="os-vh">${rotulo}</span>` : ''}</span>`;
+    const tiques = estado => `<span class="im-tiques is-${estado}" title="${{ enviada: 'Enviada', entregue: 'Entregue', lida: 'Visualizada' }[estado]}">${estado === 'enviada' ? TIQUE : TIQUES}</span>`;
     function quando(iso, curto) {
       const d = new Date(iso);
       if (isNaN(d)) return '';
@@ -95,6 +109,7 @@
       if (dias < 7) return d.toLocaleDateString('pt-BR', { weekday: curto ? 'short' : 'long' }).replace('.', '') + (curto ? '' : ', ' + hora);
       return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: dias > 300 ? '2-digit' : undefined }) + (curto ? '' : ', ' + hora);
     }
+    const hora = iso => quando(iso).split(', ').pop();
     const dia = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toDateString(); };
     function rotuloDia(iso) {
       const d = new Date(iso);
@@ -104,15 +119,23 @@
       return d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
     }
     const previa = c => !c.ultima ? 'Conversa nova. Diga olá!' : c.ultima.apagada ? 'Mensagem apagada' : c.ultima.texto;
+    function previaGrupo(g) {
+      const u = g.ultima;
+      if (!u) return 'Grupo novo.';
+      if (u.tipo === 'sistema') return `<i>${esc(u.texto)}</i>`;
+      if (u.apagada) return '<i>Mensagem apagada</i>';
+      return `<b class="im-prev-autor">${u.minha ? 'Você' : esc(u.autor_nome || '?')}:</b> ${esc(u.texto)}`;
+    }
     const vazio = (titulo, texto, extra = '') => `<div class="on-empty im-empty"><span class="on-empty-seal" aria-hidden="true"></span><h2>${titulo}</h2><p>${texto}</p>${extra}</div>`;
     const carregando = txt => `<div class="on-loading" role="status"><span class="on-spin" aria-hidden="true"></span>${esc(txt)}</div>`;
+    const nItens = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
     /* ---------------------------------------------------------------- selo */
     function atualizarSelo() {
       const total = M.perfis.reduce((s, p) => s + (p.nao_lidas || 0), 0);
       A.badge?.('imessage', total);
       const t = $('#imWinSub', win);
-      if (t) t.textContent = total ? `${total} ${total === 1 ? 'mensagem não lida' : 'mensagens não lidas'}` : 'Mensagens entre personagens';
+      if (t) t.textContent = total ? `${nItens(total, 'mensagem não lida', 'mensagens não lidas')}` : 'Mensagens entre personagens';
     }
 
     /* ---------------------------------------------------------------- carga */
@@ -128,26 +151,53 @@
       atualizarSelo();
     }
     async function carregarConversas() {
-      if (!perfilAtual()) { M.conversas = []; return; }
-      M.conversas = await rpc('imsg_conversas_de', { perfil: M.perfil }) || [];
+      if (!perfilAtual()) { M.conversas = []; M.grupos = []; return; }
+      // Grupos são opcionais: se o banco ainda não tiver a seção 9.2, as conversas a dois seguem normais.
+      const [dms, grupos] = await Promise.all([
+        rpc('imsg_conversas_de', { perfil: M.perfil }),
+        rpc('imsg_grupos_de', { perfil: M.perfil }).catch(() => [])
+      ]);
+      M.conversas = dms || [];
+      M.grupos = grupos || [];
       const p = perfilAtual();
-      if (p) p.nao_lidas = M.conversas.reduce((s, c) => s + (c.bloqueei ? 0 : c.nao_lidas || 0), 0);
+      if (p) p.nao_lidas = M.conversas.reduce((s, c) => s + (c.bloqueei ? 0 : c.nao_lidas || 0), 0) + M.grupos.reduce((s, g) => s + (g.nao_lidas || 0), 0);
       atualizarSelo();
     }
     async function carregarMsgs(antes) {
       if (!M.conversa) return;
+      const id = M.conversa, tipo = M.tipo;
       M.carregandoMsgs = true;
       try {
-        const lote = await rpc('imsg_mensagens_de', { conversa: M.conversa, perfil: M.perfil, antes: antes || null }) || [];
+        const lote = tipo === 'grupo'
+          ? await rpc('imsg_grupo_mensagens_de', { grupo: id, perfil: M.perfil, antes: antes || null }) || []
+          : await rpc('imsg_mensagens_de', { conversa: id, perfil: M.perfil, antes: antes || null }) || [];
+        if (M.conversa !== id) return;
         M.mais = lote.length >= 60;
         M.msgs = antes ? [...lote, ...M.msgs] : lote;
       } finally { M.carregandoMsgs = false; }
     }
+    async function carregarLeitura() {
+      if (!M.conversa || M.modo !== 'perfil') return;
+      const id = M.conversa;
+      try {
+        if (M.tipo === 'grupo') {
+          const d = await rpc('imsg_grupo_detalhes', { grupo: id, perfil: M.perfil });
+          if (M.conversa === id) M.grupoDet = d;
+        } else {
+          const l = await rpc('imsg_leitura_do_outro', { conversa: id, perfil: M.perfil });
+          if (M.conversa === id) M.leitura = l;
+        }
+      } catch {}
+    }
     async function carregarAdm() {
-      M.adm.conversas = await rpc('imsg_adm_conversas') || [];
+      const [c, g] = await Promise.all([rpc('imsg_adm_conversas'), rpc('imsg_adm_grupos').catch(() => [])]);
+      M.adm.conversas = c || [];
+      M.adm.grupos = g || [];
     }
     async function carregarAdmMsgs(antes) {
-      const lote = await rpc('imsg_adm_mensagens', { conversa: M.adm.conversa, antes: antes || null }) || [];
+      const lote = M.adm.tipo === 'grupo'
+        ? await rpc('imsg_adm_grupo_mensagens', { grupo: M.adm.conversa, antes: antes || null }) || []
+        : await rpc('imsg_adm_mensagens', { conversa: M.adm.conversa, antes: antes || null }) || [];
       M.adm.mais = lote.length >= 100;
       M.adm.msgs = antes ? [...lote, ...M.adm.msgs] : lote;
     }
@@ -164,7 +214,7 @@
           if (M.perfis.some(p => p.nao_lidas)) rpc('imsg_marcar_entregue').catch(() => {});
           if (M.modo === 'perfil') {
             await carregarConversas();
-            if (M.conversa && !conversaAtual()) { M.conversa = null; M.msgs = []; if (M.tela === 'conversa') M.tela = 'lista'; }
+            if (M.conversa && !abertaAtual()) { M.conversa = null; M.msgs = []; if (M.tela === 'conversa') M.tela = 'lista'; }
           } else if (dono()) await carregarAdm();
         } catch (err) { M.erro = msgErro(err); }
         M.carregando = false;
@@ -176,7 +226,7 @@
     /* ---------------------------------------------------------------- leitura */
     let marcando = 0;
     function marcarLida() {
-      const c = conversaAtual();
+      const c = abertaAtual();
       if (!c || M.modo !== 'perfil' || M.tela !== 'conversa' || !WM.isOpen('imessage') || document.visibilityState !== 'visible') return;
       const ultima = M.msgs[M.msgs.length - 1];
       if (!ultima || !(c.nao_lidas > 0)) return;
@@ -187,7 +237,14 @@
       c.nao_lidas = 0;
       atualizarSelo();
       renderLista();
-      rpc('imsg_marcar_lida', { conversa: c.id, perfil: M.perfil, ate: ultima.id }).catch(() => {});
+      if (M.tipo === 'grupo') rpc('imsg_grupo_marcar_lida', { grupo: c.id, perfil: M.perfil, ate: ultima.id }).catch(() => {});
+      else rpc('imsg_marcar_lida', { conversa: c.id, perfil: M.perfil, ate: ultima.id }).catch(() => {});
+    }
+    // Grupo: a mensagem fica "visualizada" quando todos os outros leram.
+    function leituraGrupo() {
+      const outros = (M.grupoDet?.membros || []).filter(m => !m.eu);
+      if (!outros.length) return null;
+      return { lida_ate: Math.min(...outros.map(m => m.lida_ate || 0)), entregue_ate: Math.min(...outros.map(m => m.entregue_ate || 0)), outros };
     }
 
     /* ---------------------------------------------------------------- render */
@@ -225,12 +282,16 @@
             ${!adm && outros.some(x => x.nao_lidas) ? '<i class="im-ponto" title="Há mensagens em outro perfil"></i>' : ''}
           </button>
           ${adm ? '' : `<button class="im-icone" type="button" data-im="perfil" title="Editar meu perfil: foto e status" aria-label="Editar meu perfil: foto e status"><svg class="os-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button>`}
-          ${adm ? '' : `<button class="im-icone" type="button" data-im="adicionar" title="Adicionar contato pela chave" aria-label="Adicionar contato"><svg class="os-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>`}
+          ${adm ? '' : `<button class="im-icone" type="button" data-im="mais-menu" title="Novo contato ou grupo" aria-label="Novo contato ou grupo" aria-expanded="${M.menuMais}" aria-haspopup="true"><svg class="os-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>`}
         </header>
         ${M.menu ? `<div class="im-menu" role="menu">
           ${M.perfis.map(x => `<button type="button" role="menuitemradio" aria-checked="${!adm && x.id === M.perfil}" data-im="usar" data-id="${esc(x.id)}">${avatar(x)}<span><b>${esc(x.nome)}</b><small>${esc(x.personagem)}${x.ativo ? '' : ' · excluído'}</small></span>${x.nao_lidas ? `<em class="im-n">${x.nao_lidas > 99 ? '99+' : x.nao_lidas}</em>` : ''}</button>`).join('')}
-          ${M.livres.length ? '<button type="button" role="menuitem" data-im="novo" class="im-menu-acao">' + '<svg class="os-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>' + 'Criar perfil para outro personagem</button>' : ''}
+          ${M.livres.length ? '<button type="button" role="menuitem" data-im="novo" class="im-menu-acao"><svg class="os-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Criar perfil para outro personagem</button>' : ''}
           ${dono() ? `<button type="button" role="menuitemradio" aria-checked="${adm}" data-im="modo-dono" class="im-menu-acao">${svg('shield')}Todas as conversas (Dono)</button>` : ''}
+        </div>` : ''}
+        ${M.menuMais ? `<div class="im-menu im-menu--mais" role="menu">
+          <button type="button" role="menuitem" data-im="adicionar"><span class="im-menu-ico" aria-hidden="true"><svg class="os-svg" viewBox="0 0 24 24"><circle cx="10" cy="8.5" r="3.4"/><path d="M3.5 19c1-3.4 3.6-5.2 6.5-5.2 1.4 0 2.7.4 3.8 1.2"/><path d="M18 14v6M15 17h6"/></svg></span><span><b>Adicionar contato</b><small>pela chave de acesso</small></span></button>
+          <button type="button" role="menuitem" data-im="novo-grupo"><span class="im-menu-ico" aria-hidden="true">${ICONE_GRUPO}</span><span><b>Novo grupo</b><small>com os seus contatos</small></span></button>
         </div>` : ''}
         ${M.erro ? `<p class="on-alert" role="alert">${esc(M.erro)}</p>` : ''}
         <div class="im-lista" role="list">${adm ? listaAdm() : listaPerfil()}</div>
@@ -243,24 +304,52 @@
       const l = $('.im-lista', body);
       if (l) l.innerHTML = M.modo === 'dono' ? listaAdm() : listaPerfil();
     }
-    function listaPerfil() {
-      if (!M.conversas.length) return `<div class="im-lista-vazia"><p>Nenhum contato ainda.</p><p>Peça a chave de acesso de outro personagem em on e adicione aqui.</p><button class="os-btn os-btn--primary" type="button" data-im="adicionar">Adicionar contato</button></div>`;
-      return M.conversas.map(c => `
-        <button class="im-item${c.id === M.conversa && M.tela === 'conversa' ? ' is-atual' : ''}${c.nao_lidas && !c.bloqueei ? ' is-nova' : ''}" type="button" role="listitem" data-im="abrir" data-id="${esc(c.id)}">
+    const quemDigita = id => {
+      if (id !== M.conversa) return [];
+      const agora = Date.now();
+      return Object.entries(M.digitando).filter(([, v]) => v.ate > agora).map(([, v]) => v.nome);
+    };
+    function itemDm(c) {
+      const dig = quemDigita(c.id).length;
+      return `<button class="im-item${c.id === M.conversa && M.tipo === 'dm' && M.tela === 'conversa' ? ' is-atual' : ''}${c.nao_lidas && !c.bloqueei ? ' is-nova' : ''}" type="button" role="listitem" data-im="abrir" data-id="${esc(c.id)}">
           ${avatar(c.outro)}
-          <span class="im-item-txt"><b>${esc(c.outro.nome)}</b><small>${digitando(c.id) ? '<i class="im-digitando-txt">digitando…</i>' : `${c.bloqueada ? '<i>Bloqueada</i> · ' : ''}${c.ultima?.minha && !c.ultima.apagada ? tiques(estadoVisto(c.ultima.id, { lida_ate: c.outro_lida_ate || 0, entregue_ate: c.outro_entregue_ate || 0 })) : ''}${esc(previa(c))}`}</small></span>
+          <span class="im-item-txt"><b>${esc(c.outro.nome)}</b><small>${dig ? '<i class="im-digitando-txt">digitando…</i>' : `${c.bloqueada ? '<i>Bloqueada</i> · ' : ''}${c.ultima?.minha && !c.ultima.apagada ? tiques(estadoVisto(c.ultima.id, { lida_ate: c.outro_lida_ate || 0, entregue_ate: c.outro_entregue_ate || 0 })) : ''}${esc(previa(c))}`}</small></span>
           <span class="im-item-meta"><small>${esc(quando(c.ultima?.em || c.ultima_em, true))}</small>${c.nao_lidas && !c.bloqueei ? `<em class="im-n">${c.nao_lidas > 99 ? '99+' : c.nao_lidas}</em>` : ''}</span>
-        </button>`).join('');
+        </button>`;
+    }
+    function itemGrupo(g) {
+      const dig = quemDigita(g.id);
+      return `<button class="im-item${g.id === M.conversa && M.tipo === 'grupo' && M.tela === 'conversa' ? ' is-atual' : ''}${g.nao_lidas ? ' is-nova' : ''}${g.ativo ? '' : ' is-inativo'}" type="button" role="listitem" data-im="abrir-grupo" data-id="${esc(g.id)}">
+          ${avatarGrupo(g)}
+          <span class="im-item-txt"><b>${esc(g.nome)}</b><small>${dig.length ? `<i class="im-digitando-txt">${esc(dig.length === 1 ? dig[0] + ' está digitando…' : dig.length + ' pessoas digitando…')}</i>` : previaGrupo(g)}</small></span>
+          <span class="im-item-meta"><small>${esc(quando(g.ultima?.em || g.ultima_em, true))}</small>${g.nao_lidas ? `<em class="im-n">${g.nao_lidas > 99 ? '99+' : g.nao_lidas}</em>` : ''}</span>
+        </button>`;
+    }
+    function listaPerfil() {
+      const itens = [
+        ...M.conversas.map(c => ({ em: c.ultima?.em || c.ultima_em, html: () => itemDm(c) })),
+        ...M.grupos.map(g => ({ em: g.ultima?.em || g.ultima_em, html: () => itemGrupo(g) }))
+      ].sort((a, b) => String(b.em).localeCompare(String(a.em)));
+      if (!itens.length) return `<div class="im-lista-vazia"><p>Nenhum contato ainda.</p><p>Peça a chave de acesso de outro personagem em on e adicione aqui.</p><button class="os-btn os-btn--primary" type="button" data-im="adicionar">Adicionar contato</button></div>`;
+      return itens.map(i => i.html()).join('');
     }
     const ladoAdm = (c, i) => c.lados[i] || { nome: 'perfil excluído' };
     const arrobaJ = j => j ? '@' + j : 'jogador sem @';
     function listaAdm() {
-      if (!M.adm.conversas.length) return '<div class="im-lista-vazia"><p>Nenhuma conversa no iMessage ainda.</p></div>';
-      return M.adm.conversas.map(c => `
-        <button class="im-item${c.id === M.adm.conversa && M.tela === 'conversa' ? ' is-atual' : ''}" type="button" role="listitem" data-im="abrir-adm" data-id="${esc(c.id)}">
-          <span class="im-item-txt"><b>${esc(ladoAdm(c, 0).nome)} ↔ ${esc(ladoAdm(c, 1).nome)}</b><small>${esc(arrobaJ(ladoAdm(c, 0).jogador))} · ${esc(arrobaJ(ladoAdm(c, 1).jogador))} · ${c.total} ${c.total === 1 ? 'mensagem' : 'mensagens'}${c.bloqueada ? ' · bloqueada' : ''}</small></span>
-          <span class="im-item-meta"><small>${esc(quando(c.ultima_em, true))}</small></span>
-        </button>`).join('');
+      const itens = [
+        ...M.adm.conversas.map(c => ({ em: c.ultima_em, html: `
+          <button class="im-item${c.id === M.adm.conversa && M.adm.tipo === 'dm' && M.tela === 'conversa' ? ' is-atual' : ''}" type="button" role="listitem" data-im="abrir-adm" data-tipo="dm" data-id="${esc(c.id)}">
+            <span class="im-item-txt"><b>${esc(ladoAdm(c, 0).nome)} ↔ ${esc(ladoAdm(c, 1).nome)}</b><small>${esc(arrobaJ(ladoAdm(c, 0).jogador))} · ${esc(arrobaJ(ladoAdm(c, 1).jogador))} · ${nItens(c.total, 'mensagem', 'mensagens')}${c.bloqueada ? ' · bloqueada' : ''}</small></span>
+            <span class="im-item-meta"><small>${esc(quando(c.ultima_em, true))}</small></span>
+          </button>` })),
+        ...M.adm.grupos.map(g => ({ em: g.ultima_em, html: `
+          <button class="im-item${g.id === M.adm.conversa && M.adm.tipo === 'grupo' && M.tela === 'conversa' ? ' is-atual' : ''}" type="button" role="listitem" data-im="abrir-adm" data-tipo="grupo" data-id="${esc(g.id)}">
+            ${avatarGrupo(g)}
+            <span class="im-item-txt"><b>${esc(g.nome)}</b><small>Grupo · ${nItens(g.membros.length, 'participante', 'participantes')} · ${nItens(g.total, 'mensagem', 'mensagens')}</small></span>
+            <span class="im-item-meta"><small>${esc(quando(g.ultima_em, true))}</small></span>
+          </button>` }))
+      ].sort((a, b) => String(b.em).localeCompare(String(a.em)));
+      return itens.map(i => i.html).join('') || '<div class="im-lista-vazia"><p>Nenhuma conversa no iMessage ainda.</p></div>';
     }
 
     const voltar = '<button class="im-voltar" type="button" data-im="voltar" aria-label="Voltar para as conversas"><svg class="os-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button>';
@@ -272,9 +361,10 @@
       if (M.tela === 'perfil') { main.innerHTML = telaPerfil(); return; }
       if (M.tela === 'novo') { main.innerHTML = `<div class="im-painel">${voltar}${formPerfil(null)}</div>`; return; }
       if (M.tela === 'adicionar') { main.innerHTML = telaAdicionar(); $('input[name="codigo"]', main)?.focus(); return; }
+      if (M.tela === 'novo-grupo') { main.innerHTML = telaNovoGrupo(); $('input[name="nome"]', main)?.focus(); return; }
       if (M.tela === 'conversa' && M.modo === 'dono' && admAtual()) { renderThreadAdm(main); return; }
-      if (M.tela === 'conversa' && conversaAtual()) { renderThread(main); return; }
-      main.innerHTML = `<div class="im-nada"><span class="im-nada-ico" aria-hidden="true">${svg('phone')}</span><p>${M.modo === 'dono' ? 'Escolha uma conversa para ler.' : 'Escolha uma conversa ou adicione um contato pela chave de acesso.'}</p></div>`;
+      if (M.tela === 'conversa' && abertaAtual()) { renderThread(main); return; }
+      main.innerHTML = `<div class="im-nada"><span class="im-nada-ico" aria-hidden="true">${svg('phone')}</span><p>${M.modo === 'dono' ? 'Escolha uma conversa para ler.' : 'Escolha uma conversa, adicione um contato pela chave de acesso ou crie um grupo no +.'}</p></div>`;
     }
 
     function formPerfil(p) {
@@ -290,7 +380,8 @@
         <div class="on-actions"><button class="os-btn os-btn--primary" type="submit">${editar ? 'Salvar alterações' : 'Criar perfil'}</button></div>
       </form>`;
     }
-    let editandoPerfil = false;
+    const botaoFoto = (rotulo, attr) => `<label class="os-btn os-btn--primary im-foto-escolher">${rotulo}<input type="file" accept="image/*" ${attr} class="im-foto-input"${M.enviandoFoto ? ' disabled' : ''}></label>`;
+    const CAMERA = '<svg class="os-svg" viewBox="0 0 24 24"><path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3v10H4z"/><circle cx="12" cy="13" r="3.4"/></svg>';
     function telaPerfil() {
       const p = perfilAtual();
       if (!p) return '';
@@ -299,12 +390,12 @@
         <div class="im-cartao">
           <label class="im-foto-edit" title="Escolher foto de perfil">
             ${avatar(p, 'im-av--g')}
-            <span class="im-foto-btn" aria-hidden="true">${M.enviandoFoto ? '<span class="on-spin"></span>' : '<svg class="os-svg" viewBox="0 0 24 24"><path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3v10H4z"/><circle cx="12" cy="13" r="3.4"/></svg>'}</span>
+            <span class="im-foto-btn" aria-hidden="true">${M.enviandoFoto ? '<span class="on-spin"></span>' : CAMERA}</span>
             <span class="os-vh">Escolher foto de perfil</span>
             <input type="file" accept="image/*" data-im-foto class="im-foto-input"${M.enviandoFoto ? ' disabled' : ''}>
           </label>
           <div class="im-foto-acoes">
-            <label class="os-btn os-btn--primary im-foto-escolher">${p.foto ? 'Trocar foto' : 'Escolher foto'}<input type="file" accept="image/*" data-im-foto class="im-foto-input"${M.enviandoFoto ? ' disabled' : ''}></label>
+            ${botaoFoto(p.foto ? 'Trocar foto' : 'Escolher foto', 'data-im-foto')}
             ${p.foto ? '<button class="os-btn os-btn--ghost" type="button" data-im="tirar-foto">Remover</button>' : ''}
           </div>
           <small class="im-foto-dica">${esc(p.personagem)}</small>
@@ -333,42 +424,81 @@
         </form>
       </div>`;
     }
+    // Lista de contatos para marcar (novo grupo ou adicionar ao grupo aberto).
+    function escolherContatos(excluir = []) {
+      const lista = contatos().filter(c => !excluir.includes(c.outro.id));
+      if (!lista.length) return '<p class="on-hint im-escolha-vazia">Nenhum contato disponível. Adicione contatos pela chave de acesso primeiro.</p>';
+      return `<div class="im-escolha" role="group" aria-label="Contatos">${lista.map(c => `
+        <label class="im-escolha-item">${avatar(c.outro)}<span><b>${esc(c.outro.nome)}</b>${c.outro.recado ? `<small>${esc(c.outro.recado)}</small>` : ''}</span><input type="checkbox" name="membro" value="${esc(c.outro.id)}"><i class="im-check" aria-hidden="true"></i></label>`).join('')}</div>`;
+    }
+    function telaNovoGrupo() {
+      return `<div class="im-painel">${voltar}
+        <form class="on-form im-form" data-im-form="novo-grupo">
+          <h3 class="im-form-tit">Novo grupo</h3>
+          <p class="on-hint">Você administra o grupo: muda nome e foto e remove participantes. Qualquer participante pode adicionar os próprios contatos.</p>
+          <label class="on-field on-field--wide"><span>Nome do grupo</span><input name="nome" required maxlength="60" autocomplete="off" placeholder="Ex.: Primeira Coorte"></label>
+          <div class="on-field on-field--wide"><span>Participantes</span>${escolherContatos()}</div>
+          <div class="on-actions"><button class="os-btn os-btn--primary" type="submit">Criar grupo</button></div>
+        </form>
+      </div>`;
+    }
 
     function bolhas(msgs, autorNome) {
       let html = '';
       let diaAnt = '';
+      const grupo = M.tipo === 'grupo' && !autorNome;
       const vistos = !autorNome;
-      const ultimaMinha = vistos ? [...msgs].reverse().find(m => m.minha && !m.apagada) : null;
+      const lg = grupo ? leituraGrupo() : null;
+      const leitura = grupo ? lg : M.leitura;
+      const ultimaMinha = vistos ? [...msgs].reverse().find(m => m.minha && !m.apagada && m.tipo !== 'sistema') : null;
       msgs.forEach((m, i) => {
         const d = dia(m.em);
         if (d !== diaAnt) { html += `<div class="im-dia"><span>${esc(rotuloDia(m.em))}</span></div>`; diaAnt = d; }
+        if (m.tipo === 'sistema') { html += `<div class="im-aviso"><span>${esc(m.texto)}</span></div>`; return; }
         const prox = msgs[i + 1];
-        const mesmoLado = prox && prox.minha === m.minha && dia(prox.em) === d && (new Date(prox.em) - new Date(m.em)) < 5 * 6e4;
-        const estado = vistos && m.minha && !m.apagada ? estadoVisto(m.id, M.leitura) : null;
+        const ant = msgs[i - 1];
+        const mesmoLado = prox && prox.tipo !== 'sistema' && prox.minha === m.minha && (!grupo || prox.autor === m.autor) && dia(prox.em) === d && (new Date(prox.em) - new Date(m.em)) < 5 * 6e4;
+        const continua = grupo && !m.minha && ant && ant.tipo !== 'sistema' && !ant.minha && ant.autor === m.autor && dia(ant.em) === d && (new Date(m.em) - new Date(ant.em)) < 5 * 6e4;
+        const estado = vistos && m.minha && !m.apagada ? estadoVisto(m.id, leitura) : null;
         const ehUltima = ultimaMinha && m.id === ultimaMinha.id;
-        const legenda = ehUltima ? (estado === 'lida' ? `Visualizada${M.leitura?.lida_em ? ' ' + (quando(M.leitura.lida_em).includes(',') ? quando(M.leitura.lida_em) : 'às ' + quando(M.leitura.lida_em)) : ''}` : estado === 'entregue' ? 'Entregue' : 'Enviada') : '';
-        html += `<div class="im-msg${m.minha ? ' is-minha' : ''}${m.apagada ? ' is-apagada' : ''}${mesmoLado && !ehUltima ? ' is-seguida' : ''}" data-msg="${m.id}">
-          ${autorNome ? `<small class="im-autor">${esc(autorNome(m))}</small>` : ''}
-          <div class="im-bolha">${m.apagada && !autorNome ? '<i>Mensagem apagada</i>' : esc(m.texto)}${m.apagada && autorNome ? ' <em class="im-tag">apagada</em>' : ''}${estado ? `<span class="im-bolha-meta">${esc(quando(m.em).split(', ').pop())}${tiques(estado)}</span>` : ''}</div>
-          <span class="im-hora">${legenda ? `<b class="im-visto is-${estado}">${esc(legenda)}</b>` : estado ? '' : esc(quando(m.em))}${m.minha && !m.apagada && !autorNome ? `<button type="button" class="im-apagar" data-im="apagar" data-id="${m.id}" title="Apagar para os dois">Apagar</button>` : ''}</span>
+        let legenda = '';
+        if (ehUltima) {
+          if (grupo && lg) {
+            const leram = lg.outros.filter(o => (o.lida_ate || 0) >= m.id);
+            legenda = leram.length === lg.outros.length ? 'Visualizada por todos' : leram.length ? `Visualizada por ${leram.length} de ${lg.outros.length}` : estado === 'entregue' ? 'Entregue' : 'Enviada';
+          } else {
+            legenda = estado === 'lida' ? `Visualizada${M.leitura?.lida_em ? ' ' + (quando(M.leitura.lida_em).includes(',') ? quando(M.leitura.lida_em) : 'às ' + quando(M.leitura.lida_em)) : ''}` : estado === 'entregue' ? 'Entregue' : 'Enviada';
+          }
+        }
+        const quemLeu = ehUltima && grupo && lg ? lg.outros.filter(o => (o.lida_ate || 0) >= m.id).map(o => o.nome).join(', ') : '';
+        const nomeAutor = autorNome ? autorNome(m) : grupo && !m.minha && !continua ? (m.autor_nome || 'perfil excluído') : '';
+        html += `<div class="im-msg${m.minha ? ' is-minha' : ''}${m.apagada ? ' is-apagada' : ''}${mesmoLado && !ehUltima ? ' is-seguida' : ''}${grupo && !m.minha ? ' is-grupo' : ''}" data-msg="${m.id}">
+          ${grupo && !m.minha ? `<span class="im-msg-av">${mesmoLado ? '' : avatar({ nome: m.autor_nome, cor: m.autor_cor, foto: m.autor_foto })}</span>` : ''}
+          <div class="im-msg-col">
+            ${nomeAutor ? `<small class="im-autor${grupo ? ' im-cor-' + esc(m.autor_cor || 'cinza') : ''}">${esc(nomeAutor)}</small>` : ''}
+            <div class="im-bolha">${m.apagada && !autorNome ? '<i>Mensagem apagada</i>' : esc(m.texto)}${m.apagada && autorNome ? ' <em class="im-tag">apagada</em>' : ''}${estado ? `<span class="im-bolha-meta">${esc(hora(m.em))}${tiques(estado)}</span>` : ''}</div>
+            <span class="im-hora">${legenda ? `<b class="im-visto is-${estado}"${quemLeu ? ` title="Visualizada por: ${esc(quemLeu)}"` : ''}>${esc(legenda)}</b>` : estado ? '' : esc(quando(m.em))}${m.minha && !m.apagada && !autorNome ? `<button type="button" class="im-apagar" data-im="apagar" data-id="${m.id}" title="Apagar para todos">Apagar</button>` : ''}</span>
+          </div>
         </div>`;
       });
       return html;
     }
+
     function renderThread(main) {
-      const c = conversaAtual();
+      const grupo = M.tipo === 'grupo';
+      const c = abertaAtual();
       const p = perfilAtual();
       const mesmo = main.querySelector(`.im-thread[data-conversa="${c.id}"]`);
       if (!mesmo) {
         main.innerHTML = `<div class="im-thread" data-conversa="${esc(c.id)}">
           <header class="im-thread-head">${voltar}
-            <button class="im-thread-contato" type="button" data-im="contato" title="Ver o perfil do contato"><span class="im-thread-av"></span><span class="im-thread-quem"><b></b><small></small></span></button>
+            <button class="im-thread-contato" type="button" data-im="contato" title="${grupo ? 'Ver os dados do grupo' : 'Ver o perfil do contato'}"><span class="im-thread-av"></span><span class="im-thread-quem"><b></b><small></small></span></button>
           </header>
           <div class="im-msgs" tabindex="0" aria-label="Mensagens"></div>
           <div class="im-digitando" aria-hidden="true" hidden><span></span><span></span><span></span></div>
           <form class="im-compor" data-im-form="enviar">
             <label class="os-vh" for="imTexto">Mensagem</label>
-            <textarea id="imTexto" name="texto" rows="1" maxlength="${LIMITE}" placeholder="Mensagem como ${esc(p?.nome || '')}"></textarea>
+            <textarea id="imTexto" name="texto" rows="1" maxlength="${LIMITE}"></textarea>
             <small class="im-cont" aria-live="polite"></small>
             <button class="im-enviar" type="submit" aria-label="Enviar"><svg class="os-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
           </form>
@@ -377,26 +507,36 @@
         ta.value = M.rascunhos[c.id] || '';
         crescer(ta);
       }
-      $('.im-thread-av', main).innerHTML = avatar(c.outro);
-      $('.im-thread-quem b', main).textContent = c.outro.nome;
+      $('.im-thread-av', main).innerHTML = grupo ? avatarGrupo(c) : avatar(c.outro);
+      $('.im-thread-quem b', main).textContent = grupo ? c.nome : c.outro.nome;
       renderStatus();
       renderContato(main);
       const form = $('.im-compor', main);
-      const travado = c.bloqueada || !p?.ativo;
+      const ta = $('#imTexto', main);
+      const travado = grupo ? !c.ativo || !p?.ativo : c.bloqueada || !p?.ativo;
       form.classList.toggle('is-travado', travado);
-      $('#imTexto', main).disabled = travado;
-      $('#imTexto', main).placeholder = c.bloqueada ? (c.bloqueei ? 'Você bloqueou esta conversa.' : 'Não é possível enviar mensagens nesta conversa.') : !p?.ativo ? 'Personagem excluído: só leitura.' : `Mensagem como ${p.nome}`;
+      ta.disabled = travado;
+      ta.placeholder = grupo
+        ? (!c.ativo ? 'Você não participa mais deste grupo.' : !p?.ativo ? 'Personagem excluído: só leitura.' : `Mensagem como ${p.nome}`)
+        : c.bloqueada ? (c.bloqueei ? 'Você bloqueou esta conversa.' : 'Não é possível enviar mensagens nesta conversa.') : !p?.ativo ? 'Personagem excluído: só leitura.' : `Mensagem como ${p.nome}`;
       renderMsgs();
     }
-    /* Linha abaixo do nome: "digitando…" ou o recado. */
-    const digitando = id => id === M.conversa && M.digitandoAte > Date.now();
+
+    /* Linha abaixo do nome: "digitando…", o status ou os participantes do grupo. */
     function renderStatus() {
-      const c = conversaAtual();
+      const c = abertaAtual();
       const st = $('.im-thread-quem small', body);
       const bolha = $('.im-digitando', body);
-      const ativo = !!c && digitando(c.id);
+      const dig = c ? quemDigita(c.id) : [];
+      const ativo = dig.length > 0;
       if (st && c) {
-        st.textContent = ativo ? 'digitando…' : c.outro.recado || 'toque para ver o perfil';
+        if (M.tipo === 'grupo') {
+          const nomes = (M.grupoDet?.membros || []).map(m => m.eu ? 'Você' : m.nome);
+          st.textContent = ativo ? (dig.length === 1 ? `${dig[0]} está digitando…` : `${dig.join(', ')} estão digitando…`)
+            : nomes.length ? nomes.join(', ') : nItens(c.membros || 0, 'participante', 'participantes');
+        } else {
+          st.textContent = ativo ? 'digitando…' : c.outro.recado || 'toque para ver o perfil';
+        }
         st.classList.toggle('is-digitando', ativo);
       }
       if (bolha) {
@@ -407,16 +547,17 @@
       }
     }
 
-    /* Painel do contato (como o "dados do contato" do WhatsApp). */
+    /* Painel lateral: "Dados do contato" (conversa a dois) ou "Dados do grupo". */
     function renderContato(main) {
-      const c = conversaAtual();
+      const c = abertaAtual();
       main.classList.toggle('tem-contato', !!(M.contato && c));
       let painel = $('.im-contato', main);
       if (!M.contato || !c) { painel?.remove(); return; }
-      if (!painel) { painel = document.createElement('aside'); painel.className = 'im-contato'; painel.setAttribute('aria-label', 'Perfil do contato'); main.append(painel); }
+      if (!painel) { painel = document.createElement('aside'); painel.className = 'im-contato'; painel.setAttribute('aria-label', M.tipo === 'grupo' ? 'Dados do grupo' : 'Perfil do contato'); main.append(painel); }
+      const fechar = `<header class="im-contato-head"><button class="im-voltar im-contato-fechar" type="button" data-im="fechar-contato" aria-label="Fechar"><svg class="os-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button><b>${M.tipo === 'grupo' ? (M.addGrupo ? 'Adicionar participantes' : 'Dados do grupo') : 'Dados do contato'}</b></header>`;
+      if (M.tipo === 'grupo') { painel.innerHTML = fechar + painelGrupo(c); return; }
       const desde = c.criada_em ? new Date(c.criada_em).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
-      painel.innerHTML = `
-        <header class="im-contato-head"><button class="im-voltar im-contato-fechar" type="button" data-im="fechar-contato" aria-label="Fechar o perfil"><svg class="os-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button><b>Dados do contato</b></header>
+      painel.innerHTML = fechar + `
         <div class="im-contato-corpo">
           ${avatar(c.outro, 'im-av--xg')}
           <h3>${esc(c.outro.nome)}</h3>
@@ -424,6 +565,41 @@
           ${desde ? `<p class="im-contato-desde">Nas suas conversas desde ${esc(desde)}</p>` : ''}
           ${c.bloqueada && !c.bloqueei ? '<p class="im-contato-desde">Esta conversa está bloqueada.</p>' : `<button class="os-btn${c.bloqueei ? '' : ' on-btn-danger'}" type="button" data-im="bloquear">${c.bloqueei ? 'Desbloquear' : `Bloquear ${esc(c.outro.nome)}`}</button>`}
         </div>`;
+    }
+    function painelGrupo(g) {
+      const det = M.grupoDet && M.grupoDet.id === g.id ? M.grupoDet : null;
+      if (!det) return `<div class="im-contato-corpo">${carregando('Carregando o grupo…')}</div>`;
+      if (M.addGrupo) {
+        return `<form class="im-contato-corpo im-add-grupo" data-im-form="add-grupo">
+          <p class="on-hint">Só aparecem os seus contatos que ainda não estão no grupo.</p>
+          ${escolherContatos(det.membros.map(m => m.id))}
+          <div class="on-actions"><button class="os-btn" type="button" data-im="cancelar-add">Cancelar</button><button class="os-btn os-btn--primary" type="submit">Adicionar</button></div>
+        </form>`;
+      }
+      const criado = det.criado_em ? new Date(det.criado_em).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+      const admin = det.sou_admin && det.ativo;
+      return `<div class="im-contato-corpo">
+          ${admin ? `<label class="im-foto-edit" title="Trocar a foto do grupo">${avatarGrupo(det, 'im-av--xg')}<span class="im-foto-btn" aria-hidden="true">${M.enviandoFoto ? '<span class="on-spin"></span>' : CAMERA}</span><span class="os-vh">Trocar a foto do grupo</span><input type="file" accept="image/*" data-im-foto-grupo class="im-foto-input"${M.enviandoFoto ? ' disabled' : ''}></label>` : avatarGrupo(det, 'im-av--xg')}
+          ${admin && det.foto ? '<button class="im-link" type="button" data-im="tirar-foto-grupo">Remover foto do grupo</button>' : ''}
+          ${admin ? `<form class="im-grupo-nome" data-im-form="renomear"><label class="os-vh" for="imGrupoNome">Nome do grupo</label><input id="imGrupoNome" name="nome" maxlength="60" required value="${esc(det.nome)}"><button class="os-btn" type="submit">Salvar</button></form>` : `<h3>${esc(det.nome)}</h3>`}
+          <p class="im-contato-desde">Grupo · ${nItens(det.membros.length, 'participante', 'participantes')}${criado ? ' · criado em ' + esc(criado) : ''}</p>
+          ${det.ativo ? '' : '<p class="on-alert">Você não participa mais deste grupo.</p>'}
+        </div>
+        <section class="im-membros">
+          <div class="im-membros-head"><h4>${nItens(det.membros.length, 'participante', 'participantes')}</h4>${det.ativo ? '<button class="os-btn os-btn--ghost" type="button" data-im="add-grupo">+ Adicionar</button>' : ''}</div>
+          ${det.membros.map(m => {
+            const dm = M.conversas.find(c => c.outro.id === m.id);
+            return `<div class="im-membro" data-perfil="${esc(m.id)}">
+              ${avatar(m)}
+              <span class="im-membro-txt"><b>${esc(m.eu ? 'Você' : m.nome)}${m.admin ? ' <em class="im-tag im-tag--admin">admin</em>' : ''}</b>${m.recado ? `<small>${esc(m.recado)}</small>` : ''}</span>
+              <span class="im-membro-acoes">
+                ${m.eu ? '' : dm ? `<button class="im-link" type="button" data-im="abrir" data-id="${esc(dm.id)}">Conversar</button>` : det.ativo ? '<button class="im-link im-link--forte" type="button" data-im="add-do-grupo">Adicionar aos contatos</button>' : ''}
+                ${admin && !m.eu ? '<button class="im-link im-link--perigo" type="button" data-im="remover-do-grupo">Remover</button>' : ''}
+              </span>
+            </div>`;
+          }).join('')}
+        </section>
+        ${det.ativo ? '<div class="im-contato-corpo im-contato-pe"><button class="os-btn on-btn-danger" type="button" data-im="sair-grupo">Sair do grupo</button></div>' : ''}`;
     }
 
     /* "Digitando…": aviso efêmero pelo canal de transmissão do Supabase (nada vai para o banco). */
@@ -437,16 +613,17 @@
       if (canalDigDe === conv) return;
       if (canalDig) { try { c?.removeChannel(canalDig); } catch {} canalDig = null; }
       canalDigDe = conv;
-      M.digitandoAte = 0;
+      M.digitando = {};
       if (!c || !conv) return;
       try {
         canalDig = c.channel('imsg-digitando-' + conv, { config: { broadcast: { self: false } } })
           .on('broadcast', { event: 'digitando' }, ({ payload }) => {
-            if (!payload || payload.perfil === M.perfil || canalDigDe !== conv) return;
-            M.digitandoAte = payload.on ? Date.now() + 6000 : 0;
+            if (!payload || !payload.perfil || payload.perfil === M.perfil || canalDigDe !== conv) return;
+            if (payload.on) M.digitando[payload.perfil] = { nome: String(payload.nome || 'Alguém').slice(0, 40), ate: Date.now() + 6000 };
+            else delete M.digitando[payload.perfil];
             renderStatus(); renderLista();
             clearTimeout(timerDig);
-            if (payload.on) timerDig = setTimeout(() => { renderStatus(); renderLista(); }, 6100);
+            timerDig = setTimeout(() => { renderStatus(); renderLista(); }, 6100);
           })
           .subscribe();
       } catch { canalDig = null; }
@@ -456,14 +633,10 @@
       const agora = Date.now();
       if (on && agora - ultimoAviso < 2500) return;
       ultimoAviso = on ? agora : 0;
-      try { canalDig.send({ type: 'broadcast', event: 'digitando', payload: { perfil: M.perfil, on } }); } catch {}
-    }
-    async function carregarLeitura() {
-      if (!M.conversa || M.modo !== 'perfil') return;
-      try { M.leitura = await rpc('imsg_leitura_do_outro', { conversa: M.conversa, perfil: M.perfil }); } catch {}
+      try { canalDig.send({ type: 'broadcast', event: 'digitando', payload: { perfil: M.perfil, nome: perfilAtual()?.nome || '', on } }); } catch {}
     }
 
-    /* Foto de perfil: recorta no centro, reduz para 320 px e envia como WebP (ou JPEG). */
+    /* Fotos: recorta no centro, reduz para 320 px e envia como WebP (ou JPEG). */
     async function prepararFoto(arquivo) {
       if (!arquivo || !/^image\//.test(arquivo.type)) throw new Error('Escolha um arquivo de imagem.');
       if (arquivo.size > 25 * 1024 * 1024) throw new Error('Essa imagem é grande demais (máximo de 25 MB).');
@@ -488,19 +661,24 @@
       if (!blob) throw new Error('Não consegui preparar a foto.');
       return blob;
     }
+    async function enviarFoto(arquivo, dono) {
+      const blob = await prepararFoto(arquivo);
+      const ext = blob.type === 'image/webp' ? 'webp' : 'jpg';
+      const caminho = `${uid()}/${dono}-${Date.now()}.${ext}`;
+      const { error } = await sb().storage.from('imsg-fotos').upload(caminho, blob, { contentType: blob.type, cacheControl: '31536000', upsert: false });
+      if (error) throw error;
+      return caminho;
+    }
+    // Só apaga do bucket a foto antiga que está na pasta desta conta.
+    const apagarFotoAntiga = antiga => { if (antiga && antiga.startsWith(uid() + '/')) sb().storage.from('imsg-fotos').remove([antiga]).catch(() => {}); };
     async function trocarFoto(arquivo) {
       const p = perfilAtual();
       if (!p || M.enviandoFoto) return;
       M.enviandoFoto = true;
       renderMain();
       try {
-        const blob = await prepararFoto(arquivo);
-        const ext = blob.type === 'image/webp' ? 'webp' : 'jpg';
-        const caminho = `${uid()}/${p.id}-${Date.now()}.${ext}`;
-        const { error } = await sb().storage.from('imsg-fotos').upload(caminho, blob, { contentType: blob.type, cacheControl: '31536000', upsert: false });
-        if (error) throw error;
-        const antiga = await rpc('imsg_definir_foto', { perfil: p.id, caminho });
-        if (antiga) sb().storage.from('imsg-fotos').remove([antiga]).catch(() => {});
+        const caminho = await enviarFoto(arquivo, p.id);
+        apagarFotoAntiga(await rpc('imsg_definir_foto', { perfil: p.id, caminho }));
         p.foto = caminho;
         toast('Foto de perfil atualizada.');
       } catch (err) { toast(msgErro(err)); }
@@ -510,10 +688,28 @@
     async function tirarFoto() {
       const p = perfilAtual();
       if (!p?.foto) return;
-      const antiga = await rpc('imsg_definir_foto', { perfil: p.id, caminho: null });
-      if (antiga) sb().storage.from('imsg-fotos').remove([antiga]).catch(() => {});
+      apagarFotoAntiga(await rpc('imsg_definir_foto', { perfil: p.id, caminho: null }));
       p.foto = null;
       toast('Foto removida.');
+      render();
+    }
+    async function trocarFotoGrupo(arquivo) {
+      const g = grupoAtual();
+      if (!g || M.enviandoFoto) return;
+      M.enviandoFoto = true;
+      renderContato($('.im-main', body));
+      try {
+        const caminho = await enviarFoto(arquivo, g.id);
+        apagarFotoAntiga(await rpc('imsg_grupo_definir_foto', { grupo: g.id, perfil: M.perfil, caminho }));
+        g.foto = caminho;
+        if (M.grupoDet) M.grupoDet.foto = caminho;
+        toast('Foto do grupo atualizada.');
+      } catch (err) { toast(msgErro(err)); }
+      M.enviandoFoto = false;
+      await atualizarGrupoAberto();
+    }
+    async function atualizarGrupoAberto() {
+      await Promise.all([carregarConversas(), carregarLeitura(), carregarMsgs()]).catch(err => toast(msgErro(err)));
       render();
     }
 
@@ -526,22 +722,35 @@
       const msgs = adm ? M.adm.msgs : M.msgs;
       const mais = adm ? M.adm.mais : M.mais;
       let nomes = null;
+      let lista = msgs;
       if (adm) {
         const c = admAtual();
-        const nomePor = Object.fromEntries((c?.lados || []).filter(Boolean).map(l => [l.id, l.nome]));
-        nomes = m => nomePor[m.autor] || 'perfil excluído';
+        if (M.adm.tipo === 'grupo') {
+          nomes = m => m.autor_nome || 'perfil excluído';
+          // Visão dos Donos: o criador do grupo fica à direita.
+          const direita = c?.membros?.find(x => x.admin)?.id;
+          lista = msgs.map(m => ({ ...m, minha: !!direita && m.autor === direita }));
+        } else {
+          const nomePor = Object.fromEntries((c?.lados || []).filter(Boolean).map(l => [l.id, l.nome]));
+          nomes = m => nomePor[m.autor] || 'perfil excluído';
+          const direita = c?.lados?.[0]?.id;
+          lista = msgs.map(m => ({ ...m, minha: m.autor === direita }));
+        }
       }
       box.innerHTML = (mais ? '<div class="im-mais"><button class="os-btn os-btn--ghost" type="button" data-im="mais">Carregar mensagens anteriores</button></div>' : '')
-        + (msgs.length ? bolhas(adm ? msgs.map(m => ({ ...m, minha: m.autor === c0(adm) })) : msgs, nomes) : `<p class="im-comeco">${M.carregandoMsgs ? 'Carregando…' : 'Nenhuma mensagem ainda.'}</p>`);
+        + (lista.length ? bolhas(lista, nomes) : `<p class="im-comeco">${M.carregandoMsgs ? 'Carregando…' : 'Nenhuma mensagem ainda.'}</p>`);
       if (rolarPara === 'topo-mantido') box.scrollTop = box.scrollHeight - alturaAntes;
       else if (rolarPara === 'fim' || noFim) box.scrollTop = box.scrollHeight;
     }
-    // Na visão dos Donos, o primeiro participante fica à direita para dar leitura de conversa.
-    const c0 = adm => adm ? admAtual()?.lados?.[0]?.id : null;
     function renderThreadAdm(main) {
       const c = admAtual();
+      const grupo = M.adm.tipo === 'grupo';
+      const titulo = grupo ? esc(c.nome) : `${esc(ladoAdm(c, 0).nome)} ↔ ${esc(ladoAdm(c, 1).nome)}`;
+      const sub = grupo
+        ? c.membros.map(m => `${esc(m.nome)} (${esc(arrobaJ(m.jogador))})${m.admin ? ' · admin' : ''}`).join(' · ')
+        : `${esc(ladoAdm(c, 0).personagem || '')} (${esc(arrobaJ(ladoAdm(c, 0).jogador))}) · ${esc(ladoAdm(c, 1).personagem || '')} (${esc(arrobaJ(ladoAdm(c, 1).jogador))})`;
       main.innerHTML = `<div class="im-thread im-thread--adm" data-conversa="${esc(c.id)}">
-        <header class="im-thread-head">${voltar}<span class="im-thread-quem"><b>${esc(ladoAdm(c, 0).nome)} ↔ ${esc(ladoAdm(c, 1).nome)}</b><small>${esc(ladoAdm(c, 0).personagem || '')} (${esc(arrobaJ(ladoAdm(c, 0).jogador))}) · ${esc(ladoAdm(c, 1).personagem || '')} (${esc(arrobaJ(ladoAdm(c, 1).jogador))})</small></span></header>
+        <header class="im-thread-head">${voltar}${grupo ? `<span class="im-thread-av">${avatarGrupo(c)}</span>` : ''}<span class="im-thread-quem"><b>${titulo}</b><small>${sub}</small></span></header>
         <div class="im-msgs" tabindex="0" aria-label="Mensagens"></div>
         <p class="im-adm-aviso">Só leitura. Mensagens apagadas aparecem marcadas; os participantes não veem o texto delas.</p>
       </div>`;
@@ -558,30 +767,39 @@
     }
 
     /* ---------------------------------------------------------------- ações */
-    async function abrirConversa(id) {
+    async function abrir(id, tipo) {
+      M.tipo = tipo;
       M.conversa = id;
       M.tela = 'conversa';
       M.msgs = [];
       M.mais = false;
       M.leitura = null;
+      M.addGrupo = false;
+      if (tipo !== 'grupo' || M.grupoDet?.id !== id) M.grupoDet = null;
       M.contato = M.contato && innerWidth >= 1100;
       marcando = 0;
       render();
       try { await Promise.all([carregarMsgs(), carregarLeitura()]); } catch (err) { toast(msgErro(err)); }
       if (M.conversa !== id) return;
+      renderStatus();
+      renderContato($('.im-main', body));
       renderMsgs('fim');
       marcarLida();
       if (!toque.matches) $('#imTexto', body)?.focus();
     }
+    const abrirConversa = id => abrir(id, 'dm');
+    const abrirGrupo = id => abrir(id, 'grupo');
     async function enviar(form) {
       const ta = $('#imTexto', form);
-      const c = conversaAtual();
+      const c = abertaAtual();
       const texto = ta.value.trim();
       if (!texto || !c || M.enviando) return;
       M.enviando = true;
       form.classList.add('is-enviando');
       try {
-        const m = await rpc('imsg_enviar', { conversa: c.id, perfil: M.perfil, texto });
+        const m = M.tipo === 'grupo'
+          ? await rpc('imsg_grupo_enviar', { grupo: c.id, perfil: M.perfil, texto })
+          : await rpc('imsg_enviar', { conversa: c.id, perfil: M.perfil, texto });
         if (m && !M.msgs.some(x => x.id === m.id)) M.msgs.push(m);
         ta.value = '';
         delete M.rascunhos[c.id];
@@ -589,7 +807,6 @@
         avisarDigitando(false);
         c.ultima = m;
         c.ultima_em = m.em;
-        M.conversas.sort((a, b) => String(b.ultima?.em || b.ultima_em).localeCompare(String(a.ultima?.em || a.ultima_em)));
         renderMsgs('fim');
         renderLista();
       } catch (err) { toast(msgErro(err)); }
@@ -601,48 +818,49 @@
       M.perfil = id;
       M.modo = 'perfil';
       gravarLocal(CHAVE_PERFIL, id);
-      M.conversa = null; M.msgs = []; M.tela = 'lista'; M.menu = false;
-      editandoPerfil = false;
+      M.conversa = null; M.msgs = []; M.tela = 'lista'; M.menu = false; M.grupoDet = null;
       render();
       carregarConversas().then(render).catch(err => toast(msgErro(err)));
     }
+    const marcados = form => $$('input[name="membro"]:checked', form).map(i => i.value);
 
     body.addEventListener('click', async e => {
       const b = e.target.closest('[data-im]');
       if (!b || !body.contains(b)) {
-        if (M.menu && !e.target.closest('.im-menu')) { M.menu = false; renderLado(); }
+        if ((M.menu && !e.target.closest('.im-menu')) || (M.menuMais && !e.target.closest('.im-menu'))) { M.menu = false; M.menuMais = false; renderLado(); }
         return;
       }
       const act = b.dataset.im;
       const id = b.dataset.id;
-      if (act !== 'menu' && M.menu) { M.menu = false; }
+      if (act !== 'menu') M.menu = false;
+      if (act !== 'mais-menu') M.menuMais = false;
       try {
         if (act === 'recarregar') { M.erro = null; return recarregarTudo(); }
-        if (act === 'menu') { M.menu = !M.menu; return renderLado(); }
+        if (act === 'menu') { M.menu = !M.menu; M.menuMais = false; return renderLado(); }
+        if (act === 'mais-menu') { M.menuMais = !M.menuMais; return renderLado(); }
         if (act === 'usar') return usarPerfil(id);
         if (act === 'novo') { M.tela = 'novo'; return render(); }
+        if (act === 'novo-grupo') { M.tela = 'novo-grupo'; return render(); }
         if (act === 'modo-dono') {
-          M.modo = 'dono'; M.tela = 'lista'; M.menu = false; M.adm.conversa = null;
-          if (!body.querySelector(':scope > .im')) body.innerHTML = '';
+          M.modo = 'dono'; M.tela = 'lista'; M.adm.conversa = null;
           render();
           await carregarAdm();
           return render();
         }
-        if (act === 'abrir') return abrirConversa(id);
+        if (act === 'abrir') { M.contato = M.contato && innerWidth >= 1100 && M.tipo === 'dm'; return abrirConversa(id); }
+        if (act === 'abrir-grupo') return abrirGrupo(id);
         if (act === 'abrir-adm') {
-          M.adm.conversa = id; M.tela = 'conversa'; M.adm.msgs = []; M.adm.mais = false;
+          M.adm.conversa = id; M.adm.tipo = b.dataset.tipo === 'grupo' ? 'grupo' : 'dm'; M.tela = 'conversa'; M.adm.msgs = []; M.adm.mais = false;
           render();
           await carregarAdmMsgs();
           return renderMsgs('fim');
         }
-        if (act === 'voltar') { M.tela = 'lista'; M.contato = false; editandoPerfil = false; return render(); }
-        if (act === 'contato') { M.contato = !M.contato; return renderContato($('.im-main', body)); }
-        if (act === 'fechar-contato') { M.contato = false; return renderContato($('.im-main', body)); }
+        if (act === 'voltar') { M.tela = 'lista'; M.contato = false; M.addGrupo = false; return render(); }
+        if (act === 'contato') { M.contato = !M.contato; M.addGrupo = false; return renderContato($('.im-main', body)); }
+        if (act === 'fechar-contato') { M.contato = false; M.addGrupo = false; return renderContato($('.im-main', body)); }
         if (act === 'tirar-foto') { if (confirm('Remover a foto de perfil?')) await tirarFoto(); return; }
         if (act === 'adicionar') { M.tela = 'adicionar'; return render(); }
-        if (act === 'perfil') { M.tela = 'perfil'; editandoPerfil = false; return render(); }
-        if (act === 'editar-perfil') { editandoPerfil = true; return renderMain(); }
-        if (act === 'cancelar-edicao') { editandoPerfil = false; return renderMain(); }
+        if (act === 'perfil') { M.tela = 'perfil'; return render(); }
         if (act === 'copiar') {
           const k = perfilAtual()?.chave || '';
           try { await navigator.clipboard.writeText(k); toast('Chave copiada.'); }
@@ -668,11 +886,11 @@
           return renderMain();
         }
         if (act === 'apagar') {
-          if (!confirm('Apagar esta mensagem para os dois?')) return;
-          await rpc('imsg_apagar', { mensagem: Number(id) });
+          if (!confirm('Apagar esta mensagem para todos?')) return;
+          await rpc(M.tipo === 'grupo' ? 'imsg_grupo_apagar' : 'imsg_apagar', { mensagem: Number(id) });
           const m = M.msgs.find(x => x.id === Number(id));
           if (m) { m.apagada = true; m.texto = ''; }
-          const c = conversaAtual();
+          const c = abertaAtual();
           if (c?.ultima?.id === Number(id)) { c.ultima.apagada = true; c.ultima.texto = ''; }
           renderMsgs();
           return renderLista();
@@ -681,6 +899,35 @@
           if (M.modo === 'dono') { await carregarAdmMsgs(M.adm.msgs[0]?.id); return renderMsgs('topo-mantido'); }
           await carregarMsgs(M.msgs[0]?.id);
           return renderMsgs('topo-mantido');
+        }
+        /* ---- grupo ---- */
+        const g = grupoAtual();
+        const alvo = b.closest('[data-perfil]')?.dataset.perfil;
+        const nomeAlvo = M.grupoDet?.membros.find(m => m.id === alvo)?.nome || 'esta pessoa';
+        if (act === 'add-grupo') { M.addGrupo = true; return renderContato($('.im-main', body)); }
+        if (act === 'cancelar-add') { M.addGrupo = false; return renderContato($('.im-main', body)); }
+        if (act === 'add-do-grupo' && g && alvo) {
+          const r = await rpc('imsg_adicionar_do_grupo', { perfil: M.perfil, outro: alvo, grupo: g.id });
+          toast(`${r.nome} está nas suas conversas.`);
+          await carregarConversas();
+          return renderContato($('.im-main', body));
+        }
+        if (act === 'remover-do-grupo' && g && alvo) {
+          if (!confirm(`Remover ${nomeAlvo} do grupo?`)) return;
+          await rpc('imsg_grupo_remover', { grupo: g.id, perfil: M.perfil, alvo });
+          toast(`${nomeAlvo} saiu do grupo.`);
+          return atualizarGrupoAberto();
+        }
+        if (act === 'sair-grupo' && g) {
+          if (!confirm(`Sair do grupo "${g.nome}"? Você deixa de receber as mensagens; o que já foi conversado continua visível para você.`)) return;
+          await rpc('imsg_grupo_sair', { grupo: g.id, perfil: M.perfil });
+          toast('Você saiu do grupo.');
+          return atualizarGrupoAberto();
+        }
+        if (act === 'tirar-foto-grupo' && g) {
+          if (!confirm('Remover a foto do grupo?')) return;
+          apagarFotoAntiga(await rpc('imsg_grupo_definir_foto', { grupo: g.id, perfil: M.perfil, caminho: null }));
+          return atualizarGrupoAberto();
         }
       } catch (err) { toast(msgErro(err)); }
     });
@@ -702,9 +949,9 @@
           await carregarMeus();
           M.modo = 'perfil';
           M.tela = 'perfil';
-          M.conversas = [];
+          M.conversas = []; M.grupos = [];
           body.innerHTML = '';
-          toast('Perfil criado. Passe a chave de acesso para quem pode falar com você.');
+          toast('Perfil criado. Escolha uma foto e passe a chave de acesso para quem pode falar com você.');
           await carregarConversas();
           return render();
         }
@@ -712,7 +959,6 @@
           await rpc('imsg_editar_perfil', { perfil: M.perfil, nome: (v.nome || '').trim(), recado: (v.recado || '').trim(), cor: v.cor || 'vermelho' });
           const p = perfilAtual();
           Object.assign(p, { nome: v.nome.trim(), recado: (v.recado || '').trim(), cor: v.cor });
-          editandoPerfil = false;
           toast('Perfil atualizado.');
           return render();
         }
@@ -722,25 +968,47 @@
           toast(`${r.nome} está nas suas conversas.`);
           return abrirConversa(r.conversa);
         }
+        if (tipo === 'novo-grupo') {
+          const membros = marcados(form);
+          if (!membros.length) { toast('Marque pelo menos um contato.'); return; }
+          const g = await rpc('imsg_criar_grupo', { perfil: M.perfil, nome: (v.nome || '').trim(), membros });
+          await carregarConversas();
+          toast('Grupo criado.');
+          return abrirGrupo(g);
+        }
+        if (tipo === 'add-grupo') {
+          const novos = marcados(form);
+          if (!novos.length) { toast('Marque pelo menos um contato.'); return; }
+          await rpc('imsg_grupo_adicionar', { grupo: M.conversa, perfil: M.perfil, novos });
+          M.addGrupo = false;
+          toast(novos.length === 1 ? 'Participante adicionado.' : 'Participantes adicionados.');
+          return atualizarGrupoAberto();
+        }
+        if (tipo === 'renomear') {
+          await rpc('imsg_grupo_renomear', { grupo: M.conversa, perfil: M.perfil, nome: (v.nome || '').trim() });
+          toast('Nome do grupo atualizado.');
+          return atualizarGrupoAberto();
+        }
       } catch (err) { toast(msgErro(err)); }
       finally { if (botao) botao.disabled = false; }
     });
 
     body.addEventListener('input', e => {
       if (e.target.id !== 'imTexto') return;
-      const c = conversaAtual();
+      const c = abertaAtual();
       if (c) M.rascunhos[c.id] = e.target.value;
       crescer(e.target);
       avisarDigitando(!!e.target.value.trim());
     });
-    // Novo perfil: o nome acompanha o personagem escolhido até a pessoa mexer nele.
     body.addEventListener('change', e => {
-      if (e.target.matches('[data-im-foto]')) {
+      if (e.target.matches('[data-im-foto], [data-im-foto-grupo]')) {
         const arq = e.target.files?.[0];
+        const grupo = e.target.matches('[data-im-foto-grupo]');
         e.target.value = '';
-        if (arq) trocarFoto(arq);
+        if (arq) (grupo ? trocarFotoGrupo : trocarFoto)(arq);
         return;
       }
+      // Novo perfil: o nome acompanha o personagem escolhido até a pessoa mexer nele.
       const sel = e.target.closest('select[name="personagem"]');
       if (!sel) return;
       const nome = sel.form?.querySelector('input[name="nome"]');
@@ -768,19 +1036,41 @@
       clearTimeout(pendente);
       pendente = setTimeout(async () => {
         await recarregarTudo();
-        if (M.tela === 'conversa' && M.modo === 'perfil' && conversaAtual()) marcarLida();
+        if (M.tela === 'conversa' && M.modo === 'perfil' && abertaAtual()) marcarLida();
       }, atraso);
     }
     function aoChegar(ev) {
       const m = ev.new || {};
-      if (M.modo === 'perfil' && m.conversa_id && m.conversa_id === M.conversa) {
+      if (M.modo === 'perfil' && M.tipo === 'dm' && m.conversa_id && m.conversa_id === M.conversa) {
         const minha = m.autor === M.perfil;
         const local = { id: m.id, texto: m.texto, apagada: !!m.apagada_em, minha, em: m.criada_em };
         const i = M.msgs.findIndex(x => x.id === m.id);
         if (i >= 0) M.msgs[i] = local;
         else if (ev.eventType === 'INSERT') M.msgs.push(local);
         const c = conversaAtual();
-        if (c && ev.eventType === 'INSERT') { c.ultima = local; if (!minha) { c.nao_lidas = (c.nao_lidas || 0) + 1; M.digitandoAte = 0; } }
+        if (c && ev.eventType === 'INSERT') { c.ultima = local; if (!minha) { c.nao_lidas = (c.nao_lidas || 0) + 1; M.digitando = {}; } }
+        if (WM.isOpen('imessage')) { renderMsgs(); renderStatus(); marcarLida(); }
+      }
+      agendarRecarga();
+    }
+    function aoChegarGrupo(ev) {
+      const m = ev.new || {};
+      if (M.modo === 'perfil' && M.tipo === 'grupo' && m.grupo_id && m.grupo_id === M.conversa) {
+        const minha = m.autor === M.perfil;
+        const quem = (M.grupoDet?.membros || []).find(x => x.id === m.autor);
+        const antes = M.msgs.find(x => x.id === m.id);
+        const local = { id: m.id, tipo: m.tipo, texto: m.texto, apagada: !!m.apagada_em, minha, autor: m.autor,
+          autor_nome: quem?.nome || antes?.autor_nome, autor_cor: quem?.cor || antes?.autor_cor, autor_foto: quem?.foto || antes?.autor_foto, em: m.criada_em };
+        const i = M.msgs.findIndex(x => x.id === m.id);
+        if (i >= 0) M.msgs[i] = local;
+        else if (ev.eventType === 'INSERT') M.msgs.push(local);
+        const g = grupoAtual();
+        if (g && ev.eventType === 'INSERT') {
+          g.ultima = local;
+          if (!minha && m.tipo === 'texto') { g.nao_lidas = (g.nao_lidas || 0) + 1; delete M.digitando[m.autor]; }
+        }
+        // Aviso do sistema (alguém entrou, saiu, mudou o nome): recarrega os participantes.
+        if (m.tipo === 'sistema') carregarLeitura().then(() => { if (WM.isOpen('imessage')) { renderStatus(); renderContato($('.im-main', body)); } });
         if (WM.isOpen('imessage')) { renderMsgs(); renderStatus(); marcarLida(); }
       }
       agendarRecarga();
@@ -793,11 +1083,20 @@
       if (!c || c.outro.id !== l.perfil_id) return;
       c.outro_lida_ate = l.lida_ate || 0;
       c.outro_entregue_ate = l.entregue_ate || 0;
-      if (l.conversa_id === M.conversa) {
+      if (M.tipo === 'dm' && l.conversa_id === M.conversa) {
         M.leitura = { lida_ate: l.lida_ate || 0, entregue_ate: l.entregue_ate || 0, lida_em: l.lida_em || null };
         if (WM.isOpen('imessage')) renderMsgs();
       }
       if (WM.isOpen('imessage')) renderLista();
+    }
+    function aoLerGrupo(ev) {
+      const l = ev.new || {};
+      if (M.modo !== 'perfil' || M.tipo !== 'grupo' || l.grupo_id !== M.conversa || !M.grupoDet) return;
+      const m = M.grupoDet.membros.find(x => x.id === l.perfil_id);
+      if (!m) { carregarLeitura().then(() => { if (WM.isOpen('imessage')) { renderStatus(); renderContato($('.im-main', body)); } }); return; }
+      if (l.saiu_em) { carregarLeitura().then(() => { if (WM.isOpen('imessage')) { renderStatus(); renderContato($('.im-main', body)); renderMsgs(); } }); return; }
+      Object.assign(m, { lida_ate: l.lida_ate || 0, entregue_ate: l.entregue_ate || 0, lida_em: l.lida_em || null });
+      if (WM.isOpen('imessage')) renderMsgs();
     }
     function ligarCanal() {
       const c = sb();
@@ -810,6 +1109,8 @@
         canal = c.channel('imsg-' + quem.slice(0, 8))
           .on('postgres_changes', { event: '*', schema: 'public', table: 'imsg_mensagens' }, aoChegar)
           .on('postgres_changes', { event: '*', schema: 'public', table: 'imsg_leituras' }, aoLer)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'imsg_grupo_mensagens' }, aoChegarGrupo)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'imsg_grupo_membros' }, aoLerGrupo)
           .subscribe(st => { canalOk = st === 'SUBSCRIBED'; });
       } catch { canal = null; canalOk = false; }
     }
@@ -821,7 +1122,7 @@
       if ((Date.now() - (M.ultimaConferencia || 0)) / 1000 < passo) return;
       M.ultimaConferencia = Date.now();
       if (aberto && M.tela === 'conversa' && M.modo === 'perfil' && M.conversa) {
-        Promise.all([carregarMsgs(), carregarLeitura()]).then(() => { renderMsgs(); marcarLida(); }).catch(() => {});
+        Promise.all([carregarMsgs(), carregarLeitura()]).then(() => { renderMsgs(); renderStatus(); marcarLida(); }).catch(() => {});
       }
       recarregarTudo();
     }, 5000);
@@ -833,8 +1134,8 @@
       const quem = uid() && membro() ? uid() : null;
       if (quem !== contaDe) {
         contaDe = quem;
-        Object.assign(M, { carregado: false, perfis: [], livres: [], conversas: [], conversa: null, msgs: [], tela: 'lista', modo: 'perfil', menu: false });
-        M.adm = { conversas: [], conversa: null, msgs: [], mais: false };
+        Object.assign(M, { carregado: false, perfis: [], livres: [], conversas: [], grupos: [], conversa: null, tipo: 'dm', msgs: [], tela: 'lista', modo: 'perfil', menu: false, menuMais: false, grupoDet: null });
+        M.adm = { conversas: [], grupos: [], conversa: null, tipo: 'dm', msgs: [], mais: false };
         body.innerHTML = '';
         atualizarSelo();
         ligarCanal();

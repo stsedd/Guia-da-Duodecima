@@ -1274,6 +1274,515 @@ revoke execute on function public.imsg_cota_fotos_ok(), public.imsg_definir_foto
 grant execute on function public.imsg_cota_fotos_ok(), public.imsg_definir_foto(uuid, text), public.imsg_leitura_do_outro(uuid, uuid),
                           public.imsg_marcar_entregue() to authenticated;
 
+-- ---------------------------------------------------------------------
+-- 9.2 iMessage: grupos (como um grupo de WhatsApp)
+--    - Quem cria é o admin (nome, foto, remover). Qualquer participante adiciona
+--      os PRÓPRIOS contatos. Dentro do grupo, dá para adicionar outro participante
+--      aos contatos sem a chave (imsg_adicionar_do_grupo).
+--    - Quem entra vê as mensagens a partir da entrada; quem sai lê até a saída.
+--    - Leem: os participantes e os Donos. Staff/admin não.
+--    - Até 30 participantes. Avisos ("X adicionou Y") são mensagens do tipo 'sistema'.
+-- ---------------------------------------------------------------------
+create table if not exists public.imsg_grupos (
+  id uuid primary key default gen_random_uuid(),
+  nome text not null check (char_length(btrim(nome)) between 1 and 60),
+  foto text check (foto is null or foto ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}-[0-9]{10,16}\.(webp|jpg|png)$'),
+  criado_por uuid references public.imsg_perfis(id) on delete set null,
+  admin uuid references public.imsg_perfis(id) on delete set null,
+  criado_em timestamptz not null default now(),
+  ultima_em timestamptz not null default now()
+);
+
+create table if not exists public.imsg_grupo_membros (
+  grupo_id uuid not null references public.imsg_grupos(id) on delete cascade,
+  perfil_id uuid not null references public.imsg_perfis(id) on delete cascade,
+  adicionado_por uuid references public.imsg_perfis(id) on delete set null,
+  entrou_em timestamptz not null default now(),
+  saiu_em timestamptz,
+  lida_ate bigint not null default 0,
+  entregue_ate bigint not null default 0,
+  lida_em timestamptz,
+  primary key (grupo_id, perfil_id)
+);
+create index if not exists imsg_grupo_membros_perfil on public.imsg_grupo_membros (perfil_id);
+
+create table if not exists public.imsg_grupo_mensagens (
+  id bigint generated always as identity primary key,
+  grupo_id uuid not null references public.imsg_grupos(id) on delete cascade,
+  autor uuid references public.imsg_perfis(id) on delete set null,
+  tipo text not null default 'texto' check (tipo in ('texto', 'sistema')),
+  texto text not null check (char_length(texto) <= 2000),
+  criada_em timestamptz not null default now(),
+  apagada_em timestamptz,
+  check (apagada_em is not null or char_length(btrim(texto)) >= 1)
+);
+create index if not exists imsg_grupo_mensagens_grupo on public.imsg_grupo_mensagens (grupo_id, id desc);
+create index if not exists imsg_grupo_mensagens_autor on public.imsg_grupo_mensagens (autor, criada_em desc);
+
+create table if not exists public.imsg_grupo_apagadas (
+  mensagem_id bigint primary key references public.imsg_grupo_mensagens(id) on delete cascade,
+  texto text not null,
+  apagada_em timestamptz not null default now()
+);
+
+alter table public.imsg_grupos enable row level security;
+alter table public.imsg_grupo_membros enable row level security;
+alter table public.imsg_grupo_mensagens enable row level security;
+alter table public.imsg_grupo_apagadas enable row level security;
+
+/* ---------- utilidades internas ---------- */
+create or replace function public.imsg_sao_contatos(x uuid, y uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.imsg_conversas where a = least(x, y) and b = greatest(x, y));
+$$;
+
+create or replace function public.imsg_membro_ativo(grupo uuid, perfil uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.imsg_grupo_membros where grupo_id = grupo and perfil_id = perfil and saiu_em is null);
+$$;
+
+-- Tempo real e leitura direta: Dono, ou um perfil da conta que estava no grupo quando a mensagem saiu.
+create or replace function public.imsg_grupo_pode_ler(grupo uuid, quando timestamptz) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select public.eh_dono() or exists (
+    select 1 from public.imsg_grupo_membros gm join public.imsg_perfis p on p.id = gm.perfil_id
+     where gm.grupo_id = grupo and p.jogador_id = auth.uid()
+       and quando >= gm.entrou_em and (gm.saiu_em is null or quando <= gm.saiu_em));
+$$;
+
+create or replace function public.imsg_grupo_sou_membro(grupo uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select public.eh_dono() or exists (
+    select 1 from public.imsg_grupo_membros gm join public.imsg_perfis p on p.id = gm.perfil_id
+     where gm.grupo_id = grupo and p.jogador_id = auth.uid() and gm.saiu_em is null);
+$$;
+
+drop policy if exists "imsg grupo: participantes e Donos" on public.imsg_grupo_mensagens;
+create policy "imsg grupo: participantes e Donos" on public.imsg_grupo_mensagens
+  for select to authenticated using ((select public.imsg_grupo_pode_ler(grupo_id, criada_em)));
+drop policy if exists "imsg grupo membros: participantes e Donos" on public.imsg_grupo_membros;
+create policy "imsg grupo membros: participantes e Donos" on public.imsg_grupo_membros
+  for select to authenticated using ((select public.imsg_grupo_sou_membro(grupo_id)));
+
+create or replace function public.imsg_grupo_aviso(grupo uuid, txt text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.imsg_grupo_mensagens (grupo_id, autor, tipo, texto) values (grupo, null, 'sistema', left(txt, 2000));
+  update public.imsg_grupos set ultima_em = now() where id = grupo;
+end $$;
+
+create or replace function public.imsg_grupo_nao_lidas(grupo uuid, perfil uuid) returns integer
+language sql stable security definer set search_path = '' as $$
+  select count(*)::int
+    from public.imsg_grupo_membros gm
+    join public.imsg_grupo_mensagens m on m.grupo_id = gm.grupo_id
+   where gm.grupo_id = grupo and gm.perfil_id = perfil and gm.saiu_em is null
+     and m.tipo = 'texto' and m.apagada_em is null and m.autor is distinct from perfil
+     and m.criada_em >= gm.entrou_em and m.id > gm.lida_ate;
+$$;
+
+create or replace function public.imsg_nao_lidas_grupos_de(perfil uuid) returns integer
+language sql stable security definer set search_path = '' as $$
+  select coalesce(sum(public.imsg_grupo_nao_lidas(gm.grupo_id, perfil)), 0)::int
+    from public.imsg_grupo_membros gm where gm.perfil_id = perfil and gm.saiu_em is null;
+$$;
+
+-- Confere o participante (perfil da conta, ainda no grupo) e devolve o grupo.
+create or replace function public.imsg_grupo_meu(grupo uuid, perfil uuid) returns public.imsg_grupos
+language plpgsql stable security definer set search_path = '' as $$
+declare g public.imsg_grupos;
+begin
+  perform public.imsg_perfil_meu(perfil);
+  select * into g from public.imsg_grupos where id = grupo;
+  if not found or not public.imsg_membro_ativo(grupo, perfil) then
+    raise exception 'Este perfil não está neste grupo.' using errcode = '42501';
+  end if;
+  return g;
+end $$;
+
+-- Adiciona uma lista de contatos de "perfil" ao grupo (usado ao criar e ao adicionar).
+create or replace function public.imsg_grupo_incluir(grupo uuid, perfil uuid, novos uuid[]) returns text[]
+language plpgsql security definer set search_path = '' as $$
+declare
+  m uuid;
+  o public.imsg_perfis;
+  nomes text[] := '{}';
+begin
+  for m in select distinct x from unnest(coalesce(novos, '{}'::uuid[])) x loop
+    if m = perfil or public.imsg_membro_ativo(grupo, m) then continue; end if;
+    select * into o from public.imsg_perfis where id = m;
+    if not found then raise exception 'Contato não encontrado.' using errcode = 'P0002'; end if;
+    if not public.imsg_sao_contatos(perfil, m) then
+      raise exception 'Só dá para adicionar quem está nas suas conversas (%).', o.nome using errcode = '42501';
+    end if;
+    if exists (select 1 from public.imsg_conversas where a = least(perfil, m) and b = greatest(perfil, m) and bloqueada_por is not null) then
+      raise exception 'A conversa com % está bloqueada.', o.nome using errcode = '42501';
+    end if;
+    if (select count(*) from public.imsg_grupo_membros where grupo_id = grupo and saiu_em is null) >= 30 then
+      raise exception 'Um grupo tem no máximo 30 participantes.' using errcode = '54000';
+    end if;
+    insert into public.imsg_grupo_membros (grupo_id, perfil_id, adicionado_por, entrou_em)
+    values (grupo, m, perfil, now())
+    on conflict (grupo_id, perfil_id) do update
+       set saiu_em = null, entrou_em = now(), adicionado_por = excluded.adicionado_por;
+    nomes := nomes || o.nome;
+  end loop;
+  return nomes;
+end $$;
+
+/* ---------- criar, adicionar, remover, sair, editar ---------- */
+create or replace function public.imsg_criar_grupo(perfil uuid, nome text, membros uuid[]) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare
+  eu public.imsg_perfis;
+  g uuid;
+  nomes text[];
+begin
+  perform public.imsg_exigir_membro();
+  eu := public.imsg_perfil_meu(perfil);
+  if btrim(coalesce(nome, '')) = '' then raise exception 'Dê um nome ao grupo.' using errcode = '22023'; end if;
+  if char_length(btrim(nome)) > 60 then raise exception 'O nome do grupo tem no máximo 60 caracteres.' using errcode = '22001'; end if;
+  if coalesce(array_length(array_remove(membros, perfil), 1), 0) = 0 then
+    raise exception 'Escolha pelo menos um contato para o grupo.' using errcode = '22023';
+  end if;
+  if (select count(*) from public.imsg_grupos where criado_por = perfil and criado_em > now() - interval '1 day') >= 20 then
+    raise exception 'Muitos grupos criados hoje. Tente amanhã.' using errcode = '54000';
+  end if;
+  insert into public.imsg_grupos (nome, criado_por, admin) values (btrim(nome), perfil, perfil) returning id into g;
+  insert into public.imsg_grupo_membros (grupo_id, perfil_id, adicionado_por) values (g, perfil, perfil);
+  perform public.imsg_grupo_aviso(g, eu.nome || ' criou o grupo "' || btrim(nome) || '"');
+  nomes := public.imsg_grupo_incluir(g, perfil, membros);
+  if coalesce(array_length(nomes, 1), 0) > 0 then
+    perform public.imsg_grupo_aviso(g, eu.nome || ' adicionou ' || array_to_string(nomes, ', '));
+  end if;
+  return g;
+end $$;
+
+create or replace function public.imsg_grupo_adicionar(grupo uuid, perfil uuid, novos uuid[]) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  nomes text[];
+begin
+  perform public.imsg_exigir_membro();
+  perform public.imsg_grupo_meu(grupo, perfil);
+  nomes := public.imsg_grupo_incluir(grupo, perfil, novos);
+  if coalesce(array_length(nomes, 1), 0) > 0 then
+    perform public.imsg_grupo_aviso(grupo, (select nome from public.imsg_perfis where id = perfil) || ' adicionou ' || array_to_string(nomes, ', '));
+  end if;
+end $$;
+
+create or replace function public.imsg_grupo_remover(grupo uuid, perfil uuid, alvo uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare g public.imsg_grupos;
+begin
+  perform public.imsg_exigir_membro();
+  g := public.imsg_grupo_meu(grupo, perfil);
+  if g.admin is distinct from perfil then raise exception 'Só quem administra o grupo remove participantes.' using errcode = '42501'; end if;
+  if alvo = perfil then raise exception 'Para sair, use "Sair do grupo".' using errcode = '22023'; end if;
+  if not public.imsg_membro_ativo(grupo, alvo) then raise exception 'Essa pessoa não está no grupo.' using errcode = 'P0002'; end if;
+  perform public.imsg_grupo_aviso(grupo, (select nome from public.imsg_perfis where id = perfil) || ' removeu ' || (select nome from public.imsg_perfis where id = alvo));
+  update public.imsg_grupo_membros set saiu_em = now() where grupo_id = grupo and perfil_id = alvo;
+end $$;
+
+-- Sair: se quem sai é o admin, o participante mais antigo vira admin.
+create or replace function public.imsg_grupo_sair(grupo uuid, perfil uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  g public.imsg_grupos;
+  novo uuid;
+begin
+  g := public.imsg_grupo_meu(grupo, perfil);
+  perform public.imsg_grupo_aviso(grupo, (select nome from public.imsg_perfis where id = perfil) || ' saiu do grupo');
+  update public.imsg_grupo_membros set saiu_em = now() where grupo_id = grupo and perfil_id = perfil;
+  if g.admin is not distinct from perfil or g.admin is null then
+    select perfil_id into novo from public.imsg_grupo_membros
+     where grupo_id = grupo and saiu_em is null order by entrou_em, perfil_id limit 1;
+    update public.imsg_grupos set admin = novo where id = grupo;
+    if novo is not null then
+      perform public.imsg_grupo_aviso(grupo, (select nome from public.imsg_perfis where id = novo) || ' agora administra o grupo');
+    end if;
+  end if;
+end $$;
+
+create or replace function public.imsg_grupo_renomear(grupo uuid, perfil uuid, nome text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare g public.imsg_grupos;
+begin
+  perform public.imsg_exigir_membro();
+  g := public.imsg_grupo_meu(grupo, perfil);
+  if g.admin is distinct from perfil then raise exception 'Só quem administra o grupo muda o nome.' using errcode = '42501'; end if;
+  if btrim(coalesce(nome, '')) = '' then raise exception 'Dê um nome ao grupo.' using errcode = '22023'; end if;
+  if char_length(btrim(nome)) > 60 then raise exception 'O nome do grupo tem no máximo 60 caracteres.' using errcode = '22001'; end if;
+  if btrim(nome) = g.nome then return; end if;
+  update public.imsg_grupos set nome = btrim(imsg_grupo_renomear.nome) where id = grupo;
+  perform public.imsg_grupo_aviso(grupo, (select p.nome from public.imsg_perfis p where p.id = perfil) || ' mudou o nome do grupo para "' || btrim(imsg_grupo_renomear.nome) || '"');
+end $$;
+
+-- Foto do grupo: o admin envia para a própria pasta (<conta>/<grupo>-<data>.webp). Devolve a antiga.
+create or replace function public.imsg_grupo_definir_foto(grupo uuid, perfil uuid, caminho text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare g public.imsg_grupos;
+begin
+  perform public.imsg_exigir_membro();
+  g := public.imsg_grupo_meu(grupo, perfil);
+  if g.admin is distinct from perfil then raise exception 'Só quem administra o grupo muda a foto.' using errcode = '42501'; end if;
+  if caminho is not null and caminho not like auth.uid()::text || '/' || grupo::text || '-%' then
+    raise exception 'Foto em lugar inválido.' using errcode = '22023';
+  end if;
+  update public.imsg_grupos set foto = caminho where id = grupo;
+  perform public.imsg_grupo_aviso(grupo, (select nome from public.imsg_perfis where id = perfil) || case when caminho is null then ' removeu a foto do grupo' else ' mudou a foto do grupo' end);
+  return g.foto;
+end $$;
+
+/* ---------- leitura ---------- */
+create or replace function public.imsg_grupos_de(perfil uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public.imsg_exigir_membro();
+  perform public.imsg_perfil_meu(perfil);
+  return coalesce((
+    select jsonb_agg(x.j order by x.ultima_em desc) from (
+      select g.ultima_em, jsonb_build_object(
+        'id', g.id, 'nome', g.nome, 'foto', g.foto, 'ultima_em', g.ultima_em, 'criado_em', g.criado_em,
+        'sou_admin', g.admin is not distinct from perfil, 'ativo', gm.saiu_em is null,
+        'membros', (select count(*) from public.imsg_grupo_membros x where x.grupo_id = g.id and x.saiu_em is null),
+        'ultima', (select jsonb_build_object('id', m.id, 'tipo', m.tipo, 'texto', m.texto, 'apagada', m.apagada_em is not null,
+                                             'minha', m.autor is not distinct from perfil, 'autor_nome', ap.nome, 'em', m.criada_em)
+                     from public.imsg_grupo_mensagens m left join public.imsg_perfis ap on ap.id = m.autor
+                    where m.grupo_id = g.id and m.criada_em >= gm.entrou_em and (gm.saiu_em is null or m.criada_em <= gm.saiu_em)
+                    order by m.id desc limit 1),
+        'nao_lidas', public.imsg_grupo_nao_lidas(g.id, perfil)) j
+      from public.imsg_grupos g
+      join public.imsg_grupo_membros gm on gm.grupo_id = g.id and gm.perfil_id = perfil) x), '[]'::jsonb);
+end $$;
+
+-- Dados do grupo: participantes (com "é seu contato" e até onde cada um leu).
+create or replace function public.imsg_grupo_detalhes(grupo uuid, perfil uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare g public.imsg_grupos;
+begin
+  perform public.imsg_perfil_meu(perfil);
+  select * into g from public.imsg_grupos where id = grupo;
+  if not found or not exists (select 1 from public.imsg_grupo_membros where grupo_id = grupo and perfil_id = perfil) then
+    raise exception 'Este perfil não está neste grupo.' using errcode = '42501';
+  end if;
+  return jsonb_build_object(
+    'id', g.id, 'nome', g.nome, 'foto', g.foto, 'criado_em', g.criado_em,
+    'sou_admin', g.admin is not distinct from perfil, 'ativo', public.imsg_membro_ativo(grupo, perfil),
+    'membros', coalesce((
+      select jsonb_agg(jsonb_build_object(
+               'id', p.id, 'nome', p.nome, 'cor', p.cor, 'foto', p.foto, 'recado', p.recado,
+               'admin', g.admin is not distinct from p.id, 'eu', p.id = perfil,
+               'contato', p.id <> perfil and public.imsg_sao_contatos(perfil, p.id),
+               'lida_ate', gm.lida_ate, 'entregue_ate', gm.entregue_ate, 'lida_em', gm.lida_em)
+             order by (g.admin is not distinct from p.id) desc, (p.id = perfil) desc, p.nome)
+        from public.imsg_grupo_membros gm join public.imsg_perfis p on p.id = gm.perfil_id
+       where gm.grupo_id = grupo and gm.saiu_em is null), '[]'::jsonb));
+end $$;
+
+create or replace function public.imsg_grupo_mensagens_de(grupo uuid, perfil uuid, antes bigint default null) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare gm public.imsg_grupo_membros;
+begin
+  perform public.imsg_exigir_membro();
+  perform public.imsg_perfil_meu(perfil);
+  select * into gm from public.imsg_grupo_membros where grupo_id = grupo and perfil_id = perfil;
+  if not found then raise exception 'Este perfil não está neste grupo.' using errcode = '42501'; end if;
+  return coalesce((
+    select jsonb_agg(jsonb_build_object('id', m.id, 'tipo', m.tipo, 'texto', m.texto, 'apagada', m.apagada_em is not null,
+                                        'minha', m.autor is not distinct from perfil, 'autor', m.autor,
+                                        'autor_nome', ap.nome, 'autor_cor', ap.cor, 'autor_foto', ap.foto, 'em', m.criada_em) order by m.id)
+      from (select * from public.imsg_grupo_mensagens x
+             where x.grupo_id = grupo and x.criada_em >= gm.entrou_em and (gm.saiu_em is null or x.criada_em <= gm.saiu_em)
+               and (antes is null or x.id < antes)
+             order by x.id desc limit 60) m
+      left join public.imsg_perfis ap on ap.id = m.autor), '[]'::jsonb);
+end $$;
+
+create or replace function public.imsg_grupo_enviar(grupo uuid, perfil uuid, texto text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  t text := btrim(coalesce(texto, ''));
+  m public.imsg_grupo_mensagens;
+  eu public.imsg_perfis;
+begin
+  perform public.imsg_exigir_membro();
+  perform public.imsg_grupo_meu(grupo, perfil);
+  select * into eu from public.imsg_perfis where id = perfil;
+  if exists (select 1 from public.personagens pe where pe.id = eu.personagem_id and pe.excluido_em is not null) then
+    raise exception 'Este personagem foi excluído da conta.' using errcode = '42501';
+  end if;
+  if t = '' then raise exception 'Escreva alguma coisa antes de enviar.' using errcode = '22023'; end if;
+  if char_length(t) > 2000 then raise exception 'A mensagem passou de 2.000 caracteres.' using errcode = '22001'; end if;
+  if (select count(*) from public.imsg_grupo_mensagens where autor = perfil and criada_em > now() - interval '30 seconds') >= 20 then
+    raise exception 'Muitas mensagens seguidas. Espere alguns segundos.' using errcode = '54000';
+  end if;
+  insert into public.imsg_grupo_mensagens (grupo_id, autor, tipo, texto) values (grupo, perfil, 'texto', t) returning * into m;
+  update public.imsg_grupos set ultima_em = m.criada_em where id = grupo;
+  update public.imsg_grupo_membros set lida_ate = greatest(lida_ate, m.id), entregue_ate = greatest(entregue_ate, m.id)
+   where grupo_id = grupo and perfil_id = perfil;
+  return jsonb_build_object('id', m.id, 'tipo', 'texto', 'texto', m.texto, 'apagada', false, 'minha', true, 'autor', perfil,
+                            'autor_nome', eu.nome, 'autor_cor', eu.cor, 'autor_foto', eu.foto, 'em', m.criada_em);
+end $$;
+
+create or replace function public.imsg_grupo_apagar(mensagem bigint) returns void
+language plpgsql security definer set search_path = '' as $$
+declare m public.imsg_grupo_mensagens;
+begin
+  perform public.imsg_exigir_membro();
+  select * into m from public.imsg_grupo_mensagens where id = mensagem;
+  if not found or m.tipo <> 'texto' or not exists (select 1 from public.imsg_perfis where id = m.autor and jogador_id = auth.uid()) then
+    raise exception 'Só dá para apagar mensagens que você mesmo enviou.' using errcode = '42501';
+  end if;
+  if m.apagada_em is not null then return; end if;
+  insert into public.imsg_grupo_apagadas (mensagem_id, texto) values (m.id, m.texto) on conflict do nothing;
+  update public.imsg_grupo_mensagens set texto = '', apagada_em = now() where id = m.id;
+end $$;
+
+create or replace function public.imsg_grupo_marcar_lida(grupo uuid, perfil uuid, ate bigint) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.imsg_grupo_meu(grupo, perfil);
+  update public.imsg_grupo_membros
+     set lida_ate = greatest(lida_ate, coalesce(ate, 0)),
+         entregue_ate = greatest(entregue_ate, coalesce(ate, 0)),
+         lida_em = case when coalesce(ate, 0) > lida_ate then now() else lida_em end
+   where grupo_id = grupo and perfil_id = perfil and coalesce(ate, 0) > lida_ate;
+end $$;
+
+-- Dentro do grupo: adiciona outro participante às suas conversas, sem a chave.
+create or replace function public.imsg_adicionar_do_grupo(perfil uuid, outro uuid, grupo uuid) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  cid uuid;
+begin
+  perform public.imsg_exigir_membro();
+  perform public.imsg_grupo_meu(grupo, perfil);
+  if outro = perfil then raise exception 'Esse é o seu próprio perfil.' using errcode = '22023'; end if;
+  if not public.imsg_membro_ativo(grupo, outro) then raise exception 'Essa pessoa não está mais no grupo.' using errcode = 'P0002'; end if;
+  insert into public.imsg_conversas (a, b) values (least(perfil, outro), greatest(perfil, outro)) on conflict (a, b) do nothing;
+  select id into cid from public.imsg_conversas where a = least(perfil, outro) and b = greatest(perfil, outro);
+  return jsonb_build_object('conversa', cid, 'nome', (select nome from public.imsg_perfis where id = outro));
+end $$;
+
+/* ---------- não lidas e entregue (incluem grupos) ---------- */
+create or replace function public.imsg_meus() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public.imsg_exigir_membro();
+  return jsonb_build_object(
+    'perfis', coalesce((
+      select jsonb_agg(jsonb_build_object(
+               'id', ip.id, 'personagem_id', ip.personagem_id, 'personagem', pe.nome,
+               'nome', ip.nome, 'recado', ip.recado, 'cor', ip.cor, 'chave', ip.chave, 'foto', ip.foto,
+               'ativo', pe.excluido_em is null,
+               'nao_lidas', public.imsg_nao_lidas_de(ip.id) + public.imsg_nao_lidas_grupos_de(ip.id))
+             order by ip.criado_em)
+        from public.imsg_perfis ip
+        join public.personagens pe on pe.id = ip.personagem_id
+       where ip.jogador_id = auth.uid()), '[]'::jsonb),
+    'livres', coalesce((
+      select jsonb_agg(jsonb_build_object('id', pe.id, 'nome', pe.nome) order by pe.nome)
+        from public.personagens pe
+       where pe.jogador_id = auth.uid() and pe.excluido_em is null
+         and not exists (select 1 from public.imsg_perfis ip where ip.personagem_id = pe.id)), '[]'::jsonb));
+end $$;
+
+create or replace function public.imsg_total_nao_lidas() returns integer
+language sql stable security definer set search_path = '' as $$
+  select coalesce(sum(public.imsg_nao_lidas_de(ip.id) + public.imsg_nao_lidas_grupos_de(ip.id)), 0)::int
+    from public.imsg_perfis ip where ip.jogador_id = auth.uid();
+$$;
+
+create or replace function public.imsg_marcar_entregue() returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then return; end if;
+  insert into public.imsg_leituras (conversa_id, perfil_id, entregue_ate)
+  select c.id, ip.id, mx.ultimo
+    from public.imsg_perfis ip
+    join public.imsg_conversas c on c.a = ip.id or c.b = ip.id
+    cross join lateral (select max(m.id) ultimo from public.imsg_mensagens m where m.conversa_id = c.id and m.autor <> ip.id) mx
+   where ip.jogador_id = auth.uid() and mx.ultimo is not null and c.bloqueada_por is distinct from ip.id
+  on conflict (conversa_id, perfil_id) do update set entregue_ate = excluded.entregue_ate
+   where public.imsg_leituras.entregue_ate < excluded.entregue_ate;
+  update public.imsg_grupo_membros gm
+     set entregue_ate = sub.ultimo
+    from (select g2.grupo_id, g2.perfil_id,
+                 (select max(m.id) from public.imsg_grupo_mensagens m
+                   where m.grupo_id = g2.grupo_id and m.autor is distinct from g2.perfil_id and m.criada_em >= g2.entrou_em) ultimo
+            from public.imsg_grupo_membros g2
+            join public.imsg_perfis ip on ip.id = g2.perfil_id
+           where ip.jogador_id = auth.uid() and g2.saiu_em is null) sub
+   where gm.grupo_id = sub.grupo_id and gm.perfil_id = sub.perfil_id
+     and sub.ultimo is not null and gm.entregue_ate < sub.ultimo;
+end $$;
+
+/* ---------- Donos: grupos (só leitura) ---------- */
+create or replace function public.imsg_adm_grupos() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.eh_dono() then raise exception 'Só os Donos veem as conversas do iMessage.' using errcode = '42501'; end if;
+  return coalesce((
+    select jsonb_agg(x.j order by x.ultima_em desc) from (
+      select g.ultima_em, jsonb_build_object(
+        'id', g.id, 'nome', g.nome, 'foto', g.foto, 'ultima_em', g.ultima_em, 'criado_em', g.criado_em, 'grupo', true,
+        'total', (select count(*) from public.imsg_grupo_mensagens m where m.grupo_id = g.id and m.tipo = 'texto'),
+        'membros', coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'nome', p.nome, 'personagem', pe.nome, 'jogador', pf.discord_usuario,
+                                                                 'admin', g.admin is not distinct from p.id) order by p.nome)
+                               from public.imsg_grupo_membros gm join public.imsg_perfis p on p.id = gm.perfil_id
+                               join public.personagens pe on pe.id = p.personagem_id
+                               left join public.perfis pf on pf.id = p.jogador_id
+                              where gm.grupo_id = g.id and gm.saiu_em is null), '[]'::jsonb)) j
+      from public.imsg_grupos g) x), '[]'::jsonb);
+end $$;
+
+create or replace function public.imsg_adm_grupo_mensagens(grupo uuid, antes bigint default null) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.eh_dono() then raise exception 'Só os Donos veem as conversas do iMessage.' using errcode = '42501'; end if;
+  return coalesce((
+    select jsonb_agg(jsonb_build_object('id', m.id, 'tipo', m.tipo, 'autor', m.autor, 'autor_nome', ap.nome, 'em', m.criada_em,
+                                        'texto', coalesce(apg.texto, m.texto), 'apagada', m.apagada_em is not null) order by m.id)
+      from (select * from public.imsg_grupo_mensagens x where x.grupo_id = grupo and (antes is null or x.id < antes)
+             order by x.id desc limit 100) m
+      left join public.imsg_perfis ap on ap.id = m.autor
+      left join public.imsg_grupo_apagadas apg on apg.mensagem_id = m.id), '[]'::jsonb);
+end $$;
+
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'imsg_grupo_mensagens') then
+      alter publication supabase_realtime add table public.imsg_grupo_mensagens;
+    end if;
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'imsg_grupo_membros') then
+      alter publication supabase_realtime add table public.imsg_grupo_membros;
+    end if;
+  end if;
+end $$;
+
+/* ---------- permissões ---------- */
+revoke all on public.imsg_grupos, public.imsg_grupo_membros, public.imsg_grupo_mensagens, public.imsg_grupo_apagadas from anon, authenticated;
+grant select on public.imsg_grupo_mensagens, public.imsg_grupo_membros to authenticated;
+revoke execute on function public.imsg_sao_contatos(uuid, uuid), public.imsg_membro_ativo(uuid, uuid), public.imsg_grupo_aviso(uuid, text),
+                           public.imsg_grupo_nao_lidas(uuid, uuid), public.imsg_nao_lidas_grupos_de(uuid), public.imsg_grupo_meu(uuid, uuid),
+                           public.imsg_grupo_incluir(uuid, uuid, uuid[]) from public, anon, authenticated;
+revoke execute on function public.imsg_grupo_pode_ler(uuid, timestamptz), public.imsg_grupo_sou_membro(uuid),
+                           public.imsg_criar_grupo(uuid, text, uuid[]), public.imsg_grupo_adicionar(uuid, uuid, uuid[]),
+                           public.imsg_grupo_remover(uuid, uuid, uuid), public.imsg_grupo_sair(uuid, uuid), public.imsg_grupo_renomear(uuid, uuid, text),
+                           public.imsg_grupo_definir_foto(uuid, uuid, text), public.imsg_grupos_de(uuid), public.imsg_grupo_detalhes(uuid, uuid),
+                           public.imsg_grupo_mensagens_de(uuid, uuid, bigint), public.imsg_grupo_enviar(uuid, uuid, text), public.imsg_grupo_apagar(bigint),
+                           public.imsg_grupo_marcar_lida(uuid, uuid, bigint), public.imsg_adicionar_do_grupo(uuid, uuid, uuid),
+                           public.imsg_adm_grupos(), public.imsg_adm_grupo_mensagens(uuid, bigint) from public, anon;
+grant execute on function public.imsg_grupo_pode_ler(uuid, timestamptz), public.imsg_grupo_sou_membro(uuid),
+                          public.imsg_criar_grupo(uuid, text, uuid[]), public.imsg_grupo_adicionar(uuid, uuid, uuid[]),
+                          public.imsg_grupo_remover(uuid, uuid, uuid), public.imsg_grupo_sair(uuid, uuid), public.imsg_grupo_renomear(uuid, uuid, text),
+                          public.imsg_grupo_definir_foto(uuid, uuid, text), public.imsg_grupos_de(uuid), public.imsg_grupo_detalhes(uuid, uuid),
+                          public.imsg_grupo_mensagens_de(uuid, uuid, bigint), public.imsg_grupo_enviar(uuid, uuid, text), public.imsg_grupo_apagar(bigint),
+                          public.imsg_grupo_marcar_lida(uuid, uuid, bigint), public.imsg_adicionar_do_grupo(uuid, uuid, uuid),
+                          public.imsg_adm_grupos(), public.imsg_adm_grupo_mensagens(uuid, bigint) to authenticated;
+
 -- =====================================================================
 -- Depois do seu primeiro login no site, rode SÓ a linha abaixo (trocando
 -- SEU_ID_DISCORD pelo ID numérico da sua conta Discord verificada) para virar o dono:
