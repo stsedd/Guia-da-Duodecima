@@ -116,6 +116,20 @@
     }
 
 
+    /* Tira do resumo do efeito o valor que interessa na mesa (dado ou número) para o destaque.
+       Ex.: "Cura 3d8 + Fé · em água, +1d4 + Fé no início do turno" → "3d8"; "+2 Defesa e RD" → "+2". */
+    function destaqueEfeito(resumo) {
+      const tudo = String(resumo || '');
+      // Efeito que se repete a cada turno: o destaque é o dado da parte "no início do turno".
+      const t = tudo.split(/\s·\s|,\s/).find(p => /in[ií]cio do (seu )?turno|a cada turno|todo turno/i.test(p)) || tudo;
+      const dado = t.match(/[+−-]?\s?\d*d\d+/i);
+      const num = t.match(/[+−-]\d+/);
+      const pega = dado && (!num || dado.index <= num.index) ? dado : num;
+      if (!pega) return { valor: '', texto: tudo };
+      const valor = pega[0].replace(/\s/g, '').replace(/^-/, '−').replace(/^([+−]?)d/i, '$11d');
+      return { valor, texto: tudo };
+    }
+
     function recebidos({M,s}) {
       const E = window.FichaEfeitos, list = s.receivedEffects || [];
       const tags = ['0–15','16–29','30+'];
@@ -131,17 +145,47 @@
         if (e.caster) detail.unshift('Concedido por ' + e.caster);
         if (def.self) detail.unshift('Efeito da própria prole. Encerre ao sair da luz natural ou ao anoitecer.');
         if (e.querido) detail.unshift('Querido · duração ampliada em um turno.');
-        const duration = e.rounds ? ' · ' + e.rounds + (e.rounds === 1 ? ' rodada' : ' rodadas') : '';
-        return `<details class="fg-box"><summary><b>${esc(def.name)}</b> · ${esc(def.summary(e.tier) + (e.fire ? ' · resistência a fogo' : '') + duration)}</summary>
-          <small class="fg-muted">${esc(e.caster || def.source)} · estacas ${tags[e.tier]}</small>
-          ${detail.map(t => `<p>${esc(t)}</p>`).join('')}
-          ${e.id==='gloria-roma' && e.tier===1 ? `<label class="fg-check"><input type="checkbox" data-a="efeito-formacao" ${e.formation?'checked':''}>Ao menos dois aliados próximos afetados (+2)</label>` : ''}
-          <button type="button" class="fg-btn fg-btn--sm" data-a="efeito-tirar" data-index="${index}">${['inspiracao-divina','escudo-oceanico','frutos-colheita','calma-sonhar'].includes(e.id) ? 'Marcar como usado / encerrar' : 'Encerrar efeito'}</button></details>`;
+        // Marcador visual: o dado ou número em destaque, o que ele faz, de quem veio e as rodadas que faltam.
+        const resumo = def.summary(e.tier) + (e.fire ? ' · resistência a fogo' : '');
+        const { valor, texto } = destaqueEfeito(resumo);
+        const max = (def.rounds?.[e.tier] || 0) + (e.querido ? 1 : 0);
+        const todoTurno = /in[ií]cio do (seu )?turno|a cada turno|todo turno/i.test(resumo);
+        const usoUnico = ['inspiracao-divina','escudo-oceanico','frutos-colheita','calma-sonhar'].includes(e.id);
+        const tempo = e.rounds
+          ? `<span class="fg-efx-tempo" title="${e.rounds} de ${max} ${max === 1 ? 'rodada' : 'rodadas'}"><span class="fg-efx-pips" aria-hidden="true">${Array.from({ length: Math.max(max, e.rounds) }, (_, k) => `<i class="${k < e.rounds ? 'is-on' : ''}"></i>`).join('')}</span>${e.rounds} ${e.rounds === 1 ? 'rodada' : 'rodadas'}</span>`
+          : `<span class="fg-efx-tempo">${usoUnico ? '1 uso' : 'enquanto durar'}</span>`;
+        const neg = /^[−-]/.test(valor) || def.id === 'mau-agouro';
+        return `<div class="fg-efx${neg ? ' is-neg' : ''}${todoTurno ? ' is-turno' : ''}">
+          <div class="fg-efx-dado" aria-hidden="true">${valor ? esc(valor) : '✦'}${todoTurno ? '<small>por turno</small>' : ''}</div>
+          <div class="fg-efx-corpo">
+            <div class="fg-efx-topo"><b>${esc(def.name)}</b>${tempo}</div>
+            <p class="fg-efx-texto">${esc(texto || resumo)}</p>
+            <small class="fg-efx-fonte">${esc(e.caster ? 'de ' + e.caster : def.source)} · estacas ${tags[e.tier]}${e.querido ? ' · Querido' : ''}</small>
+            ${e.id==='gloria-roma' && e.tier===1 ? `<label class="fg-check"><input type="checkbox" data-a="efeito-formacao" ${e.formation?'checked':''}>Ao menos dois aliados próximos afetados (+2)</label>` : ''}
+            <div class="fg-efx-pe">
+              ${detail.length ? `<details class="fg-efx-regras"><summary>Regras</summary>${detail.map(t => `<p>${esc(t)}</p>`).join('')}</details>` : '<span></span>'}
+              <button type="button" class="fg-btn fg-btn--sm fg-btn--ghost fg-efx-fim" data-a="efeito-tirar" data-index="${index}" title="${usoUnico ? 'Marcar como usado' : 'Encerrar efeito'}">${usoUnico ? 'Marcar como usado' : 'Encerrar'}</button>
+            </div>
+          </div>
+        </div>`;
       }).join('');
+      // Soma do que já está valendo na ficha (mesma conta de FichaEfeitos.bonuses).
+      const b = M.receivedBonuses();
+      const chips = [
+        b.d20 && ['d20', sinal(b.d20)],
+        b.defense && ['Defesa', sinal(b.defense)],
+        b.reduction && ['RD', sinal(b.reduction)],
+        b.resistance && ['Resistências', sinal(b.resistance)],
+        b.melee && ['Corpo a corpo', sinal(b.melee)],
+        b.stealth && ['Furtividade', sinal(b.stealth)],
+        b.fortune && ['Ataques e resistências', (b.fortune > 0 ? '+' : '−') + '1d4'],
+        b.advantage && ['Resistências', 'vantagem']
+      ].filter(Boolean);
+      const painelBonus = chips.length ? `<div class="fg-efx-soma" aria-label="Bônus ativos">${chips.map(([n, v]) => `<span class="fg-efx-chip${/^[−-]/.test(v) ? ' is-neg' : ''}"><b>${esc(v)}</b>${esc(n)}</span>`).join('')}</div>` : '';
       const options = E.catalog.filter(d => !d.archived && (d.god === 'netuno' || !list.some(e => e.id === d.id)) && (!d.self || (M.effectiveAbilitySet()?.passives || []).some(a => a.id === d.id && (a.sourceGodId || s.godId) === d.god)));
       return `<div class="fg-box" style="display:grid;gap:12px"><div class="fg-sec-head"><div><span class="fg-kicker">Semideus</span><h3 class="fg-h">Efeitos recebidos</h3></div>
-        ${list.some(e => e.rounds) ? '<button type="button" class="fg-btn fg-btn--sm" data-a="efeito-rodada">Avançar rodada</button>' : ''}</div>
-        ${cards || '<p class="fg-muted">Nenhum efeito ativo.</p>'}<details class="fg-box"><summary class="fg-label">Adicionar efeito</summary><div class="fg-form">
+        ${list.some(e => e.rounds) ? '<button type="button" class="fg-btn fg-btn--sm" data-a="efeito-rodada" title="Tira uma rodada de cada efeito com duração">Avançar rodada</button>' : ''}</div>
+        ${painelBonus}${cards ? `<div class="fg-efx-lista">${cards}</div>` : '<p class="fg-muted">Nenhum efeito ativo.</p>'}<details class="fg-box"><summary class="fg-label">Adicionar efeito</summary><div class="fg-form">
         <label class="fg-field"><span>Efeito recebido</span><select class="fg-in" name="efeito" data-a="efeito-opcoes">${[...new Set(options.map(d => d.source))].map(source => `<optgroup label="${esc(source)}">${options.filter(d => d.source === source).map(d => `<option value="${d.id}">${esc(d.name)}</option>`).join('')}</optgroup>`).join('')}</select></label>
         <label class="fg-field"><span>Estacas de quem concedeu</span><select class="fg-in" name="estaca" data-a="efeito-opcoes">${tags.map((v,i) => `<option value="${i}" ${i < (options[0]?.min || 0) ? 'disabled' : ''}>${v}</option>`).join('')}</select></label>
         <label class="fg-field"><span>Quem concedeu (opcional)</span><input class="fg-in" name="fonte" maxlength="60" placeholder="Nome do personagem"></label>

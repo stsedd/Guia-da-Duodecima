@@ -206,6 +206,89 @@
       ordemAfinidade = el.value;
       FG.render();
     };
+
+    /* Afinidades: um formulário para lançar (Enter também lança) e um cartão por figura
+       com o total; os lançamentos ficam recolhidos dentro do cartão, cada um com ×.
+       "Iuppiter" e "iuppiter" contam como a mesma figura. */
+    const chaveFigura = t => String(t || '').trim().normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    const abertas = new Set();
+    function gruposAfinidade(lista) {
+      const mapa = new Map();
+      for (const x of lista || []) {
+        // Registros antigos em branco (o botão "Registro" criava linhas vazias) não aparecem;
+        // com pontos mas sem figura, ficam em "Sem figura" para dar para apagar.
+        const nome = String(x.target || '').trim() || ((Number(x.amount) || 0) ? 'Sem figura' : '');
+        if (!nome) continue;
+        const k = chaveFigura(nome);
+        if (!mapa.has(k)) mapa.set(k, { chave: k, target: nome, value: 0, itens: [] });
+        const g = mapa.get(k);
+        g.value += Number(x.amount) || 0;
+        g.itens.push(x);
+      }
+      return [...mapa.values()].map(g => ({ ...g, value: Math.max(-100, Math.min(100, g.value)) }));
+    }
+    function lancarAfinidade(box) {
+      const v = n => box.querySelector(`[name="${n}"]`)?.value.trim() || '';
+      const alvo = v('figura'), qtd = parseInt(v('pontos'), 10);
+      if (!alvo) { toast('Escreva a figura (deus ou pessoa).'); box.querySelector('[name="figura"]')?.focus(); return; }
+      if (!qtd) { toast('Use um número diferente de zero.'); box.querySelector('[name="pontos"]')?.focus(); return; }
+      const r = S.M.state.roma;
+      // Usa a grafia de quem já existe, para "diana" cair no mesmo total que "Diana".
+      const existente = (r.affinityEntries || []).find(x => chaveFigura(x.target) === chaveFigura(alvo));
+      (r.affinityEntries ||= []).unshift({ id: FG.uid('affentry'), target: existente ? existente.target : alvo, source: v('origem'), discordLink: v('link'), amount: qtd, notes: '' });
+      abertas.add(chaveFigura(alvo));
+      FG.salvar(); FG.render();
+      toast(`${sinal(qtd)} de afinidade com ${existente ? existente.target : alvo}.`);
+      setTimeout(() => document.querySelector('[data-afin-form] [name="figura"]')?.focus(), 0);
+    }
+    acoes['afin-lancar'] = el => { const box = el.closest('[data-afin-form]'); if (box) lancarAfinidade(box); };
+    acoes['afin-tecla'] = (el, ev) => {
+      if (ev.key !== 'Enter') return;
+      ev.preventDefault();
+      const box = el.closest('[data-afin-form]');
+      if (box) lancarAfinidade(box);
+    };
+    acoes['afin-abrir'] = el => {
+      const k = el.dataset.k;
+      if (abertas.has(k)) abertas.delete(k); else abertas.add(k);
+      FG.render();
+    };
+    function blocoAfinidades(r, M) {
+      const grupos = gruposAfinidade(r.affinityEntries).sort((a, b) => {
+        const porNome = a.target.localeCompare(b.target, 'pt-BR');
+        if (ordemAfinidade === 'nome') return porNome;
+        return (ordemAfinidade === 'menor' ? a.value - b.value : b.value - a.value) || porNome;
+      });
+      const nomes = [...new Set([...grupos.map(g => g.target), ...((M.gods || []).map(g => g.name || g.nome).filter(Boolean))])];
+      const cartao = g => {
+        const aberta = abertas.has(g.chave);
+        const tom = g.value > 0 ? 'pos' : g.value < 0 ? 'neg' : 'zero';
+        return `<div class="fg-afin${aberta ? ' is-aberta' : ''}">
+          <button class="fg-afin-head" type="button" data-a="afin-abrir" data-k="${esc(g.chave)}" aria-expanded="${aberta}">
+            <span class="fg-afin-nome"><b>${esc(g.target)}</b><small>Faixa ${esc(M.affinityMark(g.value))} · ${g.itens.length === 1 ? '1 lançamento' : g.itens.length + ' lançamentos'}</small></span>
+            <span class="fg-afin-total is-${tom}">${sinal(g.value)}</span>
+            <svg class="fg-afin-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+          </button>
+          ${aberta ? `<div class="fg-afin-itens">${g.itens.map(x => `<div class="fg-afin-item">
+            <span class="fg-afin-qtd is-${(Number(x.amount) || 0) >= 0 ? 'pos' : 'neg'}">${sinal(Number(x.amount) || 0)}</span>
+            <span class="fg-afin-orig">${esc(x.source || 'Sem origem')}${x.discordLink ? ` · <a href="${esc(x.discordLink)}" target="_blank" rel="noopener noreferrer">Discord</a>` : ''}</span>
+            <button class="fg-btn fg-btn--sm fg-btn--icon fg-btn--ghost" type="button" data-a="roma-tirar" data-t="afinidade" data-id="${esc(x.id)}" aria-label="Apagar este lançamento" title="Apagar">${ICO.close}</button>
+          </div>`).join('')}</div>` : ''}
+        </div>`;
+      };
+      return `<div class="fg-sec-head"><h3 class="fg-h">Afinidades</h3></div>
+        <p class="fg-muted" style="font-size:12.5px">Relação com deuses e figuras importantes. Lançamentos para a mesma figura somam no total (de −100 a +100). Toque numa figura para ver ou apagar os lançamentos.</p>
+        <div class="fg-box fg-form fg-afin-form" data-afin-form>
+          <label class="fg-field"><span>Figura</span><input name="figura" list="fgAfinNomes" maxlength="80" placeholder="Ex.: Iuppiter, Pretor Cassius" autocomplete="off" data-a="afin-tecla" data-tecla></label>
+          <label class="fg-field"><span>Pontos</span><input name="pontos" type="number" step="1" min="-100" max="100" placeholder="+1" data-a="afin-tecla" data-tecla></label>
+          <label class="fg-field"><span>Origem</span><input name="origem" maxlength="200" placeholder="Ex.: oferenda no templo" autocomplete="off" data-a="afin-tecla" data-tecla></label>
+          <label class="fg-field"><span>Link <small>(opcional)</small></span><input name="link" type="url" maxlength="200" placeholder="https://discord.com/channels/…" autocomplete="off" spellcheck="false" data-a="afin-tecla" data-tecla></label>
+          <div class="fg-actions fg-wide"><button class="fg-btn fg-btn--pri" type="button" data-a="afin-lancar">${ICO.plus}Lançar afinidade</button></div>
+          <datalist id="fgAfinNomes">${nomes.map(n => `<option value="${esc(n)}"></option>`).join('')}</datalist>
+        </div>
+        ${grupos.length > 1 ? `<label class="fg-field fg-afin-ordem"><span>Ordenar</span><select data-a="roma-ordem-afinidade">${ordensAfinidade.map(([id, nome]) => `<option value="${id}"${id === ordemAfinidade ? ' selected' : ''}>${nome}</option>`).join('')}</select></label>` : ''}
+        <div class="fg-afin-lista">${grupos.map(cartao).join('') || '<p class="fg-empty-line">Nenhuma afinidade registrada.</p>'}</div>`;
+    }
     const coortes = ['Primeira', 'Segunda', 'Terceira', 'Quarta', 'Quinta'];
     function seletorCoorte(valor) {
       const chave = String(valor || '').trim().toLowerCase().replace(/\.+$/, '').replace(/\s+(coorte|cohort|corte)$/, '');
@@ -287,12 +370,7 @@
         return `<div class="fg-cols2">
           <div>
             <div class="fg-sec">${blocoFama}</div>
-            <div class="fg-sec">
-              <div class="fg-sec-head"><h3 class="fg-h">Afinidades</h3><button class="fg-btn fg-btn--sm" type="button" data-a="roma-nova" data-t="afinidade">${ICO.plus}Registro</button></div>
-              <p class="fg-muted" style="font-size:12.5px">Relação com deuses e figuras importantes. Cada registro soma no total da figura (de −100 a +100).</p>
-              ${totaisAfinidade.length ? `<label class="fg-field"><span>Ordenar totais</span><select data-a="roma-ordem-afinidade">${ordensAfinidade.map(([id, nome]) => `<option value="${id}"${id === ordemAfinidade ? ' selected' : ''}>${nome}</option>`).join('')}</select></label><div class="fg-rows">${totaisAfinidade.map(t => `<div class="fg-row"><div class="fg-row-main"><b>${esc(t.target)}</b><small>Faixa ${esc(M.affinityMark(t.value))}</small></div><span class="fg-row-num">${sinal(t.value)}</span></div>`).join('')}</div>` : ''}
-              <div class="fg-rows">${(r.affinityEntries || []).map(x => linhaAfinidade(x)).join('') || '<p class="fg-empty-line">Nenhum registro de afinidade.</p>'}</div>
-            </div>
+            <div class="fg-sec">${blocoAfinidades(r, M)}</div>
           </div>
           <div>
             <div class="fg-sec">
