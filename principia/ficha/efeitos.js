@@ -456,6 +456,153 @@
       "Ignora penalidades de frio · +2 em deslocamento ou defesa dentro da área"
     ],
     "min": 2
+  },
+  /* ---- Bônus da própria prole (passivas situacionais, como o Senhor do Dia).
+         Só aparecem para quem tem a passiva; ative quando a condição valer. ---- */
+  {
+    "god": "febo", "source": "Febo", "id": "bencao-sol", "name": "Bênção do Sol", "self": true,
+    "rounds": [0, 0, 0],
+    "labels": ["+1 em d20 · sob luz solar direta", "+2 em d20 · sob luz solar direta", "+3 em d20 · sob luz solar direta"],
+    "nota": "Bônus da própria prole. Não vale em ambientes fechados, subterrâneos ou isolados da luz do sol, mesmo que seja dia lá fora."
+  },
+  {
+    "god": "febo", "source": "Febo", "id": "gemeo-cacadora", "name": "Gêmeo da Caçadora", "self": true,
+    "rounds": [0, 0, 0],
+    "labels": [
+      "+2 de dano nos ataques · lutando ao lado de uma Caçadora ou prole de Diana",
+      "+2 de dano ao lado de Caçadora/prole de Diana · curas nelas ganham +1 dado",
+      "+2 de dano ao lado de Caçadora/prole de Diana · curas nelas +1 dado · 1× por combate, +1d4 no próximo ataque, teste ou resistência dela"
+    ]
+  },
+  {
+    "god": "vesta", "source": "Vesta", "id": "guardiao-fogo", "name": "Guardião do Fogo Sagrado", "self": true,
+    "rounds": [0, 0, 0],
+    "labels": [
+      "+1 Defesa · protegendo um aliado, bloqueando passagem ou em posição defensiva",
+      "+1 Defesa em posição defensiva · 1× por rodada, reduz 1d6 + Fé de dano físico de um aliado próximo",
+      "+1 Defesa em posição defensiva · 1× por rodada, reduz 1d8 + Fé de dano físico ou na sanidade de um aliado próximo"
+    ]
+  },
+  {
+    "god": "vesta", "source": "Vesta", "id": "chama-intocavel", "name": "Chama Intocável", "self": true,
+    "rounds": [0, 0, 0],
+    "labels": [
+      "Resistência a fogo comum",
+      "Imune a fogo comum · vantagem contra fogo mágico, explosões ígneas e calor sobrenatural",
+      "+1d6 + Fé de HP no início do turno em contato com fogo · até 3 vezes por combate"
+    ]
+  },
+  {
+    "god": "vesta", "source": "Vesta", "id": "juramento-absoluto", "name": "Juramento Absoluto", "self": true,
+    "rounds": [0, 0, 0],
+    "labels": [
+      "Percebe má-fé em um juramento marcado",
+      "+1d4 em Intuição, Persuasão, Intimidação ou teste social ao proteger ou cobrar um juramento marcado",
+      "+1d4 em testes sociais pelo juramento · 1× por cena, +2 na próxima ação social, defensiva ou protetiva"
+    ],
+    "min": 1
+  },
+  {
+    "god": "vesta", "source": "Vesta", "id": "pureza-inabalavel", "name": "Pureza Inabalável", "self": true,
+    "rounds": [0, 0, 0],
+    "labels": [
+      "+1d4 contra charme, manipulação emocional e controle mental leve",
+      "+1d4 contra charme, manipulação emocional e controle mental leve",
+      "+1d4 contra charme, manipulação emocional e controle mental leve"
+    ]
+  },
+  {
+    "god": "vesta", "source": "Vesta", "id": "vigilia-lar", "name": "Vigília do Lar", "self": true,
+    "rounds": [0, 0, 0],
+    "labels": [
+      "+1d4 em Percepção, Intuição ou Sobrevivência · de vigília ou guardando um descanso",
+      "+1d4 de vigília · aliados descansando sob sua guarda não são surpreendidos por ameaças comuns",
+      "+1d4 de vigília · 1× por cena, pede ao narrador um sinal de perigo iminente"
+    ]
+  },
+  {
+    "god": "vesta", "source": "Vesta", "id": "chama-permanente", "name": "Chama Permanente", "self": true,
+    "rounds": [0, 0, 0],
+    "labels": [
+      "+1d4 contra Fatigado, desgaste físico, frio, vigília prolongada e exaustão leve",
+      "+1d4 contra Fatigado, desgaste físico, frio, vigília prolongada e exaustão leve",
+      "+1d4 contra Fatigado, desgaste físico, frio, vigília prolongada e exaustão leve"
+    ]
+  },
+  {
+    "god": "victoria", "source": "Victoria", "id": "instinto-vitoria", "name": "Instinto da Vitória", "self": true,
+    "rounds": [0, 0, 0],
+    "labels": [
+      "+1 contra a fonte que te levou a 1/3 do HP ou da sanidade",
+      "+2 em ataque, defesa ou resistência contra essa fonte",
+      "+2 contra essa fonte · 1× na cena, repete uma rolagem falha contra ela"
+    ],
+    "nota": "Bônus da própria prole. Ativa uma vez por cena; termina no fim da cena ou quando a ameaça for derrotada ou removida."
+  },
+  {
+    "god": "victoria", "source": "Victoria", "id": "coragem-evidente", "name": "Coragem Evidente", "self": true,
+    "rounds": [0, 0, 0],
+    "labels": [
+      "+1 contra medo, intimidação, desespero e efeitos de desistência ou rendição",
+      "+2 contra medo, intimidação, desespero e efeitos de desistência ou rendição",
+      "+2 contra medo e desistência · 1× por cena, repete a resistência que falhou"
+    ]
+  },
+  {
+    "god": "victoria", "source": "Victoria", "id": "competitividade-natural", "name": "Competitividade Natural", "self": true,
+    "rounds": [0, 0, 0],
+    "labels": [
+      "+1d4 em Acrobacia, Atletismo ou iniciativa · numa corrida, perseguição ou disputa direta",
+      "+1d4 em Acrobacia, Atletismo ou iniciativa · numa corrida, perseguição ou disputa direta",
+      "+1d4 em Acrobacia, Atletismo ou iniciativa · numa corrida, perseguição ou disputa direta"
+    ]
+  },
+  {
+    "god": "victoria", "source": "Victoria", "id": "pressagio-triunfo", "name": "Presságio do Triunfo", "self": true,
+    "rounds": [0, 0, 0],
+    "labels": [
+      "+1 em iniciativa",
+      "+2 em iniciativa · +1 na primeira ação do primeiro turno",
+      "+2 em iniciativa · 1º turno: deslocamento extra e vantagem na 1ª rolagem de perseguição ou disputa"
+    ]
+  },
+  {
+    "god": "victoria", "source": "Victoria", "id": "asas-gloria", "name": "Asas da Glória", "self": true,
+    "rounds": [0, 0, 0],
+    "labels": [
+      "+1 na próxima rolagem · ao voar para perseguir, alcançar um objetivo ou tomar posição (1× por turno)",
+      "+1 na próxima rolagem · ao voar para perseguir, alcançar um objetivo ou tomar posição (1× por turno)",
+      "+1 na próxima rolagem · ao voar para perseguir, alcançar um objetivo ou tomar posição (1× por turno)"
+    ]
+  },
+  {
+    "god": "aquilon", "source": "Aquilon", "id": "folego-primordial", "name": "Fôlego do Vento Primordial", "self": true,
+    "rounds": [0, 0, 0],
+    "labels": [
+      "+2 em resistências contra sufocamento, gases, fumaça, ar rarefeito, frio extremo e pressão",
+      "+2 nessas resistências · respira em grandes altitudes e tempestades",
+      "+2 nessas resistências · não sofre asfixia em ambientes extremos comuns ou mágicos moderados"
+    ]
+  },
+  {
+    "god": "aquilon", "source": "Aquilon", "id": "corpo-vento", "name": "Corpo de Vento", "self": true,
+    "rounds": [0, 0, 0],
+    "labels": [
+      "Plana e reduz dano de queda",
+      "+1 em esquiva · durante combate aéreo",
+      "+2 em esquiva ou reposicionamento · em espaço aéreo aberto"
+    ],
+    "min": 1
+  },
+  {
+    "god": "aquilon", "source": "Aquilon", "id": "voz-ventos", "name": "Voz dos Ventos", "self": true,
+    "rounds": [0, 0, 0],
+    "labels": [
+      "Compreende frases simples de uma língua ouvida",
+      "Comunicação funcional em línguas ouvidas na cena",
+      "+1d4 em tradução ou investigação sonora relevante"
+    ],
+    "min": 2
   }
 ]);
   const archived = new Set(['exploradora-natural','crescimento-purificacao','geocinese']);
@@ -503,6 +650,8 @@
     const mist = highest('bencao-oceanica'), storm = highest('cataclismo');
     const defense = mist < 0 ? 0 : mist === 0 ? 1 : 2;
     const daylight = highest('senhor-dia') + 1;
+    const sol = highest('bencao-sol') + 1; // Bênção do Sol (Febo): +1/+2/+3 em d20 sob luz solar direta
+    const guardiao = highest('guardiao-fogo') >= 0 ? 1 : 0; // Guardião do Fogo Sagrado (Vesta): +1 Defesa em posição defensiva
     const mantoV = highest('manto-chama'), manto = mantoV < 0 ? 0 : mantoV === 0 ? 1 : 2; // Manto da Chama Sagrada (Vesta)
     const dedication = list.find(e => e.id === 'dedicacao-compartilhada');
     const fortune = list.find(e => e.id === 'bencao-boa-hora' || e.id === 'mau-agouro');
@@ -511,7 +660,7 @@
     const insight = janus < 0 ? 0 : janus === 2 ? 2 : 1;
     const glory = list.find(e => e.id === 'gloria-roma');
     const melee = !glory || glory.tier === 2 ? 0 : (glory.tier === 1 && glory.formation ? 2 : 1);
-    return {resistance:aura, advantage:life >= 0, melee, insight, stealth:highest('veu-natureza') === 2 ? 3 : 0, defense:defense + manto + insight + Math.max(0,life) + (highest('dominio-correntes') >= 0 ? 2 : 0), reduction:defense + (storm < 0 ? 0 : storm === 0 ? 2 : 4), d20:daylight + (glory?.tier === 2 ? 2 : 0) + (dedication ? dedication.tier + 1 : 0),
+    return {resistance:aura, advantage:life >= 0, melee, insight, stealth:highest('veu-natureza') === 2 ? 3 : 0, defense:defense + manto + guardiao + insight + Math.max(0,life) + (highest('dominio-correntes') >= 0 ? 2 : 0), reduction:defense + (storm < 0 ? 0 : storm === 0 ? 2 : 4), d20:daylight + sol + (glory?.tier === 2 ? 2 : 0) + (dedication ? dedication.tier + 1 : 0),
       fortune:fortune ? (fortune.id === 'mau-agouro' ? -1 : 1) : 0};
   }
   window.FichaEfeitos = {catalog, find, aceitaQuerido, normalize, add, advance, bonuses};

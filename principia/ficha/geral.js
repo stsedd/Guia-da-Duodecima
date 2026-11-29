@@ -144,7 +144,7 @@
         if (def.god === 'netuno' && ['cataclismo','bencao-oceanica'].includes(def.id)) detail.push('A ficha usa o maior bônus entre aplicações desta mesma habilidade. Habilidades diferentes são combinadas. Encerre o efeito se deixar a área exigida.');
         if (['restauracao','escudo-oceanico','cataclismo','murchar-florescer','frutos-colheita','dominio-sono-profundo'].includes(def.id)) detail.push('Use a Fé de quem concedeu o efeito. Marque na ficha o resultado de cura, absorção ou PV temporários resolvido na mesa.');
         if (e.caster) detail.unshift('Concedido por ' + e.caster);
-        if (def.self) detail.unshift('Efeito da própria prole. Encerre ao sair da luz natural ou ao anoitecer.');
+        if (def.self) detail.unshift(def.nota || (def.id === 'senhor-dia' ? 'Efeito da própria prole. Encerre ao sair da luz natural ou ao anoitecer.' : 'Bônus da própria prole. Ative quando a condição valer e encerre quando deixar de valer.'));
         if (e.querido) detail.unshift('Querido · duração ampliada em um turno.');
         // Marcador visual: o dado ou número em destaque, o que ele faz, de quem veio e as rodadas que faltam.
         const resumo = def.summary(e.tier) + (e.fire ? ' · resistência a fogo' : '');
@@ -187,7 +187,7 @@
       return `<div class="fg-box" style="display:grid;gap:12px"><div class="fg-sec-head"><div><span class="fg-kicker">Semideus</span><h3 class="fg-h">Efeitos recebidos</h3></div>
         ${list.some(e => e.rounds) ? '<button type="button" class="fg-btn fg-btn--sm" data-a="efeito-rodada" title="Tira uma rodada de cada efeito com duração">Avançar rodada</button>' : ''}</div>
         ${painelBonus}${cards ? `<div class="fg-efx-lista">${cards}</div>` : '<p class="fg-muted">Nenhum efeito ativo.</p>'}<details class="fg-box"><summary class="fg-label">Adicionar efeito</summary><div class="fg-form">
-        <label class="fg-field"><span>Efeito recebido</span><select class="fg-in" name="efeito" data-a="efeito-opcoes">${[...new Set(options.map(d => d.source))].map(source => `<optgroup label="${esc(source)}">${options.filter(d => d.source === source).map(d => `<option value="${d.id}">${esc(d.name)}</option>`).join('')}</optgroup>`).join('')}</select></label>
+        <label class="fg-field"><span>Efeito recebido</span><select class="fg-in" name="efeito" data-a="efeito-opcoes">${[...new Set(options.map(d => d.source))].map(source => `<optgroup label="${esc(source)}">${options.filter(d => d.source === source).map(d => `<option value="${d.id}">${esc(d.name)}${d.self ? " · sua passiva" : ""}</option>`).join('')}</optgroup>`).join('')}</select></label>
         <label class="fg-field"><span>Estacas de quem concedeu</span><select class="fg-in" name="estaca" data-a="efeito-opcoes">${tags.map((v,i) => `<option value="${i}" ${i < (options[0]?.min || 0) ? 'disabled' : ''}>${v}</option>`).join('')}</select></label>
         <label class="fg-field"><span>Quem concedeu (opcional)</span><input class="fg-in" name="fonte" maxlength="60" placeholder="Nome do personagem"></label>
         <label class="fg-check" data-querido style="display:${E.aceitaQuerido(options[0], Math.max(0,options[0]?.min||0))?'':'none'}"><input type="checkbox" name="querido">Quem concedeu tem Querido (+1 turno)</label>
