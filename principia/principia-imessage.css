@@ -164,3 +164,76 @@
   .im-painel>.im-voltar{justify-self:start;width:34px}
   .im-msg{max-width:86%}
 }
+
+/* ---------- v1.1: foto, cabeçalho do contato, digitando e vistos ---------- */
+.im-av{overflow:hidden;position:relative}
+.im-av.tem-foto{background:var(--os-win-soft)}
+.im-av img{width:100%;height:100%;object-fit:cover;display:block}
+.im-av--xg{width:156px;height:156px;font-size:52px;box-shadow:0 14px 34px rgba(0,0,0,.35)}
+.im-foto-edit{position:relative}
+.im-foto-edit .im-av--g{width:112px;height:112px;font-size:36px}
+.im-foto-btn{position:absolute;right:-2px;bottom:-2px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:#fff;background:linear-gradient(180deg,#d4192f,#a50009);box-shadow:0 0 0 3px var(--os-win-soft),0 4px 10px rgba(0,0,0,.3)}
+.im-foto-btn:hover{filter:brightness(1.1)}
+.im-foto-btn:focus-within{outline:2px solid var(--os-focus);outline-offset:2px}
+.im-foto-btn .os-svg{width:19px;height:19px}
+.im-foto-btn .on-spin{width:16px;height:16px}
+.im-link{all:unset;cursor:pointer;font-size:12px;color:var(--os-win-muted);text-decoration:underline}
+.im-link:hover{color:var(--os-red-hi)}
+.im-foto-dica{font-size:11.5px;color:var(--os-win-muted)}
+
+/* Cabeçalho da conversa: foto e nome em destaque, toque abre o perfil */
+.im-thread-head{padding:8px 12px;min-height:64px}
+.im-thread-contato{all:unset;box-sizing:border-box;flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:4px 8px 4px 4px;border-radius:14px;cursor:pointer}
+.im-thread-contato:hover{background:var(--os-win-soft)}
+.im-thread-contato:focus-visible{outline:2px solid var(--os-focus)}
+.im-thread-av .im-av{width:46px;height:46px;font-size:16px;box-shadow:0 0 0 2px var(--os-win-chrome),0 0 0 3.5px var(--im-c,#6d6266)}
+.im-thread-av .im-av.tem-foto{box-shadow:0 0 0 2px var(--os-win-chrome),0 0 0 3.5px rgba(255,255,255,.18)}
+.im-thread-quem b{font-size:15.5px}
+.im-thread-quem small{display:block}
+.im-thread-quem small.is-digitando{color:#4fc06c;font-style:italic;font-weight:600}
+.im-digitando-txt{color:#4fc06c;font-weight:600}
+
+/* Fundo da conversa com textura discreta */
+.im-msgs{background:radial-gradient(circle at 20% 10%,rgba(211,17,42,.05),transparent 40%),radial-gradient(circle at 85% 80%,rgba(201,164,92,.05),transparent 45%)}
+
+/* Painel do contato */
+.im-main.tem-contato{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,320px)}
+.im-main.tem-contato>.im-thread{min-width:0}
+.im-contato{min-height:0;overflow:auto;border-left:1px solid var(--os-win-line);background:var(--os-win-side);display:flex;flex-direction:column}
+.im-contato-head{display:flex;align-items:center;gap:8px;min-height:64px;padding:8px 12px;border-bottom:1px solid var(--os-win-line);background:var(--os-win-chrome)}
+.im-contato-head b{font:700 14px/1.2 var(--os-font-ui)}
+.im-contato .im-contato-fechar{display:grid}
+.im-contato-corpo{display:grid;justify-items:center;gap:10px;padding:26px 18px;text-align:center}
+.im-contato-corpo h3{margin:6px 0 0;font:700 24px/1.15 var(--os-font-display)}
+.im-contato-recado{margin:0;max-width:260px;color:var(--os-win-ink);font-style:italic}
+.im-contato-desde{margin:0;font-size:12px;color:var(--os-win-muted)}
+.im-contato-corpo .os-btn{margin-top:12px}
+
+/* Bolha com hora e tiques dentro (mensagens próprias) */
+.im-bolha-meta{display:inline-flex;align-items:center;gap:3px;float:right;margin:6px -4px -4px 10px;font-size:10.5px;line-height:1;color:rgba(255,255,255,.72);white-space:nowrap}
+.im-tiques{display:inline-flex;align-items:center;vertical-align:-1px;margin-right:4px}
+.im-tiques svg{height:11px;width:auto;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.im-bolha-meta .im-tiques{margin:0}
+.im-tiques.is-enviada,.im-tiques.is-entregue{color:inherit;opacity:.85}
+.im-tiques.is-lida{color:#53bdeb}
+.im-msg.is-minha .im-bolha .im-tiques.is-lida{color:#9fe1ff}
+.im-item-txt small .im-tiques{color:var(--os-win-muted)}
+.im-item-txt small .im-tiques.is-lida{color:#53bdeb}
+.im-visto{font-weight:600}
+.im-visto.is-lida{color:#53bdeb}
+
+/* Três pontinhos */
+.im-digitando{align-self:flex-start;display:flex;gap:4px;margin:0 16px 8px;padding:11px 14px;border-radius:18px 18px 18px 6px;background:var(--os-win-soft);border:1px solid var(--os-win-line)}
+.im-digitando[hidden]{display:none}
+.im-digitando span{width:7px;height:7px;border-radius:50%;background:var(--os-win-muted);animation:im-pulo 1.2s infinite ease-in-out}
+.im-digitando span:nth-child(2){animation-delay:.15s}
+.im-digitando span:nth-child(3){animation-delay:.3s}
+@keyframes im-pulo{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-4px);opacity:1}}
+@media (prefers-reduced-motion:reduce){.im-digitando span{animation:none;opacity:.8}}
+
+/* Painel do contato em janela estreita: ocupa o lugar da conversa */
+@container (max-width:900px){
+  .im-main.tem-contato{grid-template-columns:1fr}
+  .im-main.tem-contato>.im-thread{display:none}
+  .im-contato{border-left:0}
+}

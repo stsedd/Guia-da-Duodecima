@@ -58,6 +58,10 @@
       menu: false,
       conversas: [], conversa: null, msgs: [], mais: false, carregandoMsgs: false,
       rascunhos: {}, enviando: false,
+      leitura: null,             // até onde o outro lado recebeu/leu a conversa aberta
+      contato: false,            // painel do contato aberto
+      digitandoAte: 0,           // o outro está digitando até este instante
+      enviandoFoto: false,
       adm: { conversas: [], conversa: null, msgs: [], mais: false }
     };
     const perfilAtual = () => M.perfis.find(p => p.id === M.perfil) || null;
@@ -66,7 +70,20 @@
 
     /* ---------------------------------------------------------------- formatação */
     const ini = nome => String(nome || '?').trim().split(/\s+/).slice(0, 2).map(p => p[0] || '').join('').toUpperCase() || '?';
-    const avatar = (p, cls = '') => `<span class="im-av im-cor-${esc(p?.cor || 'cinza')}${cls ? ' ' + cls : ''}" aria-hidden="true">${esc(ini(p?.nome))}</span>`;
+    // Fotos ficam no bucket público "imsg-fotos" (foto de personagem, on-game).
+    const CFG = window.DUODECIMA_ONLINE || {};
+    const fotoUrl = caminho => caminho ? `${CFG.supabaseUrl}/storage/v1/object/public/imsg-fotos/${caminho.split('/').map(encodeURIComponent).join('/')}` : '';
+    const avatar = (p, cls = '') => `<span class="im-av im-cor-${esc(p?.cor || 'cinza')}${cls ? ' ' + cls : ''}${p?.foto ? ' tem-foto' : ''}" aria-hidden="true">${p?.foto ? `<img src="${esc(fotoUrl(p.foto))}" alt="" loading="lazy" decoding="async">` : esc(ini(p?.nome))}</span>`;
+    // Vistos: um tique = enviada, dois = entregue, dois coloridos = visualizada.
+    const TIQUE = '<svg viewBox="0 0 18 12" aria-hidden="true"><path d="M1.5 6.5 5 10l7-8"/></svg>';
+    const TIQUES = '<svg viewBox="0 0 22 12" aria-hidden="true"><path d="M1.5 6.5 5 10l7-8"/><path d="M9.5 9.2 10.3 10l7-8"/></svg>';
+    function estadoVisto(id, l) {
+      if (!l) return 'enviada';
+      if (l.lida_ate >= id) return 'lida';
+      if (l.entregue_ate >= id) return 'entregue';
+      return 'enviada';
+    }
+    const tiques = (estado, rotulo) => `<span class="im-tiques is-${estado}" title="${{ enviada: 'Enviada', entregue: 'Entregue', lida: 'Visualizada' }[estado]}">${estado === 'enviada' ? TIQUE : TIQUES}${rotulo ? `<span class="os-vh">${rotulo}</span>` : ''}</span>`;
     function quando(iso, curto) {
       const d = new Date(iso);
       if (isNaN(d)) return '';
@@ -86,7 +103,7 @@
       if (dias === 1) return 'Ontem';
       return d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
     }
-    const previa = c => !c.ultima ? 'Conversa nova. Diga olá!' : c.ultima.apagada ? 'Mensagem apagada' : (c.ultima.minha ? 'Você: ' : '') + c.ultima.texto;
+    const previa = c => !c.ultima ? 'Conversa nova. Diga olá!' : c.ultima.apagada ? 'Mensagem apagada' : c.ultima.texto;
     const vazio = (titulo, texto, extra = '') => `<div class="on-empty im-empty"><span class="on-empty-seal" aria-hidden="true"></span><h2>${titulo}</h2><p>${texto}</p>${extra}</div>`;
     const carregando = txt => `<div class="on-loading" role="status"><span class="on-spin" aria-hidden="true"></span>${esc(txt)}</div>`;
 
@@ -143,6 +160,8 @@
         if (WM.isOpen('imessage')) render();
         try {
           await carregarMeus();
+          // O app recebeu: marca "entregue" para quem mandou.
+          if (M.perfis.some(p => p.nao_lidas)) rpc('imsg_marcar_entregue').catch(() => {});
           if (M.modo === 'perfil') {
             await carregarConversas();
             if (M.conversa && !conversaAtual()) { M.conversa = null; M.msgs = []; if (M.tela === 'conversa') M.tela = 'lista'; }
@@ -228,7 +247,7 @@
       return M.conversas.map(c => `
         <button class="im-item${c.id === M.conversa && M.tela === 'conversa' ? ' is-atual' : ''}${c.nao_lidas && !c.bloqueei ? ' is-nova' : ''}" type="button" role="listitem" data-im="abrir" data-id="${esc(c.id)}">
           ${avatar(c.outro)}
-          <span class="im-item-txt"><b>${esc(c.outro.nome)}</b><small>${c.bloqueada ? '<i>Bloqueada</i> · ' : ''}${esc(previa(c))}</small></span>
+          <span class="im-item-txt"><b>${esc(c.outro.nome)}</b><small>${digitando(c.id) ? '<i class="im-digitando-txt">digitando…</i>' : `${c.bloqueada ? '<i>Bloqueada</i> · ' : ''}${c.ultima?.minha && !c.ultima.apagada ? tiques(estadoVisto(c.ultima.id, { lida_ate: c.outro_lida_ate || 0, entregue_ate: c.outro_entregue_ate || 0 })) : ''}${esc(previa(c))}`}</small></span>
           <span class="im-item-meta"><small>${esc(quando(c.ultima?.em || c.ultima_em, true))}</small>${c.nao_lidas && !c.bloqueei ? `<em class="im-n">${c.nao_lidas > 99 ? '99+' : c.nao_lidas}</em>` : ''}</span>
         </button>`).join('');
     }
@@ -247,6 +266,8 @@
     function renderMain() {
       const main = $('.im-main', body);
       if (!main) return;
+      entrarDigitando();
+      if (M.tela !== 'conversa') main.classList.remove('tem-contato');
       if (M.tela === 'perfil') { main.innerHTML = telaPerfil(); return; }
       if (M.tela === 'novo') { main.innerHTML = `<div class="im-painel">${voltar}${formPerfil(null)}</div>`; return; }
       if (M.tela === 'adicionar') { main.innerHTML = telaAdicionar(); $('input[name="codigo"]', main)?.focus(); return; }
@@ -275,7 +296,11 @@
       if (editandoPerfil) return `<div class="im-painel">${voltar}${formPerfil(p)}</div>`;
       return `<div class="im-painel">${voltar}
         <div class="im-cartao">
-          ${avatar(p, 'im-av--g')}
+          <div class="im-foto-edit">
+            ${avatar(p, 'im-av--g')}
+            <label class="im-foto-btn" title="Escolher foto de perfil">${M.enviandoFoto ? '<span class="on-spin" aria-hidden="true"></span>' : '<svg class="os-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3v10H4z"/><circle cx="12" cy="13" r="3.4"/></svg>'}<span class="os-vh">Escolher foto de perfil</span><input type="file" accept="image/*" data-im-foto hidden${M.enviandoFoto ? ' disabled' : ''}></label>
+          </div>
+          ${p.foto ? '<button class="im-link" type="button" data-im="tirar-foto">Remover foto</button>' : '<small class="im-foto-dica">Toque na câmera para escolher uma foto.</small>'}
           <b>${esc(p.nome)}</b>
           <small>${esc(p.personagem)}${p.recado ? ' · ' + esc(p.recado) : ''}</small>
           <button class="os-btn os-btn--ghost" type="button" data-im="editar-perfil">Editar perfil</button>
@@ -307,15 +332,20 @@
     function bolhas(msgs, autorNome) {
       let html = '';
       let diaAnt = '';
+      const vistos = !autorNome;
+      const ultimaMinha = vistos ? [...msgs].reverse().find(m => m.minha && !m.apagada) : null;
       msgs.forEach((m, i) => {
         const d = dia(m.em);
         if (d !== diaAnt) { html += `<div class="im-dia"><span>${esc(rotuloDia(m.em))}</span></div>`; diaAnt = d; }
         const prox = msgs[i + 1];
         const mesmoLado = prox && prox.minha === m.minha && dia(prox.em) === d && (new Date(prox.em) - new Date(m.em)) < 5 * 6e4;
-        html += `<div class="im-msg${m.minha ? ' is-minha' : ''}${m.apagada ? ' is-apagada' : ''}${mesmoLado ? ' is-seguida' : ''}" data-msg="${m.id}">
+        const estado = vistos && m.minha && !m.apagada ? estadoVisto(m.id, M.leitura) : null;
+        const ehUltima = ultimaMinha && m.id === ultimaMinha.id;
+        const legenda = ehUltima ? (estado === 'lida' ? `Visualizada${M.leitura?.lida_em ? ' ' + (quando(M.leitura.lida_em).includes(',') ? quando(M.leitura.lida_em) : 'às ' + quando(M.leitura.lida_em)) : ''}` : estado === 'entregue' ? 'Entregue' : 'Enviada') : '';
+        html += `<div class="im-msg${m.minha ? ' is-minha' : ''}${m.apagada ? ' is-apagada' : ''}${mesmoLado && !ehUltima ? ' is-seguida' : ''}" data-msg="${m.id}">
           ${autorNome ? `<small class="im-autor">${esc(autorNome(m))}</small>` : ''}
-          <div class="im-bolha">${m.apagada && !autorNome ? '<i>Mensagem apagada</i>' : esc(m.texto)}${m.apagada && autorNome ? ' <em class="im-tag">apagada</em>' : ''}</div>
-          <span class="im-hora">${esc(quando(m.em))}${m.minha && !m.apagada && !autorNome ? `<button type="button" class="im-apagar" data-im="apagar" data-id="${m.id}" title="Apagar para os dois">Apagar</button>` : ''}</span>
+          <div class="im-bolha">${m.apagada && !autorNome ? '<i>Mensagem apagada</i>' : esc(m.texto)}${m.apagada && autorNome ? ' <em class="im-tag">apagada</em>' : ''}${estado ? `<span class="im-bolha-meta">${esc(quando(m.em).split(', ').pop())}${tiques(estado)}</span>` : ''}</div>
+          <span class="im-hora">${legenda ? `<b class="im-visto is-${estado}">${esc(legenda)}</b>` : estado ? '' : esc(quando(m.em))}${m.minha && !m.apagada && !autorNome ? `<button type="button" class="im-apagar" data-im="apagar" data-id="${m.id}" title="Apagar para os dois">Apagar</button>` : ''}</span>
         </div>`;
       });
       return html;
@@ -326,9 +356,11 @@
       const mesmo = main.querySelector(`.im-thread[data-conversa="${c.id}"]`);
       if (!mesmo) {
         main.innerHTML = `<div class="im-thread" data-conversa="${esc(c.id)}">
-          <header class="im-thread-head">${voltar}${avatar(c.outro)}<span class="im-thread-quem"><b></b><small></small></span>
-            <button class="os-btn os-btn--ghost im-bloq" type="button" data-im="bloquear"></button></header>
+          <header class="im-thread-head">${voltar}
+            <button class="im-thread-contato" type="button" data-im="contato" title="Ver o perfil do contato"><span class="im-thread-av"></span><span class="im-thread-quem"><b></b><small></small></span></button>
+          </header>
           <div class="im-msgs" tabindex="0" aria-label="Mensagens"></div>
+          <div class="im-digitando" aria-hidden="true" hidden><span></span><span></span><span></span></div>
           <form class="im-compor" data-im-form="enviar">
             <label class="os-vh" for="imTexto">Mensagem</label>
             <textarea id="imTexto" name="texto" rows="1" maxlength="${LIMITE}" placeholder="Mensagem como ${esc(p?.nome || '')}"></textarea>
@@ -340,11 +372,10 @@
         ta.value = M.rascunhos[c.id] || '';
         crescer(ta);
       }
+      $('.im-thread-av', main).innerHTML = avatar(c.outro);
       $('.im-thread-quem b', main).textContent = c.outro.nome;
-      $('.im-thread-quem small', main).textContent = c.outro.recado || '';
-      const bloq = $('.im-bloq', main);
-      bloq.hidden = c.bloqueada && !c.bloqueei;
-      bloq.textContent = c.bloqueei ? 'Desbloquear' : 'Bloquear';
+      renderStatus();
+      renderContato(main);
       const form = $('.im-compor', main);
       const travado = c.bloqueada || !p?.ativo;
       form.classList.toggle('is-travado', travado);
@@ -352,6 +383,135 @@
       $('#imTexto', main).placeholder = c.bloqueada ? (c.bloqueei ? 'Você bloqueou esta conversa.' : 'Não é possível enviar mensagens nesta conversa.') : !p?.ativo ? 'Personagem excluído: só leitura.' : `Mensagem como ${p.nome}`;
       renderMsgs();
     }
+    /* Linha abaixo do nome: "digitando…" ou o recado. */
+    const digitando = id => id === M.conversa && M.digitandoAte > Date.now();
+    function renderStatus() {
+      const c = conversaAtual();
+      const st = $('.im-thread-quem small', body);
+      const bolha = $('.im-digitando', body);
+      const ativo = !!c && digitando(c.id);
+      if (st && c) {
+        st.textContent = ativo ? 'digitando…' : c.outro.recado || 'toque para ver o perfil';
+        st.classList.toggle('is-digitando', ativo);
+      }
+      if (bolha) {
+        const box = $('.im-msgs', body);
+        const noFim = box && box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+        bolha.hidden = !ativo;
+        if (ativo && noFim) box.scrollTop = box.scrollHeight;
+      }
+    }
+
+    /* Painel do contato (como o "dados do contato" do WhatsApp). */
+    function renderContato(main) {
+      const c = conversaAtual();
+      main.classList.toggle('tem-contato', !!(M.contato && c));
+      let painel = $('.im-contato', main);
+      if (!M.contato || !c) { painel?.remove(); return; }
+      if (!painel) { painel = document.createElement('aside'); painel.className = 'im-contato'; painel.setAttribute('aria-label', 'Perfil do contato'); main.append(painel); }
+      const desde = c.criada_em ? new Date(c.criada_em).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+      painel.innerHTML = `
+        <header class="im-contato-head"><button class="im-voltar im-contato-fechar" type="button" data-im="fechar-contato" aria-label="Fechar o perfil"><svg class="os-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button><b>Dados do contato</b></header>
+        <div class="im-contato-corpo">
+          ${avatar(c.outro, 'im-av--xg')}
+          <h3>${esc(c.outro.nome)}</h3>
+          ${c.outro.recado ? `<p class="im-contato-recado">“${esc(c.outro.recado)}”</p>` : ''}
+          ${desde ? `<p class="im-contato-desde">Nas suas conversas desde ${esc(desde)}</p>` : ''}
+          ${c.bloqueada && !c.bloqueei ? '<p class="im-contato-desde">Esta conversa está bloqueada.</p>' : `<button class="os-btn${c.bloqueei ? '' : ' on-btn-danger'}" type="button" data-im="bloquear">${c.bloqueei ? 'Desbloquear' : `Bloquear ${esc(c.outro.nome)}`}</button>`}
+        </div>`;
+    }
+
+    /* "Digitando…": aviso efêmero pelo canal de transmissão do Supabase (nada vai para o banco). */
+    let canalDig = null;
+    let canalDigDe = null;
+    let ultimoAviso = 0;
+    let timerDig = 0;
+    function entrarDigitando() {
+      const c = sb();
+      const conv = M.modo === 'perfil' && M.tela === 'conversa' ? M.conversa : null;
+      if (canalDigDe === conv) return;
+      if (canalDig) { try { c?.removeChannel(canalDig); } catch {} canalDig = null; }
+      canalDigDe = conv;
+      M.digitandoAte = 0;
+      if (!c || !conv) return;
+      try {
+        canalDig = c.channel('imsg-digitando-' + conv, { config: { broadcast: { self: false } } })
+          .on('broadcast', { event: 'digitando' }, ({ payload }) => {
+            if (!payload || payload.perfil === M.perfil || canalDigDe !== conv) return;
+            M.digitandoAte = payload.on ? Date.now() + 6000 : 0;
+            renderStatus(); renderLista();
+            clearTimeout(timerDig);
+            if (payload.on) timerDig = setTimeout(() => { renderStatus(); renderLista(); }, 6100);
+          })
+          .subscribe();
+      } catch { canalDig = null; }
+    }
+    function avisarDigitando(on) {
+      if (!canalDig || !M.conversa) return;
+      const agora = Date.now();
+      if (on && agora - ultimoAviso < 2500) return;
+      ultimoAviso = on ? agora : 0;
+      try { canalDig.send({ type: 'broadcast', event: 'digitando', payload: { perfil: M.perfil, on } }); } catch {}
+    }
+    async function carregarLeitura() {
+      if (!M.conversa || M.modo !== 'perfil') return;
+      try { M.leitura = await rpc('imsg_leitura_do_outro', { conversa: M.conversa, perfil: M.perfil }); } catch {}
+    }
+
+    /* Foto de perfil: recorta no centro, reduz para 320 px e envia como WebP (ou JPEG). */
+    async function prepararFoto(arquivo) {
+      if (!arquivo || !/^image\//.test(arquivo.type)) throw new Error('Escolha um arquivo de imagem.');
+      if (arquivo.size > 25 * 1024 * 1024) throw new Error('Essa imagem é grande demais (máximo de 25 MB).');
+      const img = await new Promise((ok, falha) => {
+        const i = new Image();
+        const url = URL.createObjectURL(arquivo);
+        i.onload = () => { URL.revokeObjectURL(url); ok(i); };
+        i.onerror = () => { URL.revokeObjectURL(url); falha(new Error('Não consegui abrir essa imagem.')); };
+        i.src = url;
+      });
+      const lado = Math.min(img.naturalWidth, img.naturalHeight);
+      const tam = Math.min(320, lado);
+      const tela = document.createElement('canvas');
+      tela.width = tela.height = tam;
+      const g = tela.getContext('2d');
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(img, (img.naturalWidth - lado) / 2, (img.naturalHeight - lado) / 2, lado, lado, 0, 0, tam, tam);
+      const gerar = (tipo, q) => new Promise(ok => tela.toBlob(ok, tipo, q));
+      let blob = await gerar('image/webp', .86);
+      if (!blob || blob.type !== 'image/webp') blob = await gerar('image/jpeg', .86);
+      for (let q = .76; blob && blob.size > 290 * 1024 && q > .3; q -= .12) blob = await gerar(blob.type, q);
+      if (!blob) throw new Error('Não consegui preparar a foto.');
+      return blob;
+    }
+    async function trocarFoto(arquivo) {
+      const p = perfilAtual();
+      if (!p || M.enviandoFoto) return;
+      M.enviandoFoto = true;
+      renderMain();
+      try {
+        const blob = await prepararFoto(arquivo);
+        const ext = blob.type === 'image/webp' ? 'webp' : 'jpg';
+        const caminho = `${uid()}/${p.id}-${Date.now()}.${ext}`;
+        const { error } = await sb().storage.from('imsg-fotos').upload(caminho, blob, { contentType: blob.type, cacheControl: '31536000', upsert: false });
+        if (error) throw error;
+        const antiga = await rpc('imsg_definir_foto', { perfil: p.id, caminho });
+        if (antiga) sb().storage.from('imsg-fotos').remove([antiga]).catch(() => {});
+        p.foto = caminho;
+        toast('Foto de perfil atualizada.');
+      } catch (err) { toast(msgErro(err)); }
+      M.enviandoFoto = false;
+      render();
+    }
+    async function tirarFoto() {
+      const p = perfilAtual();
+      if (!p?.foto) return;
+      const antiga = await rpc('imsg_definir_foto', { perfil: p.id, caminho: null });
+      if (antiga) sb().storage.from('imsg-fotos').remove([antiga]).catch(() => {});
+      p.foto = null;
+      toast('Foto removida.');
+      render();
+    }
+
     function renderMsgs(rolarPara) {
       const box = $('.im-msgs', body);
       if (!box) return;
@@ -386,6 +546,7 @@
     function crescer(ta) {
       ta.style.height = 'auto';
       ta.style.height = Math.min(ta.scrollHeight, 160) + 'px';
+      ta.style.overflowY = ta.scrollHeight > 160 ? 'auto' : 'hidden';
       const cont = ta.parentElement.querySelector('.im-cont');
       const n = ta.value.length;
       if (cont) cont.textContent = n > LIMITE - 200 ? `${n}/${LIMITE}` : '';
@@ -397,9 +558,11 @@
       M.tela = 'conversa';
       M.msgs = [];
       M.mais = false;
+      M.leitura = null;
+      M.contato = M.contato && innerWidth >= 1100;
       marcando = 0;
       render();
-      try { await carregarMsgs(); } catch (err) { toast(msgErro(err)); }
+      try { await Promise.all([carregarMsgs(), carregarLeitura()]); } catch (err) { toast(msgErro(err)); }
       if (M.conversa !== id) return;
       renderMsgs('fim');
       marcarLida();
@@ -418,6 +581,7 @@
         ta.value = '';
         delete M.rascunhos[c.id];
         crescer(ta);
+        avisarDigitando(false);
         c.ultima = m;
         c.ultima_em = m.em;
         M.conversas.sort((a, b) => String(b.ultima?.em || b.ultima_em).localeCompare(String(a.ultima?.em || a.ultima_em)));
@@ -466,7 +630,10 @@
           await carregarAdmMsgs();
           return renderMsgs('fim');
         }
-        if (act === 'voltar') { M.tela = 'lista'; editandoPerfil = false; return render(); }
+        if (act === 'voltar') { M.tela = 'lista'; M.contato = false; editandoPerfil = false; return render(); }
+        if (act === 'contato') { M.contato = !M.contato; return renderContato($('.im-main', body)); }
+        if (act === 'fechar-contato') { M.contato = false; return renderContato($('.im-main', body)); }
+        if (act === 'tirar-foto') { if (confirm('Remover a foto de perfil?')) await tirarFoto(); return; }
         if (act === 'adicionar') { M.tela = 'adicionar'; return render(); }
         if (act === 'perfil') { M.tela = 'perfil'; editandoPerfil = false; return render(); }
         if (act === 'editar-perfil') { editandoPerfil = true; return renderMain(); }
@@ -559,9 +726,16 @@
       const c = conversaAtual();
       if (c) M.rascunhos[c.id] = e.target.value;
       crescer(e.target);
+      avisarDigitando(!!e.target.value.trim());
     });
     // Novo perfil: o nome acompanha o personagem escolhido até a pessoa mexer nele.
     body.addEventListener('change', e => {
+      if (e.target.matches('[data-im-foto]')) {
+        const arq = e.target.files?.[0];
+        e.target.value = '';
+        if (arq) trocarFoto(arq);
+        return;
+      }
       const sel = e.target.closest('select[name="personagem"]');
       if (!sel) return;
       const nome = sel.form?.querySelector('input[name="nome"]');
@@ -601,10 +775,24 @@
         if (i >= 0) M.msgs[i] = local;
         else if (ev.eventType === 'INSERT') M.msgs.push(local);
         const c = conversaAtual();
-        if (c && ev.eventType === 'INSERT') { c.ultima = local; if (!minha) c.nao_lidas = (c.nao_lidas || 0) + 1; }
-        if (WM.isOpen('imessage')) { renderMsgs(); marcarLida(); }
+        if (c && ev.eventType === 'INSERT') { c.ultima = local; if (!minha) { c.nao_lidas = (c.nao_lidas || 0) + 1; M.digitandoAte = 0; } }
+        if (WM.isOpen('imessage')) { renderMsgs(); renderStatus(); marcarLida(); }
       }
       agendarRecarga();
+    }
+    // O outro lado recebeu ou leu: atualiza os tiques na hora.
+    function aoLer(ev) {
+      const l = ev.new || {};
+      if (M.modo !== 'perfil' || !l.conversa_id || l.perfil_id === M.perfil) return;
+      const c = M.conversas.find(x => x.id === l.conversa_id);
+      if (!c || c.outro.id !== l.perfil_id) return;
+      c.outro_lida_ate = l.lida_ate || 0;
+      c.outro_entregue_ate = l.entregue_ate || 0;
+      if (l.conversa_id === M.conversa) {
+        M.leitura = { lida_ate: l.lida_ate || 0, entregue_ate: l.entregue_ate || 0, lida_em: l.lida_em || null };
+        if (WM.isOpen('imessage')) renderMsgs();
+      }
+      if (WM.isOpen('imessage')) renderLista();
     }
     function ligarCanal() {
       const c = sb();
@@ -616,6 +804,7 @@
       try {
         canal = c.channel('imsg-' + quem.slice(0, 8))
           .on('postgres_changes', { event: '*', schema: 'public', table: 'imsg_mensagens' }, aoChegar)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'imsg_leituras' }, aoLer)
           .subscribe(st => { canalOk = st === 'SUBSCRIBED'; });
       } catch { canal = null; canalOk = false; }
     }
@@ -627,7 +816,7 @@
       if ((Date.now() - (M.ultimaConferencia || 0)) / 1000 < passo) return;
       M.ultimaConferencia = Date.now();
       if (aberto && M.tela === 'conversa' && M.modo === 'perfil' && M.conversa) {
-        carregarMsgs().then(() => { renderMsgs(); marcarLida(); }).catch(() => {});
+        Promise.all([carregarMsgs(), carregarLeitura()]).then(() => { renderMsgs(); marcarLida(); }).catch(() => {});
       }
       recarregarTudo();
     }, 5000);

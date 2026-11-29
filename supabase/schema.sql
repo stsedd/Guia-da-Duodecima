@@ -1102,6 +1102,178 @@ grant execute on function public.imsg_pode_ler(uuid), public.imsg_meus(), public
                           public.imsg_apagar(bigint), public.imsg_marcar_lida(uuid, uuid, bigint), public.imsg_bloquear(uuid, uuid, boolean),
                           public.imsg_total_nao_lidas(), public.imsg_adm_conversas(), public.imsg_adm_mensagens(uuid, bigint) to authenticated;
 
+-- ---------------------------------------------------------------------
+-- 9.1 iMessage: foto de perfil, entregue/visualizada e leitura em tempo real
+--    - Foto: bucket público "imsg-fotos" (foto de personagem, on-game), pasta por
+--      conta (<id da conta>/<id do perfil>-<data>.webp), até 300 KB, 30 por conta.
+--    - Entregue: o app do destinatário recebeu a mensagem; visualizada: abriu a conversa.
+--    - imsg_leituras entra no tempo real para o remetente ver "visualizada" na hora.
+-- ---------------------------------------------------------------------
+alter table public.imsg_perfis add column if not exists foto text
+  check (foto is null or foto ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}-[0-9]{10,16}\.(webp|jpg|png)$');
+alter table public.imsg_leituras add column if not exists entregue_ate bigint not null default 0;
+alter table public.imsg_leituras add column if not exists lida_em timestamptz;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('imsg-fotos', 'imsg-fotos', true, 307200, array['image/webp', 'image/jpeg', 'image/png'])
+on conflict (id) do update set public = true, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+
+create or replace function public.imsg_cota_fotos_ok() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select count(*) < 30 from storage.objects o
+   where o.bucket_id = 'imsg-fotos' and (storage.foldername(o.name))[1] = auth.uid()::text;
+$$;
+
+drop policy if exists "imsg-fotos: ver as suas" on storage.objects;
+create policy "imsg-fotos: ver as suas" on storage.objects for select to authenticated
+  using (bucket_id = 'imsg-fotos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+drop policy if exists "imsg-fotos: enviar" on storage.objects;
+create policy "imsg-fotos: enviar" on storage.objects for insert to authenticated
+  with check (bucket_id = 'imsg-fotos' and (storage.foldername(name))[1] = (select auth.uid())::text
+              and (select public.eh_membro()) and (select public.imsg_cota_fotos_ok()));
+drop policy if exists "imsg-fotos: apagar" on storage.objects;
+create policy "imsg-fotos: apagar" on storage.objects for delete to authenticated
+  using (bucket_id = 'imsg-fotos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- Troca a foto do perfil (caminho já enviado ao bucket) ou tira (null). Devolve a antiga para o site apagar.
+create or replace function public.imsg_definir_foto(perfil uuid, caminho text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare antiga text;
+begin
+  perform public.imsg_exigir_membro();
+  select foto into antiga from public.imsg_perfil_meu(perfil);
+  if caminho is not null and caminho not like auth.uid()::text || '/' || perfil::text || '-%' then
+    raise exception 'Foto em lugar inválido.' using errcode = '22023';
+  end if;
+  update public.imsg_perfis set foto = caminho, atualizado_em = now() where id = perfil;
+  return antiga;
+end $$;
+
+create or replace function public.imsg_meus() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public.imsg_exigir_membro();
+  return jsonb_build_object(
+    'perfis', coalesce((
+      select jsonb_agg(jsonb_build_object(
+               'id', ip.id, 'personagem_id', ip.personagem_id, 'personagem', pe.nome,
+               'nome', ip.nome, 'recado', ip.recado, 'cor', ip.cor, 'chave', ip.chave, 'foto', ip.foto,
+               'ativo', pe.excluido_em is null, 'nao_lidas', public.imsg_nao_lidas_de(ip.id))
+             order by ip.criado_em)
+        from public.imsg_perfis ip
+        join public.personagens pe on pe.id = ip.personagem_id
+       where ip.jogador_id = auth.uid()), '[]'::jsonb),
+    'livres', coalesce((
+      select jsonb_agg(jsonb_build_object('id', pe.id, 'nome', pe.nome) order by pe.nome)
+        from public.personagens pe
+       where pe.jogador_id = auth.uid() and pe.excluido_em is null
+         and not exists (select 1 from public.imsg_perfis ip where ip.personagem_id = pe.id)), '[]'::jsonb));
+end $$;
+
+create or replace function public.imsg_conversas_de(perfil uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public.imsg_exigir_membro();
+  perform public.imsg_perfil_meu(perfil);
+  return coalesce((
+    select jsonb_agg(x.j order by x.ultima_em desc) from (
+      select c.ultima_em, jsonb_build_object(
+        'id', c.id, 'ultima_em', c.ultima_em, 'criada_em', c.criada_em,
+        'bloqueei', coalesce(c.bloqueada_por = perfil, false),
+        'bloqueada', c.bloqueada_por is not null,
+        'outro', jsonb_build_object('id', o.id, 'nome', o.nome, 'recado', o.recado, 'cor', o.cor, 'foto', o.foto),
+        'outro_lida_ate', coalesce(lo.lida_ate, 0), 'outro_lida_em', lo.lida_em, 'outro_entregue_ate', coalesce(lo.entregue_ate, 0),
+        'ultima', (select jsonb_build_object('id', m.id, 'texto', m.texto, 'apagada', m.apagada_em is not null, 'minha', m.autor = perfil, 'em', m.criada_em)
+                     from public.imsg_mensagens m where m.conversa_id = c.id order by m.id desc limit 1),
+        'nao_lidas', public.imsg_nao_lidas_de(perfil, c.id)) j
+      from public.imsg_conversas c
+      join public.imsg_perfis o on o.id = case when c.a = perfil then c.b else c.a end
+      left join public.imsg_leituras lo on lo.conversa_id = c.id and lo.perfil_id = o.id
+      where c.a = perfil or c.b = perfil) x), '[]'::jsonb);
+end $$;
+
+-- Até onde o outro lado recebeu e leu (para os vistos da conversa aberta).
+create or replace function public.imsg_leitura_do_outro(conversa uuid, perfil uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare c public.imsg_conversas;
+begin
+  perform public.imsg_perfil_meu(perfil);
+  select * into c from public.imsg_conversas where id = conversa and (a = perfil or b = perfil);
+  if not found then raise exception 'Esta conversa não é deste perfil.' using errcode = '42501'; end if;
+  return coalesce((select jsonb_build_object('lida_ate', l.lida_ate, 'lida_em', l.lida_em, 'entregue_ate', l.entregue_ate)
+                     from public.imsg_leituras l
+                    where l.conversa_id = conversa and l.perfil_id = case when c.a = perfil then c.b else c.a end),
+                  jsonb_build_object('lida_ate', 0, 'lida_em', null, 'entregue_ate', 0));
+end $$;
+
+create or replace function public.imsg_marcar_lida(conversa uuid, perfil uuid, ate bigint) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.imsg_perfil_meu(perfil);
+  if not exists (select 1 from public.imsg_conversas c where c.id = conversa and (c.a = perfil or c.b = perfil)) then
+    raise exception 'Esta conversa não é deste perfil.' using errcode = '42501';
+  end if;
+  insert into public.imsg_leituras (conversa_id, perfil_id, lida_ate, entregue_ate, lida_em)
+  values (conversa, perfil, coalesce(ate, 0), coalesce(ate, 0), now())
+  on conflict (conversa_id, perfil_id) do update
+     set lida_ate = greatest(public.imsg_leituras.lida_ate, excluded.lida_ate),
+         entregue_ate = greatest(public.imsg_leituras.entregue_ate, excluded.lida_ate),
+         lida_em = case when excluded.lida_ate > public.imsg_leituras.lida_ate then now() else public.imsg_leituras.lida_em end
+   where excluded.lida_ate > public.imsg_leituras.lida_ate or excluded.lida_ate > public.imsg_leituras.entregue_ate;
+end $$;
+
+-- O app recebeu as mensagens: marca "entregue" em todas as conversas dos perfis da conta.
+create or replace function public.imsg_marcar_entregue() returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then return; end if;
+  insert into public.imsg_leituras (conversa_id, perfil_id, entregue_ate)
+  select c.id, ip.id, mx.ultimo
+    from public.imsg_perfis ip
+    join public.imsg_conversas c on c.a = ip.id or c.b = ip.id
+    cross join lateral (select max(m.id) ultimo from public.imsg_mensagens m where m.conversa_id = c.id and m.autor <> ip.id) mx
+   where ip.jogador_id = auth.uid() and mx.ultimo is not null and c.bloqueada_por is distinct from ip.id
+  on conflict (conversa_id, perfil_id) do update set entregue_ate = excluded.entregue_ate
+   where public.imsg_leituras.entregue_ate < excluded.entregue_ate;
+end $$;
+
+create or replace function public.imsg_adm_conversas() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.eh_dono() then raise exception 'Só os Donos veem as conversas do iMessage.' using errcode = '42501'; end if;
+  return coalesce((
+    select jsonb_agg(x.j order by x.ultima_em desc) from (
+      select c.ultima_em, jsonb_build_object(
+        'id', c.id, 'ultima_em', c.ultima_em, 'criada_em', c.criada_em, 'bloqueada', c.bloqueada_por is not null,
+        'total', (select count(*) from public.imsg_mensagens m where m.conversa_id = c.id),
+        'lados', jsonb_build_array(
+          (select jsonb_build_object('id', p.id, 'nome', p.nome, 'cor', p.cor, 'foto', p.foto, 'personagem', pe.nome, 'jogador', pf.discord_usuario)
+             from public.imsg_perfis p join public.personagens pe on pe.id = p.personagem_id
+             left join public.perfis pf on pf.id = p.jogador_id where p.id = c.a),
+          (select jsonb_build_object('id', p.id, 'nome', p.nome, 'cor', p.cor, 'foto', p.foto, 'personagem', pe.nome, 'jogador', pf.discord_usuario)
+             from public.imsg_perfis p join public.personagens pe on pe.id = p.personagem_id
+             left join public.perfis pf on pf.id = p.jogador_id where p.id = c.b))) j
+      from public.imsg_conversas c) x), '[]'::jsonb);
+end $$;
+
+-- Leitura direta de imsg_leituras (só para o tempo real dos vistos): participantes e Donos.
+drop policy if exists "imsg leituras: participantes e Donos" on public.imsg_leituras;
+create policy "imsg leituras: participantes e Donos" on public.imsg_leituras
+  for select to authenticated using ((select public.imsg_pode_ler(conversa_id)));
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'imsg_leituras') then
+    alter publication supabase_realtime add table public.imsg_leituras;
+  end if;
+end $$;
+
+grant select on public.imsg_leituras to authenticated;
+revoke execute on function public.imsg_cota_fotos_ok(), public.imsg_definir_foto(uuid, text), public.imsg_leitura_do_outro(uuid, uuid),
+                           public.imsg_marcar_entregue() from public, anon;
+grant execute on function public.imsg_cota_fotos_ok(), public.imsg_definir_foto(uuid, text), public.imsg_leitura_do_outro(uuid, uuid),
+                          public.imsg_marcar_entregue() to authenticated;
+
 -- =====================================================================
 -- Depois do seu primeiro login no site, rode SÓ a linha abaixo (trocando
 -- SEU_ID_DISCORD pelo ID numérico da sua conta Discord verificada) para virar o dono:
