@@ -709,6 +709,399 @@ grant execute on function public.tabula_famae(), public.manter_ativo(), public.e
 revoke execute on function public.eh_admin(), public.eh_dono(), public.eh_membro() from public, anon;
 grant execute on function public.eh_admin(), public.eh_dono(), public.eh_membro() to authenticated;
 
+-- ---------------------------------------------------------------------
+-- 9. iMessage: conversas entre personagens (on-game)
+--    - Cada personagem cadastrado na conta pode ter um perfil (nome, recado, cor).
+--    - Cada perfil tem uma chave de acesso (ex.: K7QM-2XPA). Quem recebe a chave
+--      adiciona o perfil e a conversa passa a existir para os dois.
+--    - Quem lê uma conversa: os dois participantes e os Donos (papel 'dono').
+--      Staff/admin (futuros mestres) NÃO leem conversas.
+--    - Tudo é escrito por funções (rpc); o site não grava direto nas tabelas.
+--    - Mensagens não vão para a auditoria.
+-- ---------------------------------------------------------------------
+create table if not exists public.imsg_perfis (
+  id uuid primary key default gen_random_uuid(),
+  personagem_id uuid not null unique references public.personagens(id) on delete cascade,
+  jogador_id uuid not null references public.perfis(id) on delete cascade,
+  nome text not null check (char_length(btrim(nome)) between 1 and 40),
+  recado text not null default '' check (char_length(recado) <= 140),
+  cor text not null default 'vermelho' check (cor in ('vermelho', 'ouro', 'verde', 'azul', 'violeta', 'cinza')),
+  chave text not null unique check (chave ~ '^[A-Z0-9]{4}-[A-Z0-9]{4}$'),
+  criado_em timestamptz not null default now(),
+  atualizado_em timestamptz not null default now()
+);
+create index if not exists imsg_perfis_jogador on public.imsg_perfis (jogador_id);
+
+-- Conversa entre dois perfis (a < b, uma por par). bloqueada_por = quem bloqueou.
+create table if not exists public.imsg_conversas (
+  id uuid primary key default gen_random_uuid(),
+  a uuid not null references public.imsg_perfis(id) on delete cascade,
+  b uuid not null references public.imsg_perfis(id) on delete cascade,
+  criada_em timestamptz not null default now(),
+  ultima_em timestamptz not null default now(),
+  bloqueada_por uuid references public.imsg_perfis(id) on delete set null,
+  check (a < b),
+  unique (a, b)
+);
+create index if not exists imsg_conversas_b on public.imsg_conversas (b);
+
+create table if not exists public.imsg_mensagens (
+  id bigint generated always as identity primary key,
+  conversa_id uuid not null references public.imsg_conversas(id) on delete cascade,
+  autor uuid not null references public.imsg_perfis(id) on delete cascade,
+  texto text not null check (char_length(texto) <= 2000),
+  criada_em timestamptz not null default now(),
+  apagada_em timestamptz,
+  check (apagada_em is not null or char_length(btrim(texto)) >= 1)
+);
+create index if not exists imsg_mensagens_conversa on public.imsg_mensagens (conversa_id, id desc);
+create index if not exists imsg_mensagens_autor on public.imsg_mensagens (autor, criada_em desc);
+
+-- Mensagem apagada: o texto some para os participantes e fica guardado só para os Donos.
+create table if not exists public.imsg_apagadas (
+  mensagem_id bigint primary key references public.imsg_mensagens(id) on delete cascade,
+  texto text not null,
+  apagada_em timestamptz not null default now()
+);
+
+-- Até onde cada perfil leu cada conversa (para o selo de não lidas).
+create table if not exists public.imsg_leituras (
+  conversa_id uuid not null references public.imsg_conversas(id) on delete cascade,
+  perfil_id uuid not null references public.imsg_perfis(id) on delete cascade,
+  lida_ate bigint not null default 0,
+  primary key (conversa_id, perfil_id)
+);
+
+alter table public.imsg_perfis enable row level security;
+alter table public.imsg_conversas enable row level security;
+alter table public.imsg_mensagens enable row level security;
+alter table public.imsg_apagadas enable row level security;
+alter table public.imsg_leituras enable row level security;
+
+/* ---------- utilidades internas ---------- */
+create or replace function public.imsg_pode_ler(conversa uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select public.eh_dono() or exists (
+    select 1 from public.imsg_conversas c
+    join public.imsg_perfis p on p.id = c.a or p.id = c.b
+    where c.id = conversa and p.jogador_id = auth.uid());
+$$;
+
+-- Leitura direta só de mensagens (o tempo real do Supabase usa esta regra).
+drop policy if exists "imsg: participantes e Donos" on public.imsg_mensagens;
+create policy "imsg: participantes e Donos" on public.imsg_mensagens
+  for select to authenticated using ((select public.imsg_pode_ler(conversa_id)));
+
+create or replace function public.imsg_exigir_membro() returns void
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'Entre com o Discord primeiro.' using errcode = '28000'; end if;
+  if not public.eh_membro() then raise exception 'O iMessage é só para membros da Duodécima.' using errcode = '42501'; end if;
+end $$;
+
+create or replace function public.imsg_perfil_meu(perfil uuid) returns public.imsg_perfis
+language plpgsql stable security definer set search_path = '' as $$
+declare r public.imsg_perfis;
+begin
+  select * into r from public.imsg_perfis where id = perfil and jogador_id = auth.uid();
+  if not found then raise exception 'Este perfil do iMessage não é seu.' using errcode = '42501'; end if;
+  return r;
+end $$;
+
+-- Chave no formato XXXX-XXXX, sem letras que confundem (0/O, 1/I).
+create or replace function public.imsg_gerar_chave() returns text
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  alfabeto constant text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  h text;
+  k text;
+begin
+  loop
+    h := md5(gen_random_uuid()::text || clock_timestamp()::text);
+    k := '';
+    for i in 0..7 loop
+      k := k || substr(alfabeto, 1 + (('x' || substr(h, i * 2 + 1, 2))::bit(8)::int % 32), 1);
+    end loop;
+    k := substr(k, 1, 4) || '-' || substr(k, 5, 4);
+    exit when not exists (select 1 from public.imsg_perfis where chave = k);
+  end loop;
+  return k;
+end $$;
+
+create or replace function public.imsg_nao_lidas_de(perfil uuid, conversa uuid default null) returns integer
+language sql stable security definer set search_path = '' as $$
+  select count(*)::int
+    from public.imsg_conversas c
+    join public.imsg_mensagens m on m.conversa_id = c.id
+    left join public.imsg_leituras l on l.conversa_id = c.id and l.perfil_id = perfil
+   where (c.a = perfil or c.b = perfil)
+     and (conversa is null or c.id = conversa)
+     and c.bloqueada_por is distinct from perfil
+     and m.autor <> perfil
+     and m.apagada_em is null
+     and m.id > coalesce(l.lida_ate, 0);
+$$;
+
+/* ---------- perfis ---------- */
+-- Meus perfis (com a chave e as não lidas) e os personagens que ainda não têm perfil.
+create or replace function public.imsg_meus() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public.imsg_exigir_membro();
+  return jsonb_build_object(
+    'perfis', coalesce((
+      select jsonb_agg(jsonb_build_object(
+               'id', ip.id, 'personagem_id', ip.personagem_id, 'personagem', pe.nome,
+               'nome', ip.nome, 'recado', ip.recado, 'cor', ip.cor, 'chave', ip.chave,
+               'ativo', pe.excluido_em is null, 'nao_lidas', public.imsg_nao_lidas_de(ip.id))
+             order by ip.criado_em)
+        from public.imsg_perfis ip
+        join public.personagens pe on pe.id = ip.personagem_id
+       where ip.jogador_id = auth.uid()), '[]'::jsonb),
+    'livres', coalesce((
+      select jsonb_agg(jsonb_build_object('id', pe.id, 'nome', pe.nome) order by pe.nome)
+        from public.personagens pe
+       where pe.jogador_id = auth.uid() and pe.excluido_em is null
+         and not exists (select 1 from public.imsg_perfis ip where ip.personagem_id = pe.id)), '[]'::jsonb));
+end $$;
+
+create or replace function public.imsg_criar_perfil(personagem uuid, nome text, recado text default '', cor text default 'vermelho') returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare novo uuid;
+begin
+  perform public.imsg_exigir_membro();
+  if not exists (select 1 from public.personagens where id = personagem and jogador_id = auth.uid() and excluido_em is null) then
+    raise exception 'Escolha um personagem cadastrado na sua conta.' using errcode = '42501';
+  end if;
+  if exists (select 1 from public.imsg_perfis where personagem_id = personagem) then
+    raise exception 'Este personagem já tem um perfil no iMessage.' using errcode = '23505';
+  end if;
+  insert into public.imsg_perfis (personagem_id, jogador_id, nome, recado, cor, chave)
+  values (personagem, auth.uid(), btrim(nome), btrim(coalesce(recado, '')), coalesce(cor, 'vermelho'), public.imsg_gerar_chave())
+  returning id into novo;
+  return novo;
+end $$;
+
+create or replace function public.imsg_editar_perfil(perfil uuid, nome text, recado text, cor text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.imsg_exigir_membro();
+  perform public.imsg_perfil_meu(perfil);
+  update public.imsg_perfis
+     set nome = btrim(imsg_editar_perfil.nome), recado = btrim(coalesce(imsg_editar_perfil.recado, '')),
+         cor = coalesce(imsg_editar_perfil.cor, 'vermelho'), atualizado_em = now()
+   where id = perfil;
+end $$;
+
+-- Troca a chave (a antiga para de funcionar; quem já é contato continua).
+create or replace function public.imsg_nova_chave(perfil uuid) returns text
+language plpgsql security definer set search_path = '' as $$
+declare k text;
+begin
+  perform public.imsg_exigir_membro();
+  perform public.imsg_perfil_meu(perfil);
+  k := public.imsg_gerar_chave();
+  update public.imsg_perfis set chave = k, atualizado_em = now() where id = perfil;
+  return k;
+end $$;
+
+/* ---------- contatos e conversas ---------- */
+create or replace function public.imsg_adicionar(perfil uuid, codigo text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  eu public.imsg_perfis;
+  outro public.imsg_perfis;
+  k text;
+  cid uuid;
+begin
+  perform public.imsg_exigir_membro();
+  eu := public.imsg_perfil_meu(perfil);
+  k := upper(regexp_replace(coalesce(codigo, ''), '[^A-Za-z0-9]', '', 'g'));
+  if char_length(k) <> 8 then raise exception 'A chave tem 8 letras e números, no formato XXXX-XXXX.' using errcode = '22023'; end if;
+  k := substr(k, 1, 4) || '-' || substr(k, 5, 4);
+  select * into outro from public.imsg_perfis where chave = k;
+  if not found then raise exception 'Chave não encontrada. Confira com quem te passou: ela pode ter sido trocada.' using errcode = 'P0002'; end if;
+  if outro.id = eu.id then raise exception 'Essa é a chave deste mesmo perfil.' using errcode = '22023'; end if;
+  insert into public.imsg_conversas (a, b) values (least(eu.id, outro.id), greatest(eu.id, outro.id))
+  on conflict (a, b) do nothing;
+  select id into cid from public.imsg_conversas where a = least(eu.id, outro.id) and b = greatest(eu.id, outro.id);
+  return jsonb_build_object('conversa', cid, 'nome', outro.nome);
+end $$;
+
+-- Conversas de um perfil meu, da mais recente para a mais antiga.
+create or replace function public.imsg_conversas_de(perfil uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public.imsg_exigir_membro();
+  perform public.imsg_perfil_meu(perfil);
+  return coalesce((
+    select jsonb_agg(x.j order by x.ultima_em desc) from (
+      select c.ultima_em, jsonb_build_object(
+        'id', c.id, 'ultima_em', c.ultima_em,
+        'bloqueei', coalesce(c.bloqueada_por = perfil, false),
+        'bloqueada', c.bloqueada_por is not null,
+        'outro', jsonb_build_object('id', o.id, 'nome', o.nome, 'recado', o.recado, 'cor', o.cor),
+        'ultima', (select jsonb_build_object('id', m.id, 'texto', m.texto, 'apagada', m.apagada_em is not null, 'minha', m.autor = perfil, 'em', m.criada_em)
+                     from public.imsg_mensagens m where m.conversa_id = c.id order by m.id desc limit 1),
+        'nao_lidas', public.imsg_nao_lidas_de(perfil, c.id)) j
+      from public.imsg_conversas c
+      join public.imsg_perfis o on o.id = case when c.a = perfil then c.b else c.a end
+      where c.a = perfil or c.b = perfil) x), '[]'::jsonb);
+end $$;
+
+-- Mensagens de uma conversa (as 60 mais recentes, ou as anteriores a "antes"), em ordem.
+create or replace function public.imsg_mensagens_de(conversa uuid, perfil uuid, antes bigint default null) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public.imsg_exigir_membro();
+  perform public.imsg_perfil_meu(perfil);
+  if not exists (select 1 from public.imsg_conversas c where c.id = conversa and (c.a = perfil or c.b = perfil)) then
+    raise exception 'Esta conversa não é deste perfil.' using errcode = '42501';
+  end if;
+  return coalesce((
+    select jsonb_agg(jsonb_build_object('id', m.id, 'texto', m.texto, 'apagada', m.apagada_em is not null,
+                                        'minha', m.autor = perfil, 'em', m.criada_em) order by m.id)
+      from (select * from public.imsg_mensagens
+             where conversa_id = conversa and (antes is null or id < antes)
+             order by id desc limit 60) m), '[]'::jsonb);
+end $$;
+
+create or replace function public.imsg_enviar(conversa uuid, perfil uuid, texto text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  c public.imsg_conversas;
+  t text := btrim(coalesce(texto, ''));
+  m public.imsg_mensagens;
+begin
+  perform public.imsg_exigir_membro();
+  perform public.imsg_perfil_meu(perfil);
+  select * into c from public.imsg_conversas where id = conversa and (a = perfil or b = perfil);
+  if not found then raise exception 'Esta conversa não é deste perfil.' using errcode = '42501'; end if;
+  if c.bloqueada_por is not null then raise exception 'Não é possível enviar mensagens nesta conversa.' using errcode = '42501'; end if;
+  if exists (select 1 from public.imsg_perfis ip join public.personagens pe on pe.id = ip.personagem_id
+              where ip.id = perfil and pe.excluido_em is not null) then
+    raise exception 'Este personagem foi excluído da conta.' using errcode = '42501';
+  end if;
+  if t = '' then raise exception 'Escreva alguma coisa antes de enviar.' using errcode = '22023'; end if;
+  if char_length(t) > 2000 then raise exception 'A mensagem passou de 2.000 caracteres.' using errcode = '22001'; end if;
+  if (select count(*) from public.imsg_mensagens where autor = perfil and criada_em > now() - interval '30 seconds') >= 20 then
+    raise exception 'Muitas mensagens seguidas. Espere alguns segundos.' using errcode = '54000';
+  end if;
+  insert into public.imsg_mensagens (conversa_id, autor, texto) values (conversa, perfil, t) returning * into m;
+  update public.imsg_conversas set ultima_em = m.criada_em where id = conversa;
+  insert into public.imsg_leituras (conversa_id, perfil_id, lida_ate) values (conversa, perfil, m.id)
+  on conflict (conversa_id, perfil_id) do update set lida_ate = greatest(public.imsg_leituras.lida_ate, excluded.lida_ate);
+  return jsonb_build_object('id', m.id, 'texto', m.texto, 'apagada', false, 'minha', true, 'em', m.criada_em);
+end $$;
+
+-- Apagar uma mensagem própria: some para os dois; o texto fica só para os Donos.
+create or replace function public.imsg_apagar(mensagem bigint) returns void
+language plpgsql security definer set search_path = '' as $$
+declare m public.imsg_mensagens;
+begin
+  perform public.imsg_exigir_membro();
+  select * into m from public.imsg_mensagens where id = mensagem;
+  if not found or not exists (select 1 from public.imsg_perfis where id = m.autor and jogador_id = auth.uid()) then
+    raise exception 'Só dá para apagar mensagens que você mesmo enviou.' using errcode = '42501';
+  end if;
+  if m.apagada_em is not null then return; end if;
+  insert into public.imsg_apagadas (mensagem_id, texto) values (m.id, m.texto) on conflict do nothing;
+  update public.imsg_mensagens set texto = '', apagada_em = now() where id = m.id;
+end $$;
+
+create or replace function public.imsg_marcar_lida(conversa uuid, perfil uuid, ate bigint) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.imsg_perfil_meu(perfil);
+  if not exists (select 1 from public.imsg_conversas c where c.id = conversa and (c.a = perfil or c.b = perfil)) then
+    raise exception 'Esta conversa não é deste perfil.' using errcode = '42501';
+  end if;
+  insert into public.imsg_leituras (conversa_id, perfil_id, lida_ate) values (conversa, perfil, coalesce(ate, 0))
+  on conflict (conversa_id, perfil_id) do update set lida_ate = greatest(public.imsg_leituras.lida_ate, excluded.lida_ate);
+end $$;
+
+-- Bloquear: ninguém envia na conversa até quem bloqueou desbloquear.
+create or replace function public.imsg_bloquear(conversa uuid, perfil uuid, bloquear boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+declare c public.imsg_conversas;
+begin
+  perform public.imsg_exigir_membro();
+  perform public.imsg_perfil_meu(perfil);
+  select * into c from public.imsg_conversas where id = conversa and (a = perfil or b = perfil);
+  if not found then raise exception 'Esta conversa não é deste perfil.' using errcode = '42501'; end if;
+  if bloquear then
+    if c.bloqueada_por is null then update public.imsg_conversas set bloqueada_por = perfil where id = conversa; end if;
+  else
+    if c.bloqueada_por is distinct from perfil then raise exception 'Só quem bloqueou pode desbloquear.' using errcode = '42501'; end if;
+    update public.imsg_conversas set bloqueada_por = null where id = conversa;
+  end if;
+end $$;
+
+-- Total de não lidas da conta (selo no ícone).
+create or replace function public.imsg_total_nao_lidas() returns integer
+language sql stable security definer set search_path = '' as $$
+  select coalesce(sum(public.imsg_nao_lidas_de(ip.id)), 0)::int
+    from public.imsg_perfis ip where ip.jogador_id = auth.uid();
+$$;
+
+/* ---------- Donos: leitura de qualquer conversa (só leitura) ---------- */
+create or replace function public.imsg_adm_conversas() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.eh_dono() then raise exception 'Só os Donos veem as conversas do iMessage.' using errcode = '42501'; end if;
+  return coalesce((
+    select jsonb_agg(x.j order by x.ultima_em desc) from (
+      select c.ultima_em, jsonb_build_object(
+        'id', c.id, 'ultima_em', c.ultima_em, 'criada_em', c.criada_em, 'bloqueada', c.bloqueada_por is not null,
+        'total', (select count(*) from public.imsg_mensagens m where m.conversa_id = c.id),
+        'lados', jsonb_build_array(
+          (select jsonb_build_object('id', p.id, 'nome', p.nome, 'personagem', pe.nome, 'jogador', pf.discord_usuario)
+             from public.imsg_perfis p join public.personagens pe on pe.id = p.personagem_id
+             left join public.perfis pf on pf.id = p.jogador_id where p.id = c.a),
+          (select jsonb_build_object('id', p.id, 'nome', p.nome, 'personagem', pe.nome, 'jogador', pf.discord_usuario)
+             from public.imsg_perfis p join public.personagens pe on pe.id = p.personagem_id
+             left join public.perfis pf on pf.id = p.jogador_id where p.id = c.b))) j
+      from public.imsg_conversas c) x), '[]'::jsonb);
+end $$;
+
+create or replace function public.imsg_adm_mensagens(conversa uuid, antes bigint default null) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.eh_dono() then raise exception 'Só os Donos veem as conversas do iMessage.' using errcode = '42501'; end if;
+  return coalesce((
+    select jsonb_agg(jsonb_build_object('id', m.id, 'autor', m.autor, 'em', m.criada_em,
+                                        'texto', coalesce(ap.texto, m.texto), 'apagada', m.apagada_em is not null) order by m.id)
+      from (select * from public.imsg_mensagens
+             where conversa_id = conversa and (antes is null or id < antes)
+             order by id desc limit 100) m
+      left join public.imsg_apagadas ap on ap.mensagem_id = m.id), '[]'::jsonb);
+end $$;
+
+-- Tempo real: o site escuta mensagens novas (o Supabase aplica a regra de leitura acima).
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'imsg_mensagens') then
+    alter publication supabase_realtime add table public.imsg_mensagens;
+  end if;
+end $$;
+
+/* ---------- permissões ---------- */
+revoke all on public.imsg_perfis, public.imsg_conversas, public.imsg_mensagens, public.imsg_apagadas, public.imsg_leituras from anon, authenticated;
+grant select on public.imsg_mensagens to authenticated;
+revoke execute on function public.imsg_exigir_membro(), public.imsg_perfil_meu(uuid), public.imsg_gerar_chave(),
+                           public.imsg_nao_lidas_de(uuid, uuid) from public, anon, authenticated;
+revoke execute on function public.imsg_pode_ler(uuid), public.imsg_meus(), public.imsg_criar_perfil(uuid, text, text, text),
+                           public.imsg_editar_perfil(uuid, text, text, text), public.imsg_nova_chave(uuid), public.imsg_adicionar(uuid, text),
+                           public.imsg_conversas_de(uuid), public.imsg_mensagens_de(uuid, uuid, bigint), public.imsg_enviar(uuid, uuid, text),
+                           public.imsg_apagar(bigint), public.imsg_marcar_lida(uuid, uuid, bigint), public.imsg_bloquear(uuid, uuid, boolean),
+                           public.imsg_total_nao_lidas(), public.imsg_adm_conversas(), public.imsg_adm_mensagens(uuid, bigint) from public, anon;
+grant execute on function public.imsg_pode_ler(uuid), public.imsg_meus(), public.imsg_criar_perfil(uuid, text, text, text),
+                          public.imsg_editar_perfil(uuid, text, text, text), public.imsg_nova_chave(uuid), public.imsg_adicionar(uuid, text),
+                          public.imsg_conversas_de(uuid), public.imsg_mensagens_de(uuid, uuid, bigint), public.imsg_enviar(uuid, uuid, text),
+                          public.imsg_apagar(bigint), public.imsg_marcar_lida(uuid, uuid, bigint), public.imsg_bloquear(uuid, uuid, boolean),
+                          public.imsg_total_nao_lidas(), public.imsg_adm_conversas(), public.imsg_adm_mensagens(uuid, bigint) to authenticated;
+
 -- =====================================================================
 -- Depois do seu primeiro login no site, rode SÓ a linha abaixo (trocando
 -- SEU_ID_DISCORD pelo ID numérico da sua conta Discord verificada) para virar o dono:

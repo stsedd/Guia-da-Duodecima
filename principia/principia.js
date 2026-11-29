@@ -81,7 +81,7 @@
 
   /* ---------- Apps ---------- */
   const FICHA_URL = 'https://stsedd.github.io/ficha-oficial-duodecima-rpg/';
-  /* Canal do iMessage (mensagens entre personagens) no Discord da Duodécima. */
+  /* Canal antigo do iMessage no Discord (o app agora é a janela "imessage"; o link fica dentro dela). */
   const IMESSAGE_URL = 'https://discord.com/channels/1498461819902234624/1498486495668080761';
   // ?v= muda quando os ícones mudam, para ninguém ficar com a imagem antiga no cache.
   const ICON = n => `assets/principia/icons/${n}.webp?v=2`;
@@ -107,7 +107,7 @@
     mapa: { kind: 'menu', menu: 'mapas', title: 'Mapas', route: EST ? ['casa-do-lobo', 'mapa-acampamento'] : ['roma', 'mapa-acampamento'], art: ICON('mapa'), tilt: -2 },
     minhaficha: { kind: 'win', win: 'ficha', title: 'Minhas Fichas', art: ICON('ficha'), tilt: -2 },
     ficha: { kind: 'external', title: 'Ficha Oficial', href: FICHA_URL, glyph: 'book', tilt: 2 },
-    imessage: { kind: 'external', title: 'iMessage', href: IMESSAGE_URL, custom: 'phone', glyph: 'phone', tilt: -2 },
+    imessage: { kind: 'win', win: 'imessage', title: 'iMessage', custom: 'phone', glyph: 'phone', tilt: -2 },
     notes: { kind: 'win', win: 'notes', title: 'Notae · Bloco de notas', short: 'Notae', glyph: 'quill', tilt: 0 },
     leiame: { kind: 'win', win: 'leiame', title: 'Leia-me', glyph: 'note', tilt: -3 },
     prefs: { kind: 'win', win: 'prefs', title: 'Preferências', short: 'Ajustes', glyph: 'gear', tilt: 2 },
@@ -153,8 +153,6 @@
   }
 
   function renderShell() {
-    // O link do iMessage vem só de IMESSAGE_URL: trocar o canal é editar uma linha.
-    $$('.os-bar-btn--msg').forEach(a => { a.href = IMESSAGE_URL; });
     // Esquerda: os arquivos do Guia e os apps de uso do jogador; direita: utilitários.
     $('#osIconsLeft').innerHTML = [...PAGES, 'imessage', 'minhaficha'].map((k, i) => iconHTML(k, i)).join('');
     $('#osIconsRight').innerHTML = ['tabularium', 'notes', 'famae', 'mapa', 'praetorium'].map((k, i) => iconHTML(k, i + 2)).join('');
@@ -164,6 +162,28 @@
     $('#osSpotApps').innerHTML = [...PAGES, 'minhaficha', 'famae', 'conta', 'tabularium', 'mapa', 'imessage', 'leiame', 'notes', 'praetorium'].map(k => APPS[k].kind === 'external'
       ? `<a class="os-spot-app" href="${APPS[k].href}" target="_blank" rel="noopener noreferrer" data-app="${k}">${miniArt(k)}${esc(appTitle(k))}<span class="os-spot-ext">↗</span></a>`
       : `<button class="os-spot-app" type="button" data-app="${k}">${miniArt(k)}${esc(appTitle(k))}</button>`).join('');
+    paintBadges();
+  }
+
+  /* Selos de notificação (vermelho com número) nos ícones de um app: P.api.badge('imessage', 3). */
+  const BADGES = {};
+  function paintBadges() {
+    $$('.os-ico[data-app],.os-bar-btn[data-app]').forEach(el => {
+      const n = BADGES[el.dataset.app] || 0;
+      let b = el.querySelector(':scope > .os-badge, :scope > .os-ico-art > .os-badge');
+      if (!n) { b?.remove(); return; }
+      if (!b) {
+        b = document.createElement('span');
+        b.className = 'os-badge';
+        b.setAttribute('aria-hidden', 'true');
+        (el.querySelector(':scope > .os-ico-art') || el).append(b);
+      }
+      b.textContent = n > 99 ? '99+' : String(n);
+    });
+  }
+  function badge(app, n) {
+    BADGES[app] = Math.max(0, parseInt(n, 10) || 0);
+    paintBadges();
   }
 
   /* ---------- Índice de arquivos (menus e Tabularium) ---------- */
@@ -222,7 +242,7 @@
   const WM = (() => {
     const wins = {};
     let z = 200;
-    const MIN = { reader: [640, 460], tabularium: [520, 380], leiame: [380, 320], prefs: [380, 380], sobre: [340, 360], viewer: [320, 260], ficha: [420, 480], conta: [360, 400], famae: [380, 420], praetorium: [560, 440], notes: [460, 360] };
+    const MIN = { reader: [640, 460], tabularium: [520, 380], leiame: [380, 320], prefs: [380, 380], sobre: [340, 360], viewer: [320, 260], ficha: [420, 480], conta: [360, 400], famae: [380, 420], praetorium: [560, 440], notes: [460, 360], imessage: [380, 420] };
     let saved = {};
     try { saved = JSON.parse(store.get('principia_wins', '{}')) || {}; } catch { saved = {}; }
     const barH = () => isMobile() ? 0 : ($('#osBar')?.offsetHeight || 40);
@@ -234,7 +254,7 @@
         const w = Math.min(1300, vw - 236);
         return { x: Math.round((vw - w) / 2), y: bar + g, w, h: vh - bar - g * 2 };
       }
-      const sizes = { tabularium: [920, 620], leiame: [580, 640], prefs: [520, 640], sobre: [420, 560], ficha: [1240, 900], conta: [560, 760], famae: [760, 800], praetorium: [1080, 820], notes: [780, 560], viewer: [Math.min(1100, vw * .82), Math.min(860, (vh - bar) * .88)] };
+      const sizes = { tabularium: [920, 620], leiame: [580, 640], prefs: [520, 640], sobre: [420, 560], ficha: [1240, 900], conta: [560, 760], famae: [760, 800], praetorium: [1080, 820], notes: [780, 560], imessage: [960, 680], viewer: [Math.min(1100, vw * .82), Math.min(860, (vh - bar) * .88)] };
       const shift = { tabularium: 26, leiame: 70, prefs: 110, sobre: 0, viewer: 0, ficha: 0, conta: -60, famae: 40, praetorium: 0 }[id] || 0;
       const [w0, h0] = sizes[id] || [620, 480];
       const w = Math.round(Math.min(w0, vw - g * 2)), h = Math.round(Math.min(h0, vh - bar - g * 2));
@@ -630,7 +650,7 @@
   }
 
   const minimizedPages = new Map();
-  const windowLabel = w => w.id === 'reader' ? (appTitle(currentKey || HOME)) : ({tabularium:'Tabularium', notes:'Notae', ficha:'Minhas Fichas', prefs:'Preferências', leiame:'Leia-me', sobre:'Sobre', viewer:'Imagem', conta:'Minha Conta', famae:'Tabula Famae', praetorium:'Praetorium'}[w.id] || w.id);
+  const windowLabel = w => w.id === 'reader' ? (appTitle(currentKey || HOME)) : ({tabularium:'Tabularium', notes:'Notae', ficha:'Minhas Fichas', prefs:'Preferências', leiame:'Leia-me', sobre:'Sobre', viewer:'Imagem', conta:'Minha Conta', famae:'Tabula Famae', praetorium:'Praetorium', imessage:'iMessage'}[w.id] || w.id);
   // Minimizadas aparecem na barra de cima pelo nome e ícone, como uma barra de tarefas;
   // as que não cabem ficam no "+N", que abre a lista completa.
   const appDaJanela = id => Object.keys(APPS).find(k => APPS[k].kind === 'win' && APPS[k].win === id) || null;
@@ -1000,7 +1020,7 @@
         <button class="os-dd-item" type="button" role="menuitem" data-app="notes">${svg('quill')}Notae · Bloco de notas</button>
         <button class="os-dd-item" type="button" role="menuitem" data-app="tabularium">${svg('folder')}Tabularium</button>
         <button class="os-dd-item" type="button" role="menuitem" data-app="minhaficha"><img src="${APPS.minhaficha.art}" alt="">Minhas Fichas</button>
-        <a class="os-dd-item" role="menuitem" href="${IMESSAGE_URL}" target="_blank" rel="noopener noreferrer">${svg('phone')}iMessage<em>Discord</em></a>
+        <button class="os-dd-item" type="button" role="menuitem" data-app="imessage">${svg('phone')}iMessage</button>
         <div class="os-dd-sep" role="separator"></div>
         <button class="os-dd-item" type="button" role="menuitem" data-action="desktop">${svg('desktop')}Mostrar área de trabalho</button>
         <button class="os-dd-item" type="button" role="menuitem" data-action="reboot">${svg('power')}Reiniciar terminal</button>
@@ -1268,7 +1288,7 @@
     return openPage(key, anchor);
   }
 
-  for (const id of ['tabularium', 'leiame', 'prefs', 'sobre', 'viewer', 'ficha', 'conta', 'famae', 'praetorium', 'notes']) {
+  for (const id of ['tabularium', 'leiame', 'prefs', 'sobre', 'viewer', 'ficha', 'conta', 'famae', 'praetorium', 'notes', 'imessage']) {
     const w = WM.get(id);
     if (!w) continue;
     w.onState = () => updateRunning();
@@ -1665,7 +1685,8 @@
     openPage, openUtil, openBeside: openBesideFicha, tile: tileFichaGuia, canTile,
     engineKey: () => engineKey(),
     chapters: () => NAV_CHAPTERS,
-    deitySlugs: () => findFolder('deuses')?.coreSlugs || new Map()
+    deitySlugs: () => findFolder('deuses')?.coreSlugs || new Map(),
+    badge, IMESSAGE_DISCORD: IMESSAGE_URL
   };
   window.dispatchEvent(new CustomEvent('principia:ready'));
 })();
