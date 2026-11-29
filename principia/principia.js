@@ -1025,7 +1025,8 @@
         <button class="os-dd-item" type="button" role="menuitem" data-action="desktop">${svg('desktop')}Mostrar área de trabalho</button>
         <button class="os-dd-item" type="button" role="menuitem" data-action="reboot">${svg('power')}Reiniciar terminal</button>
         <div class="os-dd-sep" role="separator"></div>
-        <a class="os-dd-item" role="menuitem" href="${FICHA_URL}" target="_blank" rel="noopener noreferrer">${svg('ext')}Ficha Oficial (antiga)<em>nova aba</em></a>`;
+        <a class="os-dd-item" role="menuitem" href="${FICHA_URL}" target="_blank" rel="noopener noreferrer">${svg('ext')}Ficha Oficial (antiga)<em>nova aba</em></a>
+        <a class="os-dd-item" role="menuitem" href="index.html?classico" target="_blank" rel="noopener">${svg('ext')}Guia clássico (antigo)<em>nova aba</em></a>`;
     }
     if (name === 'mapas') {
       const MAPAS = [['assets/mapa-acampamento.webp', 'Mapa do Acampamento'], ['assets/nazzano/mapa-nazzano.webp', 'Mapa de Nazzano'], ['assets/mapa-panteoes.webp', 'Influência dos panteões']];
@@ -1654,6 +1655,16 @@
     syncPrefs();
     await runBoot(html.dataset.boot);
     endBoot();
+    // Atalho por endereço: principia.html?abrir=minhaficha (ou imessage, conta, famae…) abre o app direto.
+    // Usado pelo aviso da Ficha Oficial antiga.
+    let pedido = null;
+    try { pedido = new URLSearchParams(location.search).get('abrir'); } catch {}
+    if (pedido && !initial && APPS[pedido]?.kind === 'win') {
+      try { history.replaceState(history.state, '', location.pathname + location.hash); } catch {}
+      await wait(reduced() ? 0 : 300);
+      launch(pedido, null);
+      return;
+    }
     if (initial) {
       await wait(reduced() ? 0 : 260);
       setActive(engineKey() || initial.key);
