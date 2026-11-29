@@ -775,3 +775,11 @@ html[data-motion="reduce"] .os-reader .content .os-reveal{opacity:1;transform:no
    o detalhe fica no título do selo e na janela Sobre. */
 .os-bar .core-status{padding:0 7px!important;gap:0;border-color:transparent!important;background:transparent!important}
 .os-bar .core-status span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Ícones livres (principia-icones.js): depois do primeiro arraste, cada ícone tem lugar próprio. */
+html.os-icones-livres .os-icons{top:0;bottom:0;left:0;right:0;width:auto;display:block;pointer-events:none}
+html.os-icones-livres .os-icons>.os-ico{position:fixed;width:104px;pointer-events:auto}
+.os-icons .os-ico{touch-action:none}
+.os-icons .os-ico.is-arrastando{z-index:30;opacity:.92;cursor:grabbing;transition:none!important}
+.os-icons .os-ico.is-arrastando .os-ico-art{transform:scale(1.08) rotate(0deg);box-shadow:0 22px 38px rgba(20,0,3,.55),0 4px 8px rgba(0,0,0,.35)}
+.os-pref-note{margin:8px 0 10px;font-size:12px;color:var(--os-win-muted)}
