@@ -514,13 +514,45 @@
         </section>
         <section class="im-chave im-temas">
           <h3>Tema do iMessage</h3>
-          <p>Muda só o que você vê usando ${esc(p.nome)}: fundo da conversa e cor das suas mensagens. Fica salvo neste aparelho.</p>
+          <p>Muda só o que você vê usando ${esc(p.nome)}: fundo da conversa e cor das suas mensagens. Fica salvo na sua conta e vale em qualquer aparelho.</p>
           <div class="im-temas-grade" role="radiogroup" aria-label="Tema do iMessage">${TEMAS_IM.map(([id, nome, cor, fundo]) => `<button type="button" role="radio" aria-checked="${temaDe(p.id) === id}" data-im="tema-im" data-id="${id}" style="--t-cor:${cor};--t-fundo:${fundo}"><i aria-hidden="true"><span></span></i>${esc(nome)}</button>`).join('')}</div>
         </section>
         ${p.ativo ? '' : '<p class="on-alert">Este personagem foi excluído da conta: o perfil fica só para leitura.</p>'}
       </div>`;
     }
-    function temaDe(id) { let t = null; try { t = localStorage.getItem(CHAVE_TEMA(id)); } catch { /* sem armazenamento */ } return TEMAS_IM.some(x => x[0] === t) ? t : 'legiao'; }
+    // O tema mora no perfil, na conta (imsg_perfis.tema). O aparelho guarda uma cópia: serve quando o banco
+    // ainda não tem a coluna e, na primeira vez, leva para a conta o tema escolhido antes nesse aparelho.
+    const valido = t => TEMAS_IM.some(x => x[0] === t);
+    const temaLocal = id => { try { return localStorage.getItem(CHAVE_TEMA(id)); } catch { return null; } };
+    const subindo = new Set();
+    function temaDe(id) {
+      const p = M.perfis.find(x => x.id === id);
+      const conta = p?.tema, local = temaLocal(id);
+      if (!valido(conta)) return valido(local) ? local : 'legiao';   // banco sem a coluna: fica no aparelho
+      let migrado = true;
+      try { migrado = localStorage.getItem(CHAVE_TEMA(id) + '_conta') === '1'; } catch { /* sem armazenamento */ }
+      // Só na primeira vez neste aparelho: o tema escolhido antes (só local) sobe para a conta.
+      if (!migrado) {
+        try { localStorage.setItem(CHAVE_TEMA(id) + '_conta', '1'); } catch { /* sem armazenamento */ }
+        if (conta === 'legiao' && valido(local) && local !== 'legiao' && !subindo.has(id)) {
+          subindo.add(id);
+          p.tema = local;
+          rpc('imsg_definir_tema', { perfil: id, tema: local }).catch(() => {});
+          return local;
+        }
+      }
+      if (local !== conta) { try { localStorage.setItem(CHAVE_TEMA(id), conta); } catch { /* sem armazenamento */ } }
+      return conta;
+    }
+    async function escolherTema(id, tema) {
+      const p = M.perfis.find(x => x.id === id);
+      const antes = p?.tema;
+      try { localStorage.setItem(CHAVE_TEMA(id), tema); } catch { /* sem armazenamento */ }
+      if (p) p.tema = tema;
+      aplicarTemaIm();
+      try { await rpc('imsg_definir_tema', { perfil: id, tema }); }
+      catch (err) { if (p) p.tema = antes; toast('O tema ficou só neste aparelho: ' + msgErro(err)); }
+    }
     function aplicarTemaIm() {
       const t = M.perfil && M.modo === 'perfil' ? temaDe(M.perfil) : 'legiao';
       if (t === 'legiao') delete win.dataset.imTema; else win.dataset.imTema = t;
@@ -1140,7 +1172,7 @@
         if (act === 'responder') { const c = abertaAtual(); if (c) { M.respostas[c.id] = Number(id); renderResp(); $('#imTexto', body)?.focus(); } return; }
         if (act === 'cancelar-resp') { const c = abertaAtual(); if (c) delete M.respostas[c.id]; renderResp(); $('#imTexto', body)?.focus(); return; }
         if (act === 'ir-msg') return irParaMsg(id);
-        if (act === 'tema-im') { if (M.perfil) { try { localStorage.setItem(CHAVE_TEMA(M.perfil), id); } catch { /* sem armazenamento */ } } aplicarTemaIm(); $$('[data-im="tema-im"]', body).forEach(x => x.setAttribute('aria-checked', String(x.dataset.id === id))); return; }
+        if (act === 'tema-im') { if (M.perfil && valido(id)) { $$('[data-im="tema-im"]', body).forEach(x => x.setAttribute('aria-checked', String(x.dataset.id === id))); await escolherTema(M.perfil, id); } return; }
         if (act === 'recarregar') { M.erro = null; return recarregarTudo(); }
         if (act === 'menu') { M.menu = !M.menu; M.menuMais = false; return renderLado(); }
         if (act === 'mais-menu') { M.menuMais = !M.menuMais; return renderLado(); }

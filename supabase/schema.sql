@@ -3081,3 +3081,46 @@ create policy "cartoes: trocar" on storage.objects for update to authenticated
 drop policy if exists "cartoes: apagar" on storage.objects;
 create policy "cartoes: apagar" on storage.objects for delete to authenticated
   using (bucket_id = 'cartoes' and (select public.cartao_dono_do_arquivo(name)));
+
+-- =====================================================================
+-- 12.1 iMessage: tema da conversa guardado no perfil (30/11/2026)
+--    Cada perfil escolhe o tema que VÊ no iMessage (não muda nada para o contato).
+--    Antes ficava só no aparelho; agora acompanha o perfil em qualquer aparelho.
+-- =====================================================================
+alter table public.imsg_perfis add column if not exists tema text not null default 'legiao';
+alter table public.imsg_perfis drop constraint if exists imsg_perfis_tema_valido;
+alter table public.imsg_perfis add constraint imsg_perfis_tema_valido
+  check (tema in ('legiao', 'noite', 'papiro', 'mar', 'bosque', 'violeta', 'rosa', 'ouro'));
+
+create or replace function public.imsg_definir_tema(perfil uuid, tema text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.imsg_exigir_membro();
+  perform public.imsg_perfil_meu(perfil);
+  update public.imsg_perfis set tema = imsg_definir_tema.tema, atualizado_em = now() where id = perfil;
+end $$;
+revoke execute on function public.imsg_definir_tema(uuid, text) from public, anon;
+grant execute on function public.imsg_definir_tema(uuid, text) to authenticated;
+
+create or replace function public.imsg_meus() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public.imsg_exigir_membro();
+  return jsonb_build_object(
+    'perfis', coalesce((
+      select jsonb_agg(jsonb_build_object(
+               'id', ip.id, 'personagem_id', ip.personagem_id, 'personagem', pe.nome,
+               'nome', ip.nome, 'recado', ip.recado, 'cor', ip.cor, 'chave', ip.chave, 'foto', ip.foto,
+               'tema', ip.tema,
+               'ativo', pe.excluido_em is null,
+               'nao_lidas', public.imsg_nao_lidas_de(ip.id) + public.imsg_nao_lidas_grupos_de(ip.id))
+             order by ip.criado_em)
+        from public.imsg_perfis ip
+        join public.personagens pe on pe.id = ip.personagem_id
+       where ip.jogador_id = auth.uid()), '[]'::jsonb),
+    'livres', coalesce((
+      select jsonb_agg(jsonb_build_object('id', pe.id, 'nome', pe.nome) order by pe.nome)
+        from public.personagens pe
+       where pe.jogador_id = auth.uid() and pe.excluido_em is null
+         and not exists (select 1 from public.imsg_perfis ip where ip.personagem_id = pe.id)), '[]'::jsonb));
+end $$;
