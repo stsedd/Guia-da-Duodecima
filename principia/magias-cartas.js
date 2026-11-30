@@ -173,63 +173,188 @@
     </article>`;
   }
 
+  /* ---------- Filtros da vitrine (como no 5e.tools: incluir / excluir por opção) ----------
+     Cada carta leva em data-f as marcas "faceta:valor" que vêm dos campos do catálogo. */
+  const RES = [['for', /forca/], ['des', /destreza/], ['con', /constitui/], ['int', /intelig/], ['fe', /\bfe\b|sabedoria/], ['car', /carisma/]];
+  function facetas(m) {
+    const f = m.fields || {};
+    const t = v => semAcento(semPonto(v));
+    const out = new Set([`circ:${Number(m.circle) || 0}`, `escola:${chaveEscola(f.Escola)}`]);
+    const ac = t(f['Ações'] || f['Tempo de conjuração']);
+    out.add('acao:' + (/^reacao/.test(ac) ? 'reacao' : /preparar/.test(ac) ? 'preparar' : /turno completo|duas acoes/.test(ac) ? '2acoes' : /^uma acao/.test(ac) ? '1acao' : 'longo'));
+    for (const p of t(f.Alcance).split(',')[0].split(/\s+ou\s+/)) {
+      const a = p.trim();
+      out.add('alc:' + (/^pessoal/.test(a) ? 'pessoal' : /^toque/.test(a) ? 'toque' : /^curto/.test(a) ? 'curto' : /^medio/.test(a) ? 'medio' : /^muito longo/.test(a) ? 'muitolongo' : /^longo/.test(a) ? 'longo' : 'outro'));
+    }
+    const du = t(f['Duração']);
+    const dur = [/instant/.test(du) && 'inst', /turno|rodada/.test(du) && 'turnos', /minut/.test(du) && 'min', /hora/.test(du) && 'horas', /\bdias?\b|semana|\bmes(es)?\b|\banos?\b/.test(du) && 'dias'].filter(Boolean);
+    if (!dur.length || /ate ser|variavel|especial|permanente/.test(du)) dur.push('especial');
+    dur.forEach(x => out.add('dur:' + x));
+    if (/^sim/.test(t(f['Concentração']))) out.add('conc:sim');
+    if (/ritual/.test(t(f['Custo de energia'])) || /ritual/.test(ac)) out.add('rit:sim');
+    const comp = t(f.Componentes);
+    if (/verbal/.test(comp)) out.add('comp:v');
+    if (/somatic/.test(comp)) out.add('comp:s');
+    if (/material/.test(comp)) out.add('comp:m');
+    const res = t([f['Resistência'], f['Resistência secundária']].filter(Boolean).join(' '));
+    const achadas = RES.filter(([, re]) => re.test(res));
+    if (achadas.length) achadas.forEach(([k]) => out.add('res:' + k)); else out.add('res:nenhuma');
+    const corpo = semAcento(m.body);
+    if (/\d+d\d+[^.;\n]{0,45}\bdano\b|\bde dano\b/.test(corpo)) out.add('tag:dano');
+    if (f['Área'] || f['Área máxima']) out.add('tag:area');
+    if (/ataque magico/.test(corpo)) out.add('tag:ataque');
+    return [...out];
+  }
+  const FACETAS = [
+    ['circ', 'Círculo'],
+    ['escola', 'Escola'],
+    ['acao', 'Tempo de conjuração', [['1acao', '1 ação'], ['2acoes', '2 ações'], ['reacao', 'Reação'], ['preparar', 'Preparar'], ['longo', 'Mais de um turno']]],
+    ['alc', 'Alcance', [['pessoal', 'Pessoal'], ['toque', 'Toque'], ['curto', 'Curto'], ['medio', 'Médio'], ['longo', 'Longo'], ['muitolongo', 'Muito longo'], ['outro', 'Outros']]],
+    ['dur', 'Duração', [['inst', 'Instantânea'], ['turnos', 'Em turnos'], ['min', 'Minutos'], ['horas', 'Horas'], ['dias', 'Dias ou mais'], ['especial', 'Especial']]],
+    ['comp', 'Componentes', [['v', 'Verbal'], ['s', 'Somático'], ['m', 'Material']]],
+    ['res', 'Resistência', [['for', 'Força'], ['des', 'Destreza'], ['con', 'Constituição'], ['int', 'Inteligência'], ['fe', 'Fé'], ['car', 'Carisma'], ['nenhuma', 'Sem resistência']]],
+    ['conc', 'Concentração', [['sim', 'Exige concentração']]],
+    ['rit', 'Ritual', [['sim', 'Pode ser ritual']]],
+    ['tag', 'Efeito', [['dano', 'Causa dano'], ['area', 'Em área'], ['ataque', 'Ataque mágico']]]
+  ];
+  // Como a etiqueta de uma opção excluída se lê (o padrão é "sem …").
+  const EXCLUI = { 'conc:sim': 'Sem concentração', 'rit:sim': 'Não pode ser ritual', 'tag:dano': 'Sem dano', 'tag:area': 'Sem área', 'tag:ataque': 'Sem ataque mágico', 'res:nenhuma': 'Com resistência' };
+  const ICO_FILTRO = svg('<path d="M4 5h16M7 12h10M10 19h4"/>');
+  const ICO_SETA = svg('<path d="M6 9l6 6 6-6"/>');
+
+  // Círculos recolhidos ficam lembrados neste navegador. Na primeira visita, só os Truques abertos.
+  const CHAVE_FECHADOS = 'guia_magias_fechados';
+  function lerFechados() {
+    try { const v = JSON.parse(localStorage.getItem(CHAVE_FECHADOS) || 'null'); if (Array.isArray(v)) return new Set(v.map(String)); } catch { /* sem armazenamento */ }
+    return new Set(['1', '2', '3', '4', '5']);
+  }
+  let fechados = lerFechados();
+  const fechadosNaBusca = new Set(); // com filtro ativo, todo grupo com resultado abre; isto guarda o que a pessoa fechou ali
+  const salvarFechados = () => { try { localStorage.setItem(CHAVE_FECHADOS, JSON.stringify([...fechados])); } catch { /* sem armazenamento */ } };
+
   /* ---------- Página Magia do Guia: vitrine de cartas ---------- */
   function secaoGuia() {
     const C = window.CatalogoMagias;
     if (!C) return '';
-    const total = C.grupos.reduce((t, g) => t + g.length, 0);
-    const presentes = new Set(C.grupos.flat().map(m => chaveEscola(m.fields?.Escola)));
-    const escolas = Object.entries(ESCOLAS).filter(([k]) => presentes.has(k));
-    const grupos = C.grupos.map((lista, i) => lista.length ? `<div class="mg-grupo" data-mg-grupo="${i}">
-        <h3 class="mg-grupo-h">${tituloGrupo(i)} <small>${lista.length} ${lista.length === 1 ? 'magia' : 'magias'}${i ? '' : ' · sem custo'}</small></h3>
-        <div class="mg-grade">${lista.map(m => {
+    const todas = C.grupos.flat();
+    const total = todas.length;
+    const marcas = new Map(todas.map(m => [m.id, facetas(m)]));
+    const conta = new Map();
+    for (const lista of marcas.values()) for (const x of lista) conta.set(x, (conta.get(x) || 0) + 1);
+    const escolas = Object.entries(ESCOLAS).filter(([k]) => conta.has('escola:' + k));
+    const opcoes = ([k, , ops]) => k === 'circ' ? C.grupos.map((g, i) => [String(i), tituloGrupo(i)])
+      : k === 'escola' ? escolas.map(([e, x]) => [e, x.nome, x.cor]) : ops;
+    const chips = FACETAS.map(fc => {
+      const ops = opcoes(fc).filter(([v]) => conta.get(`${fc[0]}:${v}`));
+      if (!ops.length) return '';
+      return `<div class="mg-faceta" role="group" aria-label="${fc[1]}"><span class="mg-faceta-nome">${fc[1]}</span><div class="mg-chips">${ops.map(([v, nome, cor]) => `<button type="button" class="mg-chip" data-mg-f="${fc[0]}:${v}" data-estado="" data-nome="${esc(nome)}"${cor ? ` style="--mg-cor:${cor}"` : ''} aria-label="${esc(fc[1])}: ${esc(nome)}">${cor ? '<span class="mg-ponto" aria-hidden="true"></span>' : ''}<i class="mg-i-inc" aria-hidden="true">✓</i><i class="mg-i-exc" aria-hidden="true">−</i>${esc(nome)}<small>${conta.get(`${fc[0]}:${v}`)}</small></button>`).join('')}</div></div>`;
+    }).join('');
+    const grupos = C.grupos.map((lista, i) => {
+      if (!lista.length) return '';
+      const custo = dados(lista[0]).custo;
+      const fechado = fechados.has(String(i));
+      return `<div class="mg-grupo${fechado ? ' is-fechado' : ''}" data-mg-grupo="${i}">
+        <button type="button" class="mg-grupo-h" data-mg-alterna aria-expanded="${!fechado}" aria-controls="mg-grade-${i}">
+          <span class="mg-grupo-tit">${tituloGrupo(i)}</span>
+          <small><span data-mg-gconta>${lista.length} ${lista.length === 1 ? 'magia' : 'magias'}</span>${i ? (custo ? ` · ${custo} EN` : '') : ' · sem custo'}</small>
+          <span class="mg-grupo-acao"><span data-mg-grotulo>${fechado ? 'Mostrar' : 'Ocultar'}</span>${ICO_SETA}</span>
+        </button>
+        <div class="mg-grade" id="mg-grade-${i}">${lista.map(m => {
           const d = dados(m);
           const busca = semAcento([m.name, m.en, d.escolaNome].join(' '));
-          return carta(d, { tag: 'article', attrs: `id="magia-${esc(m.id)}" data-mg-id="${esc(m.id)}" data-mg-circ="${d.circle}" data-mg-escola="${chaveEscola(m.fields?.Escola)}" data-mg-busca="${esc(busca)}" tabindex="0" role="button" aria-label="${esc(m.name)}, ${esc(titulo(d.circle))}. Abrir a carta"`, selo: `<span class="mg-oculto" hidden>${esc(m.body)}</span>` });
+          return carta(d, { tag: 'article', attrs: `id="magia-${esc(m.id)}" data-mg-id="${esc(m.id)}" data-f="${esc(marcas.get(m.id).join(' '))}" data-mg-busca="${esc(busca)}" tabindex="0" role="button" aria-label="${esc(m.name)}, ${esc(titulo(d.circle))}. Abrir a carta"`, selo: `<span class="mg-oculto" hidden>${esc(m.body)}</span>` });
         }).join('')}</div>
-      </div>` : '').join('');
+      </div>`;
+    }).join('');
     return `<section class="section searchable mg-vitrine" id="magias-disponiveis" data-title="Magias disponíveis">
       <div class="section-head"><div><small>Magia</small><h2>Magias disponíveis</h2></div></div>
-      <p class="mg-intro">${total} magias da Duodécima, separadas por círculo. Toque numa carta para ler inteira; na Minhas Fichas, o grimório importa estas mesmas cartas.</p>
+      <p class="mg-intro">${total} magias da Duodécima, separadas por círculo. Toque no círculo para mostrar ou ocultar as cartas e numa carta para ler inteira. Em Minhas Fichas, o grimório importa estas mesmas cartas.</p>
       <div class="mg-filtros">
-        <label class="mg-busca"><span class="mg-sr">Buscar magia</span><input type="search" data-mg-busca-campo placeholder="Buscar por nome, em português ou inglês" autocomplete="off" spellcheck="false"></label>
-        <div class="mg-pills" role="group" aria-label="Círculo">
-          <button type="button" data-mg-circ-filtro="" aria-pressed="true">Todos <small>${total}</small></button>
-          ${C.grupos.map((g, i) => g.length ? `<button type="button" data-mg-circ-filtro="${i}" aria-pressed="false">${tituloGrupo(i)} <small>${g.length}</small></button>` : '').join('')}
+        <div class="mg-barra">
+          <label class="mg-busca"><span class="mg-sr">Buscar magia</span><input type="search" data-mg-busca-campo placeholder="Buscar por nome, em português ou inglês" autocomplete="off" spellcheck="false"></label>
+          <button type="button" class="mg-btn" data-mg-painel aria-expanded="false" aria-controls="mg-painel">${ICO_FILTRO}Filtros<b class="mg-btn-n" data-mg-nfiltros hidden></b></button>
+          <button type="button" class="mg-btn mg-btn--ghost" data-mg-todos>Mostrar todos</button>
         </div>
-        <div class="mg-pills mg-pills--escolas" role="group" aria-label="Escola">
-          <button type="button" data-mg-escola-filtro="" aria-pressed="true">Todas as escolas</button>
-          ${escolas.map(([k, e]) => `<button type="button" data-mg-escola-filtro="${k}" aria-pressed="false" style="--mg-cor:${e.cor}"><i aria-hidden="true"></i>${e.nome}</button>`).join('')}
+        <div class="mg-ativos" data-mg-ativos hidden></div>
+        <div class="mg-painel" id="mg-painel" data-mg-painel-corpo hidden>
+          <p class="mg-dica">Um toque <b>inclui</b>, o segundo <b>exclui</b> e o terceiro limpa. Num mesmo filtro, vale qualquer opção marcada; entre filtros diferentes, valem todos juntos.</p>
+          <div class="mg-facetas">${chips}</div>
+          <div class="mg-painel-pe"><button type="button" class="mg-btn mg-btn--ghost" data-mg-limpar>Limpar filtros</button><button type="button" class="mg-btn" data-mg-painel>Ver <span data-mg-conta-btn>${total} magias</span></button></div>
         </div>
         <span class="mg-conta" data-mg-conta aria-live="polite">${total} magias</span>
       </div>
       <div class="mg-lista">${grupos}</div>
-      <p class="mg-nada" data-mg-nada hidden>Nenhuma magia com esses filtros.</p>
+      <p class="mg-nada" data-mg-nada hidden>Nenhuma magia com esses filtros. <button type="button" class="mg-limpar" data-mg-limpar>Limpar filtros</button></p>
     </section>`;
   }
 
   /* ---------- Interação da vitrine (delegada: a página é redesenhada pelo motor) ---------- */
   function vitrineDe(el) { return el.closest('.mg-vitrine'); }
+  const marcasDe = new WeakMap();
+  const tokens = c => { let s = marcasDe.get(c); if (!s) { s = new Set(String(c.dataset.f || '').split(' ')); marcasDe.set(c, s); } return s; };
+  const plural = n => `${n} ${n === 1 ? 'magia' : 'magias'}`;
   function filtrar(v) {
     const q = semAcento(v.querySelector('[data-mg-busca-campo]')?.value || '').trim();
-    const circ = v.querySelector('[data-mg-circ-filtro][aria-pressed="true"]')?.dataset.mgCircFiltro ?? '';
-    const esc_ = v.querySelector('[data-mg-escola-filtro][aria-pressed="true"]')?.dataset.mgEscolaFiltro ?? '';
-    let n = 0;
+    const regras = new Map();
+    const marcados = [...v.querySelectorAll('.mg-chip[data-estado="inc"], .mg-chip[data-estado="exc"]')];
+    for (const ch of marcados) {
+      const k = ch.dataset.mgF.split(':')[0];
+      const r = regras.get(k) || { inc: [], exc: [] };
+      r[ch.dataset.estado].push(ch.dataset.mgF);
+      regras.set(k, r);
+    }
+    const filtrando = !!q || regras.size > 0;
+    if (!filtrando) fechadosNaBusca.clear();
+    let n = 0, abertos = 0, visiveis = 0;
     v.querySelectorAll('.mg-grupo').forEach(g => {
       let ng = 0;
-      g.querySelectorAll('[data-mg-id]').forEach(c => {
-        const ok = (circ === '' || c.dataset.mgCirc === circ) && (esc_ === '' || c.dataset.mgEscola === esc_) && (!q || c.dataset.mgBusca.includes(q));
+      const cartas = g.querySelectorAll('[data-mg-id]');
+      cartas.forEach(c => {
+        let ok = !q || c.dataset.mgBusca.includes(q);
+        if (ok) for (const r of regras.values()) {
+          const t = tokens(c);
+          if ((r.inc.length && !r.inc.some(x => t.has(x))) || r.exc.some(x => t.has(x))) { ok = false; break; }
+        }
         c.hidden = !ok;
         if (ok) ng++;
       });
       g.hidden = !ng;
       n += ng;
+      const circ = g.dataset.mgGrupo;
+      const fechado = filtrando ? fechadosNaBusca.has(circ) : fechados.has(circ);
+      g.classList.toggle('is-fechado', fechado);
+      const b = g.querySelector('[data-mg-alterna]');
+      b?.setAttribute('aria-expanded', String(!fechado));
+      const rot = g.querySelector('[data-mg-grotulo]');
+      if (rot) rot.textContent = fechado ? 'Mostrar' : 'Ocultar';
+      const gc = g.querySelector('[data-mg-gconta]');
+      if (gc) gc.textContent = filtrando && ng !== cartas.length ? `${ng} de ${cartas.length}` : plural(cartas.length);
+      if (ng) { visiveis++; if (!fechado) abertos++; }
     });
-    const conta = v.querySelector('[data-mg-conta]');
-    if (conta) conta.textContent = `${n} ${n === 1 ? 'magia' : 'magias'}`;
+    v.querySelectorAll('[data-mg-conta]').forEach(x => { x.textContent = plural(n); });
+    v.querySelectorAll('[data-mg-conta-btn]').forEach(x => { x.textContent = plural(n); });
     const nada = v.querySelector('[data-mg-nada]');
     if (nada) nada.hidden = n > 0;
+    const todos = v.querySelector('[data-mg-todos]');
+    if (todos) { todos.textContent = abertos === visiveis && visiveis ? 'Ocultar todos' : 'Mostrar todos'; todos.hidden = !visiveis; }
+    // Etiquetas do que está filtrado, com × para tirar cada uma.
+    const nf = v.querySelector('[data-mg-nfiltros]');
+    if (nf) { nf.textContent = String(marcados.length); nf.hidden = !marcados.length; }
+    const ativos = v.querySelector('[data-mg-ativos]');
+    if (ativos) {
+      ativos.hidden = !marcados.length;
+      const rotulo = ch => ch.dataset.estado === 'exc' ? (EXCLUI[ch.dataset.mgF] || `sem ${ch.dataset.nome}`) : ch.dataset.nome;
+      ativos.innerHTML = marcados.length ? marcados.map(ch => `<button type="button" class="mg-ativo${ch.dataset.estado === 'exc' ? ' is-exc' : ''}" data-mg-tirar="${esc(ch.dataset.mgF)}"${ch.getAttribute('style') ? ` style="${esc(ch.getAttribute('style'))}"` : ''} aria-label="Tirar o filtro: ${esc(rotulo(ch))}">${esc(rotulo(ch))}<i aria-hidden="true">×</i></button>`).join('') + '<button type="button" class="mg-limpar" data-mg-limpar>Limpar</button>' : '';
+    }
   }
+  function marcarChip(ch, estado) {
+    ch.dataset.estado = estado;
+    const base = ch.getAttribute('aria-label').replace(/ \((incluído|excluído)\)$/, '');
+    ch.setAttribute('aria-label', estado ? `${base} (${estado === 'inc' ? 'incluído' : 'excluído'})` : base);
+  }
+  // Ao voltar para a página Magia, o motor põe de novo o HTML montado na abertura: reaplica o que está lembrado.
+  const sincronizar = () => document.querySelectorAll('.mg-vitrine:not([data-mg-pronta])').forEach(v => { v.dataset.mgPronta = '1'; fechados = lerFechados(); filtrar(v); });
+  new MutationObserver(() => { if (document.querySelector('.mg-vitrine:not([data-mg-pronta])')) sincronizar(); }).observe(document.documentElement, { childList: true, subtree: true });
   let aberta = null;
   function fecharModal() {
     if (!aberta) return;
@@ -276,14 +401,47 @@
       if (ir) { const alvo = aberta.lista[aberta.i + Number(ir.dataset.mgIr)]; if (alvo) abrirModal(alvo); }
       return;
     }
-    const pill = t.closest('[data-mg-circ-filtro], [data-mg-escola-filtro]');
-    if (pill && vitrineDe(pill)) {
-      const attr = pill.hasAttribute('data-mg-circ-filtro') ? 'data-mg-circ-filtro' : 'data-mg-escola-filtro';
-      pill.parentElement.querySelectorAll(`[${attr}]`).forEach(b => b.setAttribute('aria-pressed', String(b === pill)));
-      filtrar(vitrineDe(pill));
+    const v = vitrineDe(t);
+    if (!v) return;
+    const chip = t.closest('.mg-chip');
+    if (chip) { marcarChip(chip, { '': 'inc', inc: 'exc', exc: '' }[chip.dataset.estado || '']); filtrar(v); return; }
+    const tirar = t.closest('[data-mg-tirar]');
+    if (tirar) { const ch = v.querySelector(`.mg-chip[data-mg-f="${CSS.escape(tirar.dataset.mgTirar)}"]`); if (ch) marcarChip(ch, ''); filtrar(v); return; }
+    if (t.closest('[data-mg-limpar]')) {
+      v.querySelectorAll('.mg-chip[data-estado="inc"], .mg-chip[data-estado="exc"]').forEach(ch => marcarChip(ch, ''));
+      const campo = v.querySelector('[data-mg-busca-campo]');
+      if (campo) campo.value = '';
+      filtrar(v);
       return;
     }
-    const c = t.closest('.mg-vitrine [data-mg-id]');
+    if (t.closest('[data-mg-painel]')) {
+      const corpo = v.querySelector('[data-mg-painel-corpo]');
+      const abrir = corpo.hidden;
+      corpo.hidden = !abrir;
+      v.querySelectorAll('.mg-barra [data-mg-painel]').forEach(b => b.setAttribute('aria-expanded', String(abrir)));
+      if (!abrir) v.querySelector('.mg-barra [data-mg-painel]')?.focus({ preventScroll: true });
+      return;
+    }
+    const filtrando = () => !!v.querySelector('[data-mg-busca-campo]')?.value.trim() || !!v.querySelector('.mg-chip[data-estado="inc"], .mg-chip[data-estado="exc"]');
+    const alterna = t.closest('[data-mg-alterna]');
+    if (alterna) {
+      const circ = alterna.closest('.mg-grupo').dataset.mgGrupo;
+      const conjunto = filtrando() ? fechadosNaBusca : fechados;
+      if (conjunto.has(circ)) conjunto.delete(circ); else conjunto.add(circ);
+      if (conjunto === fechados) salvarFechados();
+      filtrar(v);
+      return;
+    }
+    if (t.closest('[data-mg-todos]')) {
+      const grupos = [...v.querySelectorAll('.mg-grupo:not([hidden])')];
+      const fechar = grupos.every(g => !g.classList.contains('is-fechado'));
+      const conjunto = filtrando() ? fechadosNaBusca : fechados;
+      grupos.forEach(g => { if (fechar) conjunto.add(g.dataset.mgGrupo); else conjunto.delete(g.dataset.mgGrupo); });
+      if (conjunto === fechados) salvarFechados();
+      filtrar(v);
+      return;
+    }
+    const c = t.closest('[data-mg-id]');
     if (c) abrirModal(c);
   });
   document.addEventListener('input', e => {
