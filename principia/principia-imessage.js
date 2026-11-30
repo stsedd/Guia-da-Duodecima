@@ -23,6 +23,36 @@
   const LIMITE = 2000;
   const CHAVE_PERFIL = 'imsg_perfil';
 
+  /* Figurinhas animadas e "chamar atenção" (como no MSN). Vão como mensagens comuns com um código
+     reservado, então seguem as mesmas regras do banco (quem lê, limite de envio, tempo real).
+     As figurinhas são os emojis animados Noto, do Google (CC BY 4.0): na gaveta, a versão estática
+     leve; na conversa, a animada, carregada só quando aparece. */
+  const FIGS = [
+    ['1f602', 'Chorando de rir'], ['1f923', 'Rolando de rir'], ['1f60a', 'Sorriso'], ['1f609', 'Piscadinha'],
+    ['1f60d', 'Apaixonado'], ['1f970', 'Fofo'], ['1f618', 'Beijo'], ['1f917', 'Abraço'],
+    ['1f60e', 'Estiloso'], ['1f60f', 'Malicioso'], ['1f914', 'Pensando'], ['1f644', 'Revirando os olhos'],
+    ['1f62c', 'Constrangido'], ['1f610', 'Sem reação'], ['1f92b', 'Segredo'], ['1f634', 'Dormindo'],
+    ['1f62d', 'Chorando'], ['1f631', 'Assustado'], ['1f92f', 'Mente explodindo'], ['1f621', 'Furioso'],
+    ['1f975', 'Calor'], ['1f976', 'Frio'], ['1f973', 'Festa'], ['1f921', 'Palhaço'],
+    ['1f480', 'Caveira'], ['1f440', 'De olho'], ['1fae1', 'Continência'], ['1f44b', 'Tchau'],
+    ['1f44d', 'Joinha'], ['1f44f', 'Palmas'], ['1f64f', 'Por favor'], ['1f4aa', 'Força'],
+    ['2764_fe0f', 'Coração'], ['1f494', 'Coração partido'], ['1f525', 'Fogo'], ['26a1', 'Raio'],
+    ['2728', 'Brilho'], ['1f389', 'Comemoração'], ['1f377', 'Vinho'], ['1f43a', 'Lobo'], ['1f985', 'Águia']
+  ];
+  const FIG_NOME = new Map(FIGS);
+  const figAnimada = id => `https://fonts.gstatic.com/s/e/notoemoji/latest/${id}/512.webp`;
+  const figParada = id => `https://fonts.gstatic.com/s/e/notoemoji/latest/${id}/emoji.svg`;
+  const COD_CHAMAR = '⟦chamar⟧';
+  const codFig = id => `⟦fig:${id}⟧`;
+  // Mensagem especial? { tipo: 'chamar' } ou { tipo: 'fig', id, nome }; texto comum devolve null.
+  function especial(texto) {
+    const t = String(texto || '').trim();
+    if (t === COD_CHAMAR) return { tipo: 'chamar' };
+    const m = /^⟦fig:([0-9a-f_]+)⟧$/.exec(t);
+    return m && FIG_NOME.has(m[1]) ? { tipo: 'fig', id: m[1], nome: FIG_NOME.get(m[1]) } : null;
+  }
+  const semMovimento = matchMedia('(prefers-reduced-motion: reduce)');
+
   function start() {
     const P = window.PRINCIPIA;
     const A = P && P.api;
@@ -87,6 +117,8 @@
     const fotoUrl = caminho => caminho ? `${CFG.supabaseUrl}/storage/v1/object/public/imsg-fotos/${caminho.split('/').map(encodeURIComponent).join('/')}` : '';
     const avatar = (p, cls = '') => `<span class="im-av im-cor-${esc(p?.cor || 'cinza')}${cls ? ' ' + cls : ''}${p?.foto ? ' tem-foto' : ''}" aria-hidden="true">${p?.foto ? `<img src="${esc(fotoUrl(p.foto))}" alt="" loading="lazy" decoding="async">` : esc(ini(p?.nome))}</span>`;
     const ICONE_GRUPO = '<svg class="os-svg" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.2"/><path d="M3.5 19c.8-3.2 3-5 5.5-5s4.7 1.8 5.5 5"/><circle cx="16.5" cy="8" r="2.6"/><path d="M15.5 13.2c2.6-.3 4.4 1.3 5 4.3"/></svg>';
+    const ICONE_SINO = '<svg class="os-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/><path d="M3 7.5 1.5 6M21 7.5 22.5 6M2.5 12H1M21.5 12H23"/></svg>';
+    const ICONE_FIG = '<svg class="os-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c.9 1.4 2.1 2 3.5 2s2.6-.6 3.5-2"/><circle cx="9" cy="10" r=".9" fill="currentColor"/><circle cx="15" cy="10" r=".9" fill="currentColor"/></svg>';
     const avatarGrupo = (g, cls = '') => `<span class="im-av im-av--grupo${cls ? ' ' + cls : ''}${g?.foto ? ' tem-foto' : ''}" aria-hidden="true">${g?.foto ? `<img src="${esc(fotoUrl(g.foto))}" alt="" loading="lazy" decoding="async">` : ICONE_GRUPO}</span>`;
     // Vistos: um tique = enviada, dois = entregue, dois coloridos = visualizada.
     const TIQUE = '<svg viewBox="0 0 18 12" aria-hidden="true"><path d="M1.5 6.5 5 10l7-8"/></svg>';
@@ -139,13 +171,21 @@
     // Prévia na lista: sem as marcas e com o spoiler escondido.
     const semMarcas = t => String(t || '').replace(/\|\|[\s\S]+?\|\|/g, '▒▒▒').replace(/```(?:[a-z0-9]+\n)?([\s\S]+?)```/gi, '$1')
       .replace(/(\*\*\*|\*\*|__|~~|`)(?=\S)([\s\S]*?\S)\1/g, '$2').replace(/(^|[^\w*])[*_](?=\S)([^*_\n]*?\S)[*_](?![\w*])/g, '$1$2');
-    const previa = c => !c.ultima ? 'Conversa nova. Diga olá!' : c.ultima.apagada ? 'Mensagem apagada' : semMarcas(c.ultima.texto);
+    const previaEspecial = (e, minha) => e.tipo === 'fig' ? `Figurinha: ${e.nome}` : minha ? 'Você chamou a atenção' : 'Chamou sua atenção!';
+    const previa = c => {
+      if (!c.ultima) return 'Conversa nova. Diga olá!';
+      if (c.ultima.apagada) return 'Mensagem apagada';
+      const e = especial(c.ultima.texto);
+      return e ? previaEspecial(e, c.ultima.minha) : semMarcas(c.ultima.texto);
+    };
     function previaGrupo(g) {
       const u = g.ultima;
       if (!u) return 'Grupo novo.';
       if (u.tipo === 'sistema') return `<i>${esc(u.texto)}</i>`;
       if (u.apagada) return '<i>Mensagem apagada</i>';
-      return `<b class="im-prev-autor">${u.minha ? 'Você' : esc(u.autor_nome || '?')}:</b> ${esc(semMarcas(u.texto))}`;
+      const e = especial(u.texto);
+      if (e?.tipo === 'chamar') return `<i>${u.minha ? 'Você chamou a atenção do grupo' : `${esc(u.autor_nome || '?')} chamou a atenção do grupo`}</i>`;
+      return `<b class="im-prev-autor">${u.minha ? 'Você' : esc(u.autor_nome || '?')}:</b> ${esc(e ? previaEspecial(e, u.minha) : semMarcas(u.texto))}`;
     }
     const vazio = (titulo, texto, extra = '') => `<div class="on-empty im-empty"><span class="on-empty-seal" aria-hidden="true"></span><h2>${titulo}</h2><p>${texto}</p>${extra}</div>`;
     const carregando = txt => `<div class="on-loading" role="status"><span class="on-spin" aria-hidden="true"></span>${esc(txt)}</div>`;
@@ -476,6 +516,13 @@
         const d = dia(m.em);
         if (d !== diaAnt) { html += `<div class="im-dia"><span>${esc(rotuloDia(m.em))}</span></div>`; diaAnt = d; }
         if (m.tipo === 'sistema') { html += `<div class="im-aviso"><span>${esc(m.texto)}</span></div>`; return; }
+        const esp = m.apagada ? null : especial(m.texto);
+        if (esp?.tipo === 'chamar') {
+          const quem = m.minha ? 'Você' : autorNome ? autorNome(m) : grupo ? (m.autor_nome || 'Alguém') : (abertaAtual()?.outro?.nome || 'Seu contato');
+          const frase = m.minha ? 'chamou a atenção' : autorNome ? 'chamou a atenção' : grupo ? 'chamou a atenção do grupo' : 'está chamando sua atenção!';
+          html += `<div class="im-aviso im-aviso--chamar" data-msg="${m.id}"><span>${ICONE_SINO}<b>${esc(quem)}</b> ${frase} <small>${esc(hora(m.em))}</small></span></div>`;
+          return;
+        }
         const prox = msgs[i + 1];
         const ant = msgs[i - 1];
         const mesmoLado = prox && prox.tipo !== 'sistema' && prox.minha === m.minha && (!grupo || prox.autor === m.autor) && dia(prox.em) === d && (new Date(prox.em) - new Date(m.em)) < 5 * 6e4;
@@ -493,11 +540,11 @@
         }
         const quemLeu = ehUltima && grupo && lg ? lg.outros.filter(o => (o.lida_ate || 0) >= m.id).map(o => o.nome).join(', ') : '';
         const nomeAutor = autorNome ? autorNome(m) : grupo && !m.minha && !continua ? (m.autor_nome || 'perfil excluído') : '';
-        html += `<div class="im-msg${m.minha ? ' is-minha' : ''}${m.apagada ? ' is-apagada' : ''}${mesmoLado && !ehUltima ? ' is-seguida' : ''}${grupo && !m.minha ? ' is-grupo' : ''}" data-msg="${m.id}">
+        html += `<div class="im-msg${m.minha ? ' is-minha' : ''}${m.apagada ? ' is-apagada' : ''}${esp?.tipo === 'fig' ? ' is-fig' : ''}${mesmoLado && !ehUltima ? ' is-seguida' : ''}${grupo && !m.minha ? ' is-grupo' : ''}" data-msg="${m.id}">
           ${grupo && !m.minha ? `<span class="im-msg-av">${mesmoLado ? '' : avatar({ nome: m.autor_nome, cor: m.autor_cor, foto: m.autor_foto })}</span>` : ''}
           <div class="im-msg-col">
             ${nomeAutor ? `<small class="im-autor${grupo ? ' im-cor-' + esc(m.autor_cor || 'cinza') : ''}">${esc(nomeAutor)}</small>` : ''}
-            <div class="im-bolha">${m.apagada && !autorNome ? '<i>Mensagem apagada</i>' : formatar(m.texto)}${m.apagada && autorNome ? ' <em class="im-tag">apagada</em>' : ''}${estado ? `<span class="im-bolha-meta">${esc(hora(m.em))}${tiques(estado)}</span>` : ''}</div>
+            <div class="im-bolha">${m.apagada && !autorNome ? '<i>Mensagem apagada</i>' : esp?.tipo === 'fig' ? `<img class="im-fig" src="${semMovimento.matches ? figParada(esp.id) : figAnimada(esp.id)}" alt="Figurinha: ${esc(esp.nome)}" title="${esc(esp.nome)}" width="128" height="128" loading="lazy" decoding="async">` : formatar(m.texto)}${m.apagada && autorNome ? ' <em class="im-tag">apagada</em>' : ''}${estado ? `<span class="im-bolha-meta">${esc(hora(m.em))}${tiques(estado)}</span>` : ''}</div>
             <span class="im-hora">${legenda ? `<b class="im-visto is-${estado}"${quemLeu ? ` title="Visualizada por: ${esc(quemLeu)}"` : ''}>${esc(legenda)}</b>` : estado ? '' : esc(quando(m.em))}${m.minha && !m.apagada && !autorNome ? `<button type="button" class="im-apagar" data-im="apagar" data-id="${m.id}" title="Apagar para todos">Apagar</button>` : ''}</span>
           </div>
         </div>`;
@@ -518,8 +565,16 @@
           <div class="im-msgs" tabindex="0" aria-label="Mensagens"></div>
           <div class="im-digitando" aria-hidden="true" hidden><span></span><span></span><span></span></div>
           <form class="im-compor" data-im-form="enviar">
+            <div class="im-figs" role="dialog" aria-label="Figurinhas" hidden>
+              <div class="im-figs-grade">${FIGS.map(([id, nome]) => `<button type="button" data-im="fig" data-id="${id}" title="${esc(nome)}" aria-label="Enviar figurinha: ${esc(nome)}"><img data-src="${figParada(id)}" alt="" width="40" height="40" decoding="async"></button>`).join('')}</div>
+              <small class="im-figs-pe">Figurinhas animadas Noto Emoji, do Google (CC BY 4.0)</small>
+            </div>
+            <div class="im-extras">
+              <button class="im-extra" type="button" data-im="figurinhas" aria-expanded="false" title="Figurinhas" aria-label="Figurinhas">${ICONE_FIG}</button>
+              <button class="im-extra" type="button" data-im="chamar" title="Chamar a atenção (faz a tela do contato tremer)" aria-label="Chamar a atenção">${ICONE_SINO}</button>
+            </div>
             <label class="os-vh" for="imTexto">Mensagem</label>
-            <textarea id="imTexto" name="texto" rows="1" maxlength="${LIMITE}" title="Formatação: **negrito**, *itálico*, __sublinhado__, ~~riscado~~, ||spoiler||, \`código\`"></textarea>
+            <textarea id="imTexto" name="texto" rows="1" maxlength="${LIMITE}" title="Ctrl+B negrito · Ctrl+I itálico · Ctrl+U sublinhado · Ctrl+Shift+X riscado · Ctrl+E código · Ctrl+Shift+S spoiler"></textarea>
             <small class="im-cont" aria-live="polite"></small>
             <button class="im-enviar" type="submit" aria-label="Enviar"><svg class="os-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
           </form>
@@ -810,30 +865,140 @@
     }
     const abrirConversa = id => abrir(id, 'dm');
     const abrirGrupo = id => abrir(id, 'grupo');
-    async function enviar(form) {
-      const ta = $('#imTexto', form);
+    // Manda um texto na conversa aberta (mensagem, figurinha ou chamado). Devolve true se foi.
+    async function mandar(texto, form) {
       const c = abertaAtual();
-      const texto = ta.value.trim();
-      if (!texto || !c || M.enviando) return;
+      if (!texto || !c || M.enviando) return false;
       M.enviando = true;
-      form.classList.add('is-enviando');
+      form?.classList.add('is-enviando');
+      let ok = false;
       try {
         const m = M.tipo === 'grupo'
           ? await rpc('imsg_grupo_enviar', { grupo: c.id, perfil: M.perfil, texto })
           : await rpc('imsg_enviar', { conversa: c.id, perfil: M.perfil, texto });
         if (m && !M.msgs.some(x => x.id === m.id)) M.msgs.push(m);
-        ta.value = '';
-        delete M.rascunhos[c.id];
-        crescer(ta);
-        avisarDigitando(false);
         c.ultima = m;
         c.ultima_em = m.em;
         renderMsgs('fim');
         renderLista();
+        ok = true;
       } catch (err) { toast(msgErro(err)); }
       M.enviando = false;
-      form.classList.remove('is-enviando');
+      form?.classList.remove('is-enviando');
+      return ok;
+    }
+    async function enviar(form) {
+      const ta = $('#imTexto', form);
+      const c = abertaAtual();
+      const texto = ta.value.trim();
+      if (!texto || !c) return;
+      if (await mandar(texto, form)) {
+        ta.value = '';
+        delete M.rascunhos[c.id];
+        crescer(ta);
+        avisarDigitando(false);
+      }
       if (!toque.matches) ta.focus();
+    }
+
+    /* ---------------------------------------------------------------- figurinhas e chamar atenção */
+    function gavetaFigs(abrir) {
+      const g = $('.im-figs', body);
+      if (!g) return;
+      const vai = abrir ?? g.hidden;
+      g.hidden = !vai;
+      // As imagens da gaveta só carregam na primeira vez que ela abre.
+      if (vai) $$('img[data-src]', g).forEach(img => { img.src = img.dataset.src; img.removeAttribute('data-src'); });
+      $('[data-im="figurinhas"]', body)?.setAttribute('aria-expanded', String(vai));
+      if (vai) $('.im-figs button', g)?.focus({ preventScroll: true });
+    }
+    let ultimoChamado = {};
+    async function chamar() {
+      const c = abertaAtual();
+      if (!c) return;
+      const espera = 15000 - (Date.now() - (ultimoChamado[c.id] || 0));
+      if (espera > 0) { toast(`Calma: dá para chamar de novo em ${Math.ceil(espera / 1000)} s.`); return; }
+      if (await mandar(COD_CHAMAR, $('.im-compor', body))) {
+        ultimoChamado[c.id] = Date.now();
+        tremer(win, false);
+      }
+    }
+    // Tremer: a janela do iMessage para quem chamou; a tela inteira para quem recebe (com vibração e som).
+    let ultimoTremor = 0;
+    function tremer(alvo, forte) {
+      if (!alvo || Date.now() - ultimoTremor < 1500) return;
+      ultimoTremor = Date.now();
+      const classe = semMovimento.matches ? 'im-pisca' : forte ? 'im-tremor-tela' : 'im-tremor';
+      alvo.classList.remove('im-tremor', 'im-tremor-tela', 'im-pisca');
+      void alvo.offsetWidth;
+      alvo.classList.add(classe);
+      setTimeout(() => alvo.classList.remove(classe), 900);
+      if (forte) {
+        try { navigator.vibrate?.([140, 70, 140, 70, 220]); } catch { /* sem vibração */ }
+        zumbido();
+      }
+    }
+    // Um "bzzz" curto, feito na hora (sem arquivo de som). Navegadores só tocam depois de algum clique na página.
+    function zumbido() {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        const ctx = zumbido.ctx || (zumbido.ctx = new Ctx());
+        if (ctx.state === 'suspended') ctx.resume();
+        const t = ctx.currentTime;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.12, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+        g.connect(ctx.destination);
+        [[220, 0], [277, 0.12], [220, 0.24], [330, 0.36]].forEach(([f, d]) => {
+          const o = ctx.createOscillator();
+          o.type = 'square';
+          o.frequency.setValueAtTime(f, t + d);
+          o.connect(g);
+          o.start(t + d);
+          o.stop(t + d + 0.1);
+        });
+      } catch { /* sem áudio */ }
+    }
+    // Chegou um chamado agora, de outra pessoa, numa conversa do perfil em uso: treme a tela.
+    function talvezTremer(m, lista, nome) {
+      if (!m || especial(m.texto)?.tipo !== 'chamar' || m.apagada_em) return;
+      if (!m.autor || m.autor === M.perfil || M.perfis.some(p => p.id === m.autor)) return;
+      if (Date.now() - new Date(m.criada_em || Date.now()).getTime() > 60000) return;
+      const alvo = lista.find(x => x.id === (m.conversa_id || m.grupo_id));
+      if (!alvo) return;
+      tremer(document.getElementById('osDesktop') || document.body, true);
+      toast(`${nome(alvo, m) || 'Alguém'} está chamando sua atenção no iMessage!`);
+    }
+
+    /* Atalhos de formatação (como no Discord): envolve a seleção com as marcas, ou tira se já estiver. */
+    const ATALHOS = [
+      [e => !e.shiftKey && e.key.toLowerCase() === 'b', '**'],
+      [e => !e.shiftKey && e.key.toLowerCase() === 'i', '*'],
+      [e => !e.shiftKey && e.key.toLowerCase() === 'u', '__'],
+      [e => e.shiftKey && e.key.toLowerCase() === 'x', '~~'],
+      [e => !e.shiftKey && e.key.toLowerCase() === 'e', '`'],
+      [e => e.shiftKey && e.key.toLowerCase() === 's', '||']
+    ];
+    function marcar(ta, marca) {
+      const a = ta.selectionStart, b = ta.selectionEnd, v = ta.value, n = marca.length;
+      const sel = v.slice(a, b);
+      // *itálico* não pode confundir com **negrito**: confere o caractere vizinho.
+      const vizinhoLivre = (i) => marca !== '*' || v[i] !== '*';
+      let novo, ini, fim;
+      if (v.slice(a - n, a) === marca && v.slice(b, b + n) === marca && vizinhoLivre(a - n - 1) && vizinhoLivre(b + n)) {
+        ta.setSelectionRange(a - n, b + n); novo = sel; ini = a - n; fim = ini + sel.length;
+      } else if (sel.length >= 2 * n && sel.startsWith(marca) && sel.endsWith(marca)) {
+        novo = sel.slice(n, sel.length - n); ini = a; fim = a + novo.length;
+      } else {
+        novo = marca + sel + marca; ini = a + n; fim = ini + sel.length;
+      }
+      ta.focus();
+      // insertText mantém o Ctrl+Z funcionando; setRangeText é o plano B.
+      if (!document.execCommand?.('insertText', false, novo)) ta.setRangeText(novo, ta.selectionStart, ta.selectionEnd, 'end');
+      ta.setSelectionRange(ini, fim);
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
     }
     function usarPerfil(id) {
       M.perfil = id;
@@ -847,6 +1012,7 @@
 
     body.addEventListener('click', async e => {
       const b = e.target.closest('[data-im]');
+      if (!e.target.closest('.im-figs, [data-im="figurinhas"]') && !$('.im-figs', body)?.hidden) gavetaFigs(false);
       if (!b || !body.contains(b)) {
         if ((M.menu && !e.target.closest('.im-menu')) || (M.menuMais && !e.target.closest('.im-menu'))) { M.menu = false; M.menuMais = false; renderLado(); }
         return;
@@ -856,6 +1022,9 @@
       if (act !== 'menu') M.menu = false;
       if (act !== 'mais-menu') M.menuMais = false;
       try {
+        if (act === 'figurinhas') return gavetaFigs();
+        if (act === 'fig') { gavetaFigs(false); await mandar(codFig(id), $('.im-compor', body)); if (!toque.matches) $('#imTexto', body)?.focus(); return; }
+        if (act === 'chamar') return chamar();
         if (act === 'recarregar') { M.erro = null; return recarregarTudo(); }
         if (act === 'menu') { M.menu = !M.menu; M.menuMais = false; return renderLado(); }
         if (act === 'mais-menu') { M.menuMais = !M.menuMais; return renderLado(); }
@@ -1037,6 +1206,11 @@
       if (nome && (!nome.value.trim() || antes.includes(nome.value.trim()))) nome.value = sel.selectedOptions[0]?.textContent || '';
     });
     body.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !$('.im-figs', body)?.hidden) { e.preventDefault(); e.stopPropagation(); gavetaFigs(false); $('[data-im="figurinhas"]', body)?.focus(); return; }
+      if (e.target.id === 'imTexto' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.isComposing) {
+        const at = ATALHOS.find(([teste]) => teste(e));
+        if (at) { e.preventDefault(); marcar(e.target, at[1]); return; }
+      }
       if (e.target.id !== 'imTexto' || e.key !== 'Enter' || e.shiftKey || e.isComposing || toque.matches) return;
       e.preventDefault();
       enviar(e.target.form);
@@ -1062,6 +1236,7 @@
     }
     function aoChegar(ev) {
       const m = ev.new || {};
+      if (ev.eventType === 'INSERT' && M.modo === 'perfil') talvezTremer(m, M.conversas, c => c.outro?.nome);
       if (M.modo === 'perfil' && M.tipo === 'dm' && m.conversa_id && m.conversa_id === M.conversa) {
         const minha = m.autor === M.perfil;
         const local = { id: m.id, texto: m.texto, apagada: !!m.apagada_em, minha, em: m.criada_em };
@@ -1076,6 +1251,7 @@
     }
     function aoChegarGrupo(ev) {
       const m = ev.new || {};
+      if (ev.eventType === 'INSERT' && M.modo === 'perfil' && m.tipo !== 'sistema') talvezTremer(m, M.grupos, (g, x) => (M.grupoDet?.id === g.id ? M.grupoDet.membros.find(p => p.id === x.autor)?.nome : '') || `alguém no grupo ${g.nome}`);
       if (M.modo === 'perfil' && M.tipo === 'grupo' && m.grupo_id && m.grupo_id === M.conversa) {
         const minha = m.autor === M.perfil;
         const quem = (M.grupoDet?.membros || []).find(x => x.id === m.autor);
