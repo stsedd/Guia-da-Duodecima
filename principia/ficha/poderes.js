@@ -205,10 +205,26 @@
     };
     acoes.usar = el => S.M.useAbility(el.dataset.key, Number(el.dataset.custo) || 0);
     // Contubernium: manda a carta (texto da estaca atual, em texto puro) para a mesa.
+    // Lista para o Contubernium escolher (a mão primeiro), sem as bloqueadas pelo nível.
+    FG.cartasDaFicha = () => {
+      const M = S.M;
+      if (!M) return [];
+      const deck = Array.isArray(M.state.abilityDeck) ? M.state.abilityDeck : [];
+      return todas(M).filter(a => !bloqueada(M, a)).map(a => {
+        const key = M.abilityKey(a);
+        return { key, nome: a.name, tipo: a._tipo, mao: deck.includes(key), meta: a._tipo === 'ativa' ? `${Number(a.cost) || 0} EN` : '' };
+      }).sort((x, y) => (y.mao - x.mao) || x.nome.localeCompare(y.nome, 'pt-BR'));
+    };
     acoes['mostrar-mesa'] = el => {
-      const M = S.M, key = el.dataset.key;
+      const dados = FG.cartaDaMesa(el.dataset.key);
+      if (dados && FG.party?.mostrarCarta) FG.party.mostrarCarta(dados);
+      else window.PRINCIPIA?.api?.toast?.('Abra o Contubernium uma vez para ligar a ficha à mesa.');
+    };
+    FG.cartaDaMesa = key => {
+      const M = S.M;
       const a = M && todas(M).find(x => M.abilityKey(x) === key);
-      if (!a || !FG.party?.mostrarCarta) return;
+      if (!a) return null;
+      M2 = M; // faixas() lê o motor daqui (a gaveta pode não estar aberta)
       const est = M.stakesOf(a);
       const tmp = document.createElement('div');
       tmp.innerHTML = blocos(M, a, est);
@@ -219,13 +235,14 @@
         .map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
       const temEstacas = a.tiers || (a.coreBlocks || []).some(b => b.type === 'tiers');
       const img = arte(M, a);
-      FG.party.mostrarCarta({
+      return {
         titulo: a.name,
         subtitulo: [a._tipo === 'ativa' ? 'Ativa' : 'Passiva', FG.godDe(a.sourceGodId || M.state.godId)?.name, temEstacas ? `${est} estacas` : ''].filter(Boolean).join(' · '),
         texto: [...new Set(linhas)].join('\n'),
         custo: a._tipo === 'ativa' ? `${Number(a.cost) || 0} EN` : '',
-        arte: img.propria ? '' : img.src
-      });
+        // Arte própria só vai se for um link (imagem embutida não cabe na mesa).
+        arte: /^(https:\/\/|assets\/)/.test(img.src || '') && String(img.src).length <= 300 ? img.src : ''
+      };
     };
     acoes.mao = el => {
       const s = S.M.state, key = el.dataset.key;

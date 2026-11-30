@@ -61,7 +61,8 @@
       pendentes: new Set(),     // personagens com ajuste ainda não aplicado
       enviados: new Map(),      // último resumo publicado, por personagem
       painel: null,             // 'nova' | 'add' | 'cena' | 'aviso' | null
-      ajuste: null,             // personagem com o formulário de dano/cura aberto
+      rascunhos: {},            // o que está digitado nos campos de ajuste das barras
+      iniVer: false,            // o Mestre abriu o painel da iniciativa (sem coleta nem combate)
       cartaAberta: null,        // carta da mesa aberta em tela cheia
       todos: null, busca: '',
       rolar: { expr: '1d20', rotulo: '', modo: 'publica', pid: '' },
@@ -112,7 +113,9 @@
           rpc('party_acta_de', { mesa: T.mesa, depois: completa ? 0 : T.ultimo })
         ]);
         const antes = T.est?.id === est?.id ? T.est.turno : undefined;
+        const coletava = T.est?.id === est?.id ? !!T.est.ini_aberta : undefined;
         T.est = est;
+        if (coletava === false && est.ini_aberta && est.papel !== 'mestre') toast('O Mestre pediu iniciativa: role Iniciativa na ficha.');
         // Avisa quando chega a vez de um personagem meu.
         if (antes !== undefined && est.rodada > 0 && est.turno !== antes) {
           const vez = (est.iniciativa || []).find(e => e.id === est.turno);
@@ -271,7 +274,7 @@
         }
         FG.salvar?.(); FG.render?.();
         await publicar(pid, M, true);
-        toast(`O Mestre ajustou ${M.state.name || 'sua ficha'}: ${texto.join(', ')}.`);
+        toast(`Ajuste aplicado em ${M.state.name || 'sua ficha'}: ${texto.join(', ')}.`);
       } catch (e) { console.warn('[Contubernium] ajustes', e); }
       finally { conferindo = false; }
     }
@@ -331,12 +334,18 @@
       if (pct < 100) return 'Arranhado';
       return 'Ileso';
     }
-    function barra(campo, rotulo, pct, v, mx) {
+    // Com "pid", a barra ganha o campo de ajuste igual ao da ficha (−7, +3, =20).
+    function barra(campo, rotulo, pct, v, mx, pid) {
       if (pct == null) return `<div class="pt-bar pt-bar--${campo} is-vazia"><span class="pt-bar-k">${rotulo}</span><span class="pt-bar-t">—</span></div>`;
       const num = v != null ? `<b>${v}</b>/${mx}` : '';
-      return `<div class="pt-bar pt-bar--${campo}" role="meter" aria-label="${rotulo}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}">
-        <span class="pt-bar-k">${rotulo}</span><span class="pt-bar-t">${num}</span>
-        <span class="pt-bar-trilho"><i style="width:${pct}%"></i></span></div>`;
+      const nome = pid ? `aj-${pid}-${campo}` : '';
+      const editor = pid ? `<form class="pt-bar-aj" data-pt-form="aj" data-campo="${campo}">
+          <input name="${nome}" data-pt-aj value="${esc(T.rascunhos[nome] || '')}" inputmode="text" enterkeyhint="done" autocomplete="off" maxlength="8" placeholder="−7 / +3" aria-label="Ajustar ${rotulo}" title="Digite -7, +3 ou =20 e aperte Enter">
+          <button type="submit" aria-label="Aplicar ajuste de ${rotulo}">✓</button>
+        </form>` : '';
+      return `<div class="pt-bar pt-bar--${campo}${pid ? ' is-edit' : ''}" role="group" aria-label="${rotulo}">
+        <span class="pt-bar-k">${rotulo}</span><span class="pt-bar-t">${num}</span>${editor}
+        <span class="pt-bar-trilho" role="meter" aria-label="${rotulo}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></span></div>`;
     }
     // Quem está na vez e quem vem depois (para destacar nas cartas).
     function vezes() {
@@ -348,7 +357,8 @@
       const sinc = c.sincronizada;
       const nums = 'hp' in c;
       const efx = (c.efeitos || []).map(e => `<span class="pt-efx" title="${esc(e.de ? 'de ' + e.de : '')}">${esc(e.nome)}${e.turnos ? `<small>${e.turnos}t</small>` : ''}</span>`).join('');
-      const aj = T.ajuste === c.id && ehMestre();
+      // O Mestre ajusta qualquer carta; o jogador, as próprias (sem ir até a ficha).
+      const ed = sinc && nums && (ehMestre() || c.meu) ? c.id : '';
       const { atual, prox } = vezes();
       const vez = atual?.personagem_id === c.id ? 'Na vez' : prox?.personagem_id === c.id ? 'Próximo' : '';
       const foto = c.foto || arte(c.divindade);
@@ -364,27 +374,17 @@
           </div>
         </div>
         ${sinc ? `<div class="pt-bars">
-            ${barra('hp', 'HP', c.hp_pct, nums ? c.hp : null, c.hp_max)}
-            ${barra('en', 'Energia', c.en_pct, nums ? c.en : null, c.en_max)}
-            ${barra('san', 'Sanidade', c.san_pct, nums ? c.san : null, 100)}
+            ${barra('hp', 'HP', c.hp_pct, nums ? c.hp : null, c.hp_max, ed)}
+            ${barra('en', 'Energia', c.en_pct, nums ? c.en : null, c.en_max, c.en_max > 0 ? ed : '')}
+            ${barra('san', 'Sanidade', c.san_pct, nums ? c.san : null, 100, ed)}
           </div>
           ${efx ? `<div class="pt-efxs">${efx}</div>` : ''}
-          ${c.pendentes && nums ? `<p class="pt-carta-nota">${c.meu ? 'Abra a ficha para aplicar o ajuste do Mestre.' : 'Ajuste aguardando a ficha do jogador.'}</p>` : ''}`
+          ${c.pendentes && nums ? `<p class="pt-carta-nota">${c.meu ? 'Abra a ficha para aplicar o ajuste.' : 'Ajuste aguardando a ficha do jogador.'}</p>` : ''}`
         : `<p class="pt-carta-nota">${c.meu ? 'Abra esta ficha em Minhas Fichas (na conta) para sincronizar.' : 'Ficha ainda não sincronizada.'}</p>`}
-        ${ehMestre() ? `<div class="pt-carta-acoes">
-            ${sinc ? `<button class="os-btn os-btn--ghost" type="button" data-pt="ajuste">Dano / cura</button>` : ''}
-            <button class="os-btn os-btn--ghost" type="button" data-pt="ver-ficha">Ver ficha</button>
-            <button class="os-btn os-btn--ghost pt-icon-btn" type="button" data-pt="remover" aria-label="Tirar ${esc(c.nome)} da mesa" title="Tirar da mesa">${svg('close')}</button>
+        ${ehMestre() || c.meu ? `<div class="pt-carta-acoes">
+            <button class="os-btn os-btn--ghost" type="button" data-pt="ver-ficha">${c.meu ? 'Abrir ficha' : 'Ver ficha'}</button>
+            ${ehMestre() ? `<button class="os-btn os-btn--ghost pt-icon-btn" type="button" data-pt="remover" aria-label="Tirar ${esc(c.nome)} da mesa" title="Tirar da mesa">${svg('close')}</button>` : ''}
           </div>` : ''}
-        ${aj ? `<form class="pt-ajuste" data-pt-form="ajuste">
-            <select name="campo" aria-label="O que ajustar">${CAMPOS.map(([v, r]) => `<option value="${v}">${r}</option>`).join('')}</select>
-            <input name="valor" type="number" min="1" max="100000" inputmode="numeric" placeholder="Valor" aria-label="Valor" required>
-            <input name="motivo" maxlength="120" placeholder="Motivo (opcional)" aria-label="Motivo">
-            <div class="pt-ajuste-bts">
-              <button class="os-btn pt-btn-dano" type="submit" name="sinal" value="-1">− Dano</button>
-              <button class="os-btn pt-btn-cura" type="submit" name="sinal" value="1">+ Cura</button>
-            </div>
-          </form>` : ''}
       </article>`;
     }
 
@@ -394,10 +394,10 @@
       const ini = est.iniciativa || [];
       const mestre = ehMestre();
       const emCombate = est.rodada > 0;
-      if (!ini.length && !mestre && !emCombate) {
-        const fora = (est.cartas || []).filter(c => c.meu);
-        if (!fora.length) return '';
-      }
+      const aberta = !!est.ini_aberta;
+      // Fica escondida até ser necessária: aparece com a iniciativa aberta, em combate,
+      // ou quando o Mestre abre o painel para montar a ordem antes.
+      if (!aberta && !emCombate && !(mestre && T.iniVer)) return '';
       const { atual, prox } = vezes();
       const minhaVez = emCombate && atual?.meu;
       const podeMexer = e => mestre || e.meu;
@@ -426,7 +426,7 @@
           <select name="pid" aria-label="Personagem">${fora.map(c => `<option value="${c.id}">${esc(c.nome)}</option>`).join('')}</select>
           <input name="valor" type="number" min="-99" max="999" inputmode="numeric" placeholder="Iniciativa" aria-label="Valor da iniciativa" required>
           <button class="os-btn" type="submit">Entrar na ordem</button>
-          <small>ou role <b>Iniciativa</b> na ficha</small>
+          ${aberta ? '<small>ou role <b>Iniciativa</b> na ficha</small>' : ''}
         </form>` : '';
       const inimigo = mestre ? `<form class="pt-ini-inimigo" data-pt-form="ini-inimigo">
           <input name="nome" maxlength="40" placeholder="Inimigo" aria-label="Nome do inimigo" required>
@@ -435,19 +435,28 @@
           <label class="pt-check"><input type="checkbox" name="oculto"> oculto</label>
           <button class="os-btn" type="submit">Adicionar</button>
         </form>` : '';
+      const coleta = mestre
+        ? (aberta ? '<button class="os-btn os-btn--ghost" type="button" data-pt="ini-fechar" title="As rolagens da ficha param de entrar na ordem">Fechar coleta</button>'
+                  : '<button class="os-btn" type="button" data-pt="ini-abrir" title="As rolagens de Iniciativa das fichas entram na ordem">Pedir iniciativa</button>')
+        : '';
       const controles = mestre ? (emCombate
-          ? `<button class="os-btn os-btn--ghost" type="button" data-pt="ini-voltar" title="Voltar um turno">◀</button><button class="os-btn os-btn--primary" type="button" data-pt="ini-avancar">Próximo turno ▶</button><button class="os-btn os-btn--ghost on-btn-danger" type="button" data-pt="ini-encerrar">Encerrar</button>`
-          : (ini.length ? '<button class="os-btn os-btn--primary" type="button" data-pt="ini-iniciar">Começar combate</button>' : ''))
+          ? `${coleta}<button class="os-btn os-btn--ghost" type="button" data-pt="ini-voltar" title="Voltar um turno">◀</button><button class="os-btn os-btn--primary" type="button" data-pt="ini-avancar">Próximo turno ▶</button><button class="os-btn os-btn--ghost on-btn-danger" type="button" data-pt="ini-encerrar">Encerrar</button>`
+          : `${coleta}${ini.length ? '<button class="os-btn os-btn--primary" type="button" data-pt="ini-iniciar">Começar combate</button>' : ''}${!aberta ? `<button class="os-btn os-btn--ghost pt-icon-btn" type="button" data-pt="ini-ver" aria-label="Esconder a iniciativa" title="Esconder">${svg('close')}</button>` : ''}`)
         : minhaVez ? '<button class="os-btn os-btn--primary" type="button" data-pt="ini-avancar">Encerrar meu turno</button>' : '';
       const vezTxt = !emCombate ? '' : est.turno === -1 ? 'Vez de alguém oculto' : atual ? `Vez de <b>${esc(atual.nome)}</b>` : '';
-      return `<section class="pt-ini" aria-label="Iniciativa">
+      const meusFora = (est.cartas || []).filter(c => c.meu && !ini.some(e => e.personagem_id === c.id));
+      const aviso = aberta ? `<p class="pt-ini-pedido">${mestre
+          ? 'Iniciativa aberta: toda rolagem de <b>Iniciativa</b> feita nas fichas da mesa entra na ordem. Começar o combate fecha a coleta.'
+          : meusFora.length ? `O Mestre pediu iniciativa: role <b>Iniciativa</b> na ficha de ${esc(meusFora.map(c => c.nome).join(', '))}.` : 'O Mestre pediu iniciativa. Se rolar de novo na ficha, o valor é trocado.'}</p>` : '';
+      return `<section class="pt-ini${aberta ? ' is-coleta' : ''}" aria-label="Iniciativa">
         <div class="pt-ini-head">
           <h3>Iniciativa</h3>
-          <span class="pt-rodada${emCombate ? ' is-on' : ''}">${emCombate ? `Rodada ${est.rodada}` : 'Fora de combate'}</span>
+          <span class="pt-rodada${emCombate ? ' is-on' : aberta ? ' is-coleta' : ''}">${emCombate ? `Rodada ${est.rodada}` : aberta ? 'Coletando' : 'Fora de combate'}</span>
           ${vezTxt ? `<span class="pt-ini-vez">${vezTxt}</span>` : ''}
           <span class="pt-topo-esp"></span>${controles}
         </div>
-        ${ini.length ? `<ol class="pt-ini-lista">${itens}</ol>` : '<p class="on-muted pt-ini-vazio">Ninguém na ordem ainda.</p>'}
+        ${aviso}
+        ${ini.length ? `<ol class="pt-ini-lista">${itens}</ol>` : `<p class="on-muted pt-ini-vazio">${aberta ? 'Esperando as rolagens…' : 'Ninguém na ordem ainda.'}</p>`}
         ${entrar || inimigo ? `<div class="pt-ini-forms">${entrar}${inimigo}</div>` : ''}
       </section>`;
     }
@@ -562,8 +571,13 @@
         ${topo}${painelNova}${add}${cena}
         <div class="pt-cena">
           <div><small>${ehMestre() ? 'Você é o Mestre desta mesa' : 'Cena'}</small><p>${est.cena ? esc(est.cena) : '<span class="on-muted">Sem cena definida.</span>'}</p></div>
-          ${ehMestre() ? `<div class="pt-cena-bts"><button class="os-btn os-btn--ghost" type="button" data-pt="painel" data-p="cena">Editar</button><button class="os-btn os-btn--primary" type="button" data-pt="painel" data-p="add">Adicionar personagem</button></div>` : ''}
+          ${ehMestre() || meus.length ? `<div class="pt-cena-bts">
+            ${meus.length ? `<button class="os-btn${T.painel === 'mostrar' ? ' is-on' : ''}" type="button" data-pt="mostrar-painel" title="Escolha uma habilidade da sua ficha e mostre para a mesa">Mostrar carta</button>` : ''}
+            ${ehMestre() && !est.ini_aberta && !(est.rodada > 0) ? `<button class="os-btn${T.iniVer ? ' is-on' : ''}" type="button" data-pt="ini-ver" aria-pressed="${T.iniVer}">Iniciativa</button>` : ''}
+            ${ehMestre() ? `<button class="os-btn os-btn--ghost" type="button" data-pt="painel" data-p="cena">Editar</button><button class="os-btn os-btn--primary" type="button" data-pt="painel" data-p="add">Adicionar personagem</button>` : ''}
+          </div>` : ''}
         </div>
+        ${T.painel === 'mostrar' && meus.length ? painelMostrar(meus) : ''}
         ${trilho()}
         <div class="pt-main">
           <section class="pt-campo" aria-label="Party">
@@ -596,6 +610,24 @@
       if (lista) lista.scrollTop = lista.scrollHeight;
       if (foco) $(`[name="${foco}"]`, body)?.focus();
       if (T.cartaAberta) $('.pt-modal-carta', body)?.focus();
+    }
+    // Escolher uma habilidade da ficha aberta e mostrar na mesa (sem sair do Contubernium).
+    function painelMostrar(meus) {
+      const f = fichaAberta();
+      const naMesa = f && meus.some(c => c.id === f.pid);
+      const fechar = '<button class="os-btn" type="button" data-pt="painel" data-p="">Fechar</button>';
+      if (!naMesa) {
+        return `<div class="pt-painel pt-mostrar"><p>${f ? `A ficha aberta (<b>${esc(f.M.state?.name || f.rec.nome || 'sem nome')}</b>) não está nesta mesa.` : 'Abra a ficha do seu personagem para escolher uma carta.'} Abra a ficha de ${esc(meus.map(c => c.nome).join(' ou '))}.</p>
+          <div class="pt-painel-bts">${fechar}<button class="os-btn os-btn--primary" type="button" data-pt="abrir-ficha">Abrir a ficha</button></div></div>`;
+      }
+      const lista = window.FichaGuia?.cartasDaFicha?.() || [];
+      if (!lista.length) return `<div class="pt-painel pt-mostrar"><p>Esta ficha não tem habilidades liberadas ainda.</p><div class="pt-painel-bts">${fechar}</div></div>`;
+      const grupo = (rot, itens) => itens.length ? `<optgroup label="${rot}">${itens.map(a => `<option value="${esc(a.key)}">${esc(a.nome)}${a.meta ? ' · ' + esc(a.meta) : ''}</option>`).join('')}</optgroup>` : '';
+      return `<form class="pt-painel pt-mostrar" data-pt-form="mostrar">
+          <label class="on-field on-field--wide"><span>Carta de ${esc(f.M.state?.name || 'sua ficha')}</span>
+            <select name="carta" required>${grupo('Na mão', lista.filter(a => a.mao))}${grupo('Ativas', lista.filter(a => !a.mao && a.tipo === 'ativa'))}${grupo('Passivas', lista.filter(a => !a.mao && a.tipo !== 'ativa'))}</select></label>
+          <div class="pt-painel-bts">${fechar}<button class="os-btn os-btn--primary" type="submit">Mostrar na mesa</button></div>
+        </form>`;
     }
     function painelAdicionar(cartas) {
       const dentro = new Set(cartas.map(c => c.id));
@@ -645,7 +677,6 @@
         $('.pt-painel input', body)?.focus();
         return;
       }
-      if (act === 'ajuste') { T.ajuste = T.ajuste === pid ? null : pid; render(); $('.pt-ajuste [name="valor"]', body)?.focus(); return; }
       if (act === 'adicionar') return feito(() => rpc('party_adicionar', { mesa: T.mesa, personagem: b.dataset.id }), 'Personagem adicionado.', { tipo: 'membros' }).then(() => carregarMesas());
       if (act === 'remover') {
         const c = T.est?.cartas?.find(x => x.id === pid);
@@ -660,6 +691,10 @@
       if (act === 'ver-ficha') {
         try {
           await A.openUtil('ficha', null);
+          // Personagem meu: abre a ficha de verdade (dá para rolar e mostrar cartas), não a cópia só de leitura.
+          const FG = window.FichaGuia;
+          const local = (FG?.S?.lista || []).find(r => r.nuvem?.pid === pid && r.nuvem?.dono === uid());
+          if (local) { if (FG.S.rec?.id !== local.id) await FG.abrir(local.id); return; }
           const dados = await window.FichaGuia?.nuvem?.lerFichaDaConta?.(pid);
           if (!dados) throw new Error('Não consegui abrir esta ficha.');
           const c = T.est?.cartas?.find(x => x.id === pid);
@@ -673,6 +708,14 @@
       }
       const ini = Number(b.closest('[data-ini]')?.dataset.ini) || null;
       const turno = { tipo: 'turno' };
+      if (act === 'ini-ver') { T.iniVer = !T.iniVer; return render(); }
+      if (act === 'ini-abrir' || act === 'ini-fechar') {
+        const abrir = act === 'ini-abrir';
+        if (abrir) T.iniVer = true;
+        return feito(() => rpc('party_ini_abrir', { mesa: T.mesa, aberta: abrir }), abrir ? 'Iniciativa aberta: as rolagens de Iniciativa das fichas entram na ordem.' : 'Iniciativa fechada.', turno);
+      }
+      if (act === 'mostrar-painel') { T.painel = T.painel === 'mostrar' ? null : 'mostrar'; return render(); }
+      if (act === 'abrir-ficha') { try { await A.openUtil('ficha', null); } catch (e) { toast(msgErro(e)); } return; }
       if (act === 'ini-iniciar') return feito(() => rpc('party_ini_iniciar', { mesa: T.mesa }), 'Combate começou.', turno);
       if (act === 'ini-avancar') return feito(() => rpc('party_ini_avancar', { mesa: T.mesa }), null, turno);
       if (act === 'ini-voltar') return feito(() => rpc('party_ini_voltar', { mesa: T.mesa }), null, turno);
@@ -741,13 +784,33 @@
         return feito(() => rpc('party_ini_inimigo', { mesa: T.mesa, nome: v('nome').trim(), valor: num('valor'), hp_max: num('hp'), oculto: !!f.elements.oculto?.checked }), null, { tipo: 'turno' });
       }
       if (tipo === 'aviso') return feito(() => rpc('party_avisar', { mesa: T.mesa, texto: v('texto') }), null, { tipo: 'acta' });
-      if (tipo === 'ajuste') {
-        const sinal = Number(ev.submitter?.value || -1);
-        const valor = Math.abs(Math.round(Number(v('valor')) || 0));
-        if (!valor) return;
+      // Campo da barra, igual ao da ficha: −7 tira, +3 (ou 3) soma, =20 define.
+      if (tipo === 'aj') {
+        const campo = f.dataset.campo;
         const pid = f.closest('[data-pid]')?.dataset.pid;
-        T.ajuste = null;
-        return feito(() => rpc('party_ajustar', { mesa: T.mesa, personagem: pid, campo: v('campo'), delta: sinal * valor, motivo: v('motivo') }), null, { tipo: 'ajuste', pid });
+        const input = f.querySelector('input');
+        const t = (input?.value || '').trim().replace(/[−–]/g, '-');
+        if (!t) return;
+        if (!/^[=+-]?\d+$/.test(t) || !Number.isSafeInteger(Number(t.replace(/^=/, '')))) { toast('Digite uma quantidade, como -7, +3 ou =20.'); input?.focus(); return; }
+        const c = T.est?.cartas?.find(x => x.id === pid);
+        const atual = c?.[campo];
+        let delta = Number(t.replace(/^=/, ''));
+        if (t.startsWith('=')) {
+          if (atual == null) return;
+          delta -= atual;
+        }
+        delete T.rascunhos[input.name];
+        if (!delta) { input.value = ''; return; }
+        return feito(() => rpc('party_ajustar', { mesa: T.mesa, personagem: pid, campo, delta, motivo: '' }), null, { tipo: 'ajuste', pid })
+          .then(() => { if (c?.meu) verificarPendentes(); });
+      }
+      if (tipo === 'mostrar') {
+        const key = v('carta');
+        if (!key) return;
+        T.painel = null;
+        const dados = window.FichaGuia?.cartaDaMesa?.(key);
+        if (!dados) { toast('Não achei essa habilidade na ficha aberta.'); return render(); }
+        return HOOKS.mostrarCarta(dados).then(() => recarregar(false));
       }
       if (tipo === 'rolar') {
         Object.assign(T.rolar, { expr: v('expr').trim() || '1d20', rotulo: v('rotulo').trim(), modo: v('modo'), pid: v('pid') });
@@ -763,7 +826,7 @@
     });
     body.addEventListener('change', async ev => {
       const el = ev.target;
-      if (el.matches('[data-pt-mesa]')) { T.mesa = el.value; gravarLocal(CHAVE_MESA, T.mesa); T.est = null; T.acta = []; T.ultimo = 0; T.painel = null; T.ajuste = null; render(); return recarregar(true); }
+      if (el.matches('[data-pt-mesa]')) { T.mesa = el.value; gravarLocal(CHAVE_MESA, T.mesa); T.est = null; T.acta = []; T.ultimo = 0; T.painel = null; T.rascunhos = {}; render(); return recarregar(true); }
       if (el.matches('[data-pt-fichamodo]')) { gravarLocal(CHAVE_FICHA, el.value); toast(el.value === 'nao' ? 'As rolagens da ficha não vão mais para a Acta.' : `Rolagens da ficha: ${el.value === 'mestre' ? 'só o Mestre vê' : 'públicas'}.`); return; }
       if (el.matches('[data-pt-nivel]')) {
         const nivel = el.value;
@@ -778,6 +841,7 @@
       if (ev.key === 'Escape' && T.cartaAberta) { ev.stopPropagation(); T.cartaAberta = null; render(); }
     });
     body.addEventListener('input', ev => {
+      if (ev.target.matches('[data-pt-aj]')) { T.rascunhos[ev.target.name] = ev.target.value; return; }
       if (ev.target.matches('[data-pt-busca]')) {
         T.busca = ev.target.value;
         const pos = ev.target.selectionStart;
@@ -793,7 +857,7 @@
       const quem = uid() && membro() ? uid() : null;
       if (quem !== contaDe) {
         contaDe = quem;
-        Object.assign(T, { info: null, est: null, acta: [], ultimo: 0, pids: new Map(), pendentes: new Set(), enviados: new Map(), painel: null, ajuste: null, todos: null });
+        Object.assign(T, { info: null, est: null, acta: [], ultimo: 0, pids: new Map(), pendentes: new Set(), enviados: new Map(), painel: null, rascunhos: {}, iniVer: false, todos: null });
         ligarCanais([]);
         if (quem) { await carregarMesas(); if (WM.isOpen('contubernium')) await recarregar(true); }
         else marcarLiberada(false);
