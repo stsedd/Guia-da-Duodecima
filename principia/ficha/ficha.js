@@ -215,6 +215,7 @@
       // A migração oficial corta a mão em 3 cartas; no Guia a mão guarda até FG.MAO (decisão da Staff).
       if (Array.isArray(data?.abilityDeck)) M.state.abilityDeck = [...new Set(data.abilityDeck.filter(x => typeof x === 'string'))].slice(0, FG.MAO);
       if (M.state.isCreated) M.syncCurrentCaps();
+      try { FG.party?.aoCriarMotor?.(M); } catch (e) { console.warn("[Ficha] party", e); }
       return { M, D: dadosP };
     }
     FG.recriarMotor = () => {
@@ -271,6 +272,7 @@
       S.atual = id; S.rec = rec; S.M = x.M; S.D = x.D; S.drawer = null; S.criando = null; S.prev = {};
       store.set('guia_ficha_atual', id);
       if (!S.versaoSessao.has(id)) { S.versaoSessao.add(id); guardarVersao(rec, 'Ao abrir'); }
+      try { FG.party?.aoAbrir?.(rec, S.M); } catch (e) { console.warn("[Ficha] party", e); }
       if (!silencioso) render();
     }
     FG.abrir = abrir;
@@ -333,6 +335,7 @@
         const ultima = Number(store.get('guia_ficha_versao_' + rec.id, '0'));
         if (Date.now() - ultima > 15 * 60 * 1000) { store.set('guia_ficha_versao_' + rec.id, String(Date.now())); guardarVersao(rec, 'Automática'); }
         FG.nuvem?.aoSalvar?.(rec);
+        try { FG.party?.aoSalvar?.(rec, S.M); } catch (e) { console.warn('[Ficha] party', e); }
       } catch (e) {
         S.salvando = false;
         toast('Não consegui salvar a ficha neste aparelho: ' + (e?.message || e));
