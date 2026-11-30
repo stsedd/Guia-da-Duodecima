@@ -152,6 +152,7 @@
         <div class="fg-drawer-foot">
           ${a._tipo === 'ativa' && !lock ? `<button class="fg-btn fg-btn--pri" type="button" data-a="usar" data-key="${esc(key)}" data-custo="${Number(a.cost) || 0}">Usar · −${Number(a.cost) || 0} EN</button>` : ''}
           <button class="fg-btn" type="button" data-a="mao" data-key="${esc(key)}">${naMao ? ICO.star + 'Tirar da mão' : ICO.starO + 'Pôr na mão'}</button>
+          ${FG.party?.naMesa?.() ? `<button class="fg-btn" type="button" data-a="mostrar-mesa" data-key="${esc(key)}" title="Mostra esta carta para todos no Contubernium">Mostrar na mesa</button>` : ''}
         </div>`;
     };
 
@@ -203,6 +204,29 @@
       FG.salvar(); FG.render();
     };
     acoes.usar = el => S.M.useAbility(el.dataset.key, Number(el.dataset.custo) || 0);
+    // Contubernium: manda a carta (texto da estaca atual, em texto puro) para a mesa.
+    acoes['mostrar-mesa'] = el => {
+      const M = S.M, key = el.dataset.key;
+      const a = M && todas(M).find(x => M.abilityKey(x) === key);
+      if (!a || !FG.party?.mostrarCarta) return;
+      const est = M.stakesOf(a);
+      const tmp = document.createElement('div');
+      tmp.innerHTML = blocos(M, a, est);
+      tmp.querySelectorAll('.fg-tier:not(.is-now)').forEach(n => n.remove());
+      tmp.querySelectorAll('.fg-tier.is-now small, .fg-tier.is-now br').forEach(n => n.remove());
+      const linhas = [a.summary || '', ...[...tmp.querySelectorAll('p, li, .fg-tier')].map(n => n.classList.contains('fg-tier')
+        ? [...n.children].map(x => x.textContent.trim()).filter(Boolean).join(': ') : (n.tagName === 'LI' ? '• ' : '') + n.textContent.trim())]
+        .map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+      const temEstacas = a.tiers || (a.coreBlocks || []).some(b => b.type === 'tiers');
+      const img = arte(M, a);
+      FG.party.mostrarCarta({
+        titulo: a.name,
+        subtitulo: [a._tipo === 'ativa' ? 'Ativa' : 'Passiva', FG.godDe(a.sourceGodId || M.state.godId)?.name, temEstacas ? `${est} estacas` : ''].filter(Boolean).join(' · '),
+        texto: [...new Set(linhas)].join('\n'),
+        custo: a._tipo === 'ativa' ? `${Number(a.cost) || 0} EN` : '',
+        arte: img.propria ? '' : img.src
+      });
+    };
     acoes.mao = el => {
       const s = S.M.state, key = el.dataset.key;
       s.abilityDeck = Array.isArray(s.abilityDeck) ? s.abilityDeck : [];

@@ -62,6 +62,7 @@
       enviados: new Map(),      // último resumo publicado, por personagem
       painel: null,             // 'nova' | 'add' | 'cena' | 'aviso' | null
       ajuste: null,             // personagem com o formulário de dano/cura aberto
+      cartaAberta: null,        // carta da mesa aberta em tela cheia
       todos: null, busca: '',
       rolar: { expr: '1d20', rotulo: '', modo: 'publica', pid: '' },
       ocupado: false
@@ -110,7 +111,13 @@
           rpc('party_estado', { mesa: T.mesa }),
           rpc('party_acta_de', { mesa: T.mesa, depois: completa ? 0 : T.ultimo })
         ]);
+        const antes = T.est?.id === est?.id ? T.est.turno : undefined;
         T.est = est;
+        // Avisa quando chega a vez de um personagem meu.
+        if (antes !== undefined && est.rodada > 0 && est.turno !== antes) {
+          const vez = (est.iniciativa || []).find(e => e.id === est.turno);
+          if (vez?.meu) toast(`É a vez de ${vez.nome}!`);
+        }
         if (completa) T.acta = acta || [];
         else {
           const ids = new Set(T.acta.map(a => a.id));
@@ -155,7 +162,7 @@
     function aoMudar(mesaId, payload) {
       if (payload.tipo === 'ajuste' && T.pids.has(payload.pid)) verificarPendentes();
       if (payload.tipo === 'membros') carregarMesas().then(() => { if (WM.isOpen('contubernium')) render(); });
-      else if (mesaId === T.mesa && WM.isOpen('contubernium')) agendar(payload.tipo === 'revelar' ? true : false);
+      else if (mesaId === T.mesa && (WM.isOpen('contubernium') || payload.tipo === 'turno')) agendar(payload.tipo === 'revelar');
     }
     let timer = null;
     function agendar(completa) { clearTimeout(timer); timer = setTimeout(() => recarregar(completa), 250); }
@@ -187,13 +194,53 @@
     async function publicar(pid, M, forcar) {
       const r = resumoDe(M);
       const chave = JSON.stringify(r);
-      if (!forcar && T.enviados.get(pid) === chave) return;
+      if (!forcar && T.enviados.get(pid) === chave) { publicarExtra(pid, M); return; }
       try {
         await rpc('party_publicar_resumo', { personagem: pid, ...r });
         T.enviados.set(pid, chave);
+        publicarExtra(pid, M);
         for (const m of T.pids.get(pid) || []) avisarMesa(m, { tipo: 'resumo', pid });
         if (WM.isOpen('contubernium') && (T.pids.get(pid) || []).includes(T.mesa)) agendar(false);
       } catch (e) { console.warn('[Contubernium] resumo', e); }
+    }
+    // Retrato (miniatura leve) e nível: só quando mudam.
+    const extras = new Map();
+    function miniatura(url) {
+      return new Promise(res => {
+        const u = String(url || '');
+        if (!/^data:image\//.test(u) && !/^https:\/\//.test(u)) return res(null);
+        const img = new Image();
+        if (u.startsWith('https://')) img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          try {
+            const gerar = (w, h, q) => {
+              const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+              const cx = cv.getContext('2d');
+              const s = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+              const dw = img.naturalWidth * s, dh = img.naturalHeight * s;
+              cx.drawImage(img, (w - dw) / 2, (h - dh) / 2.6, dw, dh);
+              return cv.toDataURL('image/webp', q);
+            };
+            let d = gerar(300, 400, .82);
+            if (!d.startsWith('data:image/webp') || d.length > 150000) d = gerar(240, 320, .6);
+            res(d.length < 150000 ? d : null);
+          } catch { res(null); }
+        };
+        img.onerror = () => res(null);
+        img.src = u;
+      });
+    }
+    async function publicarExtra(pid, M) {
+      const st = M.state || {};
+      const url = String(st.history?.portraitUrl || '');
+      const chave = `${st.level}|${url.length}|${url.slice(0, 64)}|${url.slice(-64)}`;
+      if (extras.get(pid) === chave) return;
+      extras.set(pid, chave);
+      try {
+        const foto = url ? await miniatura(url) : '';
+        await rpc('party_publicar_extra', { personagem: pid, nivel: Number(st.level) || null, foto: foto == null ? null : foto });
+        for (const m of T.pids.get(pid) || []) avisarMesa(m, { tipo: 'resumo', pid });
+      } catch (e) { extras.delete(pid); console.warn('[Contubernium] retrato', e); }
     }
     function publicarAberta() {
       const f = fichaAberta();
@@ -239,6 +286,18 @@
       } catch (e) { console.warn('[Contubernium] rolagem', e); }
     }
     const HOOKS = {
+      // A ficha aberta está em alguma mesa? (mostra o botão "Mostrar na mesa")
+      naMesa() { const f = fichaAberta(); return !!(f && T.pids.has(f.pid)); },
+      async mostrarCarta(c) {
+        const f = fichaAberta();
+        if (!f || !T.pids.has(f.pid)) { toast('Esta ficha não está em nenhuma mesa.'); return; }
+        try {
+          await rpc('party_mostrar_carta', { personagem: f.pid, titulo: c.titulo || 'Habilidade', subtitulo: c.subtitulo || '', texto: String(c.texto || '').slice(0, 4000), custo: c.custo || '', arte: /^(https:\/\/|assets\/)/.test(c.arte || '') ? c.arte : '' });
+          for (const m of T.pids.get(f.pid) || []) avisarMesa(m, { tipo: 'carta' });
+          toast('Carta mostrada na mesa.');
+          if (WM.isOpen('contubernium')) agendar(false);
+        } catch (e) { toast(msgErro(e)); }
+      },
       // Rolagens antigas da ficha não entram na Acta: só as feitas depois de abrir.
       aoCriarMotor(M) { vistos.add(M); if (M?.state?.lastRoll) M.state.lastRoll._pt = 1; },
       aoAbrir() { if (T.pids.size) verificarPendentes().then(publicarAberta); },
@@ -279,19 +338,30 @@
         <span class="pt-bar-k">${rotulo}</span><span class="pt-bar-t">${num}</span>
         <span class="pt-bar-trilho"><i style="width:${pct}%"></i></span></div>`;
     }
+    // Quem está na vez e quem vem depois (para destacar nas cartas).
+    function vezes() {
+      const ini = T.est?.iniciativa || [];
+      const i = ini.findIndex(e => e.id === T.est?.turno);
+      return { atual: i >= 0 ? ini[i] : null, prox: ini.length > 1 && i >= 0 ? ini[(i + 1) % ini.length] : null };
+    }
     function carta(c) {
       const sinc = c.sincronizada;
       const nums = 'hp' in c;
       const efx = (c.efeitos || []).map(e => `<span class="pt-efx" title="${esc(e.de ? 'de ' + e.de : '')}">${esc(e.nome)}${e.turnos ? `<small>${e.turnos}t</small>` : ''}</span>`).join('');
       const aj = T.ajuste === c.id && ehMestre();
-      return `<article class="pt-carta${c.meu ? ' is-minha' : ''}${c.hp_pct === 0 ? ' is-caida' : ''}" data-pid="${c.id}">
-        <div class="pt-carta-arte" style="background-image:url('${esc(arte(c.divindade))}')">
-          <span class="pt-carta-ini" aria-hidden="true">${esc((c.nome || '?').trim().charAt(0).toUpperCase())}</span>
+      const { atual, prox } = vezes();
+      const vez = atual?.personagem_id === c.id ? 'Na vez' : prox?.personagem_id === c.id ? 'Próximo' : '';
+      const foto = c.foto || arte(c.divindade);
+      return `<article class="pt-carta${c.meu ? ' is-minha' : ''}${c.hp_pct === 0 ? ' is-caida' : ''}${vez === 'Na vez' ? ' is-vez' : ''}" data-pid="${c.id}">
+        <div class="pt-retrato${c.foto ? '' : ' is-arte'}" style="background-image:url('${esc(foto)}')">
+          ${vez ? `<span class="pt-vez${vez === 'Na vez' ? ' is-agora' : ''}">${vez}</span>` : ''}
           ${sinc && c.hp_pct != null ? `<span class="pt-carta-estado">${estadoHp(c.hp_pct)}</span>` : ''}
-        </div>
-        <div class="pt-carta-id">
-          <b title="${esc(c.nome)}">${esc(c.nome)}</b>
-          <small>${esc([nomeDeus(c.divindade), c.jogador ? '@' + c.jogador : ''].filter(Boolean).join(' · '))}</small>
+          ${!c.foto ? `<span class="pt-carta-ini" aria-hidden="true">${esc((c.nome || '?').trim().charAt(0).toUpperCase())}</span>` : ''}
+          <div class="pt-retrato-id">
+            ${c.nivel != null ? `<span class="pt-nivel-selo" title="Nível ${c.nivel}">${c.nivel}</span>` : ''}
+            <div><b title="${esc(c.nome)}">${esc(c.nome)}</b>
+            <small>${esc([nomeDeus(c.divindade), c.jogador ? '@' + c.jogador : ''].filter(Boolean).join(' · '))}</small></div>
+          </div>
         </div>
         ${sinc ? `<div class="pt-bars">
             ${barra('hp', 'HP', c.hp_pct, nums ? c.hp : null, c.hp_max)}
@@ -317,15 +387,125 @@
           </form>` : ''}
       </article>`;
     }
-    function dadosTxt(d) {
-      if (!d || !Array.isArray(d.termos)) return '';
-      const partes = d.termos.map((t, i) => {
-        const nat = t.qtd === 1 && t.faces === 20 ? (t.dados[0] === 20 ? ' is-nat20' : t.dados[0] === 1 ? ' is-nat1' : '') : '';
-        return `${i || t.sinal < 0 ? (t.sinal < 0 ? ' − ' : ' + ') : ''}<span class="pt-dados${nat}">${t.qtd}d${t.faces} [${t.dados.join(', ')}]</span>`;
+
+    /* Trilho de iniciativa: todos veem a ordem, quem está na vez e a rodada. */
+    function trilho() {
+      const est = T.est;
+      const ini = est.iniciativa || [];
+      const mestre = ehMestre();
+      const emCombate = est.rodada > 0;
+      if (!ini.length && !mestre && !emCombate) {
+        const fora = (est.cartas || []).filter(c => c.meu);
+        if (!fora.length) return '';
+      }
+      const { atual, prox } = vezes();
+      const minhaVez = emCombate && atual?.meu;
+      const podeMexer = e => mestre || e.meu;
+      const itens = ini.map(e => {
+        const agora = emCombate && atual?.id === e.id, depois = emCombate && prox?.id === e.id;
+        const hp = e.inimigo && e.hp_pct != null ? `<span class="pt-ini-hp" title="${'hp' in e ? `${e.hp}/${e.hp_max} HP` : estadoHp(e.hp_pct)}"><i style="width:${e.hp_pct}%"></i></span>` : '';
+        const durs = (e.duracoes || []).map(d => `<span class="pt-dur" title="${d.rodadas} ${d.rodadas === 1 ? 'rodada' : 'rodadas'} restantes">${esc(d.nome)} <b>${d.rodadas}</b>${podeMexer(e) ? `<button type="button" data-pt="dur-tirar" data-id="${d.id}" aria-label="Tirar ${esc(d.nome)}">×</button>` : ''}</span>`).join('');
+        return `<li class="pt-ini-item${agora ? ' is-agora' : ''}${depois ? ' is-prox' : ''}${e.inimigo ? ' is-inimigo' : ''}${e.oculto ? ' is-oculto' : ''}${e.meu ? ' is-meu' : ''}" data-ini="${e.id}">
+          <div class="pt-ini-top">
+            ${podeMexer(e) ? `<button class="pt-ini-valor" type="button" data-pt="ini-valor" title="Mudar a iniciativa">${e.valor ?? '—'}</button>` : `<span class="pt-ini-valor">${e.valor ?? '—'}</span>`}
+            <b title="${esc(e.nome)}">${esc(e.nome)}</b>
+            ${agora ? '<span class="pt-ini-tag is-agora">Na vez</span>' : depois ? '<span class="pt-ini-tag">Próximo</span>' : ''}
+            ${e.oculto ? '<span class="pt-ini-tag">oculto</span>' : ''}
+          </div>
+          ${hp}
+          ${durs ? `<div class="pt-durs">${durs}</div>` : ''}
+          ${podeMexer(e) ? `<div class="pt-ini-acoes">
+              <button type="button" data-pt="dur-add" title="Marcar duração (rodadas)">+ duração</button>
+              ${mestre && e.inimigo ? `${'hp' in e && e.hp_max ? '<button type="button" data-pt="ini-hp">HP</button>' : ''}<button type="button" data-pt="ini-oculto">${e.oculto ? 'Revelar' : 'Ocultar'}</button>` : ''}
+              <button type="button" data-pt="ini-tirar" aria-label="Tirar da ordem">×</button>
+            </div>` : ''}
+        </li>`;
       }).join('');
+      const fora = (est.cartas || []).filter(c => (c.meu || mestre) && !ini.some(e => e.personagem_id === c.id));
+      const entrar = fora.length ? `<form class="pt-ini-entrar" data-pt-form="ini-entrar">
+          <select name="pid" aria-label="Personagem">${fora.map(c => `<option value="${c.id}">${esc(c.nome)}</option>`).join('')}</select>
+          <input name="valor" type="number" min="-99" max="999" inputmode="numeric" placeholder="Iniciativa" aria-label="Valor da iniciativa" required>
+          <button class="os-btn" type="submit">Entrar na ordem</button>
+          <small>ou role <b>Iniciativa</b> na ficha</small>
+        </form>` : '';
+      const inimigo = mestre ? `<form class="pt-ini-inimigo" data-pt-form="ini-inimigo">
+          <input name="nome" maxlength="40" placeholder="Inimigo" aria-label="Nome do inimigo" required>
+          <input name="valor" type="number" min="-99" max="999" inputmode="numeric" placeholder="Inic." aria-label="Iniciativa do inimigo">
+          <input name="hp" type="number" min="1" max="100000" inputmode="numeric" placeholder="HP" aria-label="HP do inimigo (opcional)">
+          <label class="pt-check"><input type="checkbox" name="oculto"> oculto</label>
+          <button class="os-btn" type="submit">Adicionar</button>
+        </form>` : '';
+      const controles = mestre ? (emCombate
+          ? `<button class="os-btn os-btn--ghost" type="button" data-pt="ini-voltar" title="Voltar um turno">◀</button><button class="os-btn os-btn--primary" type="button" data-pt="ini-avancar">Próximo turno ▶</button><button class="os-btn os-btn--ghost on-btn-danger" type="button" data-pt="ini-encerrar">Encerrar</button>`
+          : (ini.length ? '<button class="os-btn os-btn--primary" type="button" data-pt="ini-iniciar">Começar combate</button>' : ''))
+        : minhaVez ? '<button class="os-btn os-btn--primary" type="button" data-pt="ini-avancar">Encerrar meu turno</button>' : '';
+      const vezTxt = !emCombate ? '' : est.turno === -1 ? 'Vez de alguém oculto' : atual ? `Vez de <b>${esc(atual.nome)}</b>` : '';
+      return `<section class="pt-ini" aria-label="Iniciativa">
+        <div class="pt-ini-head">
+          <h3>Iniciativa</h3>
+          <span class="pt-rodada${emCombate ? ' is-on' : ''}">${emCombate ? `Rodada ${est.rodada}` : 'Fora de combate'}</span>
+          ${vezTxt ? `<span class="pt-ini-vez">${vezTxt}</span>` : ''}
+          <span class="pt-topo-esp"></span>${controles}
+        </div>
+        ${ini.length ? `<ol class="pt-ini-lista">${itens}</ol>` : '<p class="on-muted pt-ini-vazio">Ninguém na ordem ainda.</p>'}
+        ${entrar || inimigo ? `<div class="pt-ini-forms">${entrar}${inimigo}</div>` : ''}
+      </section>`;
+    }
+
+    /* Cartas mostradas na mesa (habilidades da ficha). */
+    function mesaCartas() {
+      const lista = T.est?.mesa_cartas || [];
+      if (!lista.length) return '';
+      return `<section class="pt-mc" aria-label="Cartas na mesa">
+        <div class="pt-mc-head"><h3>Na mesa</h3>${ehMestre() ? `<button class="pt-link" type="button" data-pt="mc-limpar" data-id="${lista[0].id}">Limpar a mesa</button>` : ''}</div>
+        <ul class="pt-mc-lista">${lista.map(c => `<li class="pt-mc-carta" data-mc="${c.id}">
+            <button type="button" class="pt-mc-abrir" data-pt="mc-abrir" style="${c.arte ? `background-image:url('${esc(c.arte)}')` : ''}">
+              <span class="pt-mc-tit">${esc(c.titulo)}</span>
+              <small>${esc(c.personagem)}${c.custo ? ' · ' + esc(c.custo) : ''}</small>
+            </button>
+            ${ehMestre() || c.meu ? `<button type="button" class="pt-mc-x" data-pt="mc-tirar" aria-label="Tirar ${esc(c.titulo)} da mesa">×</button>` : ''}
+          </li>`).join('')}</ul>
+      </section>`;
+    }
+    function modalCarta() {
+      const c = (T.est?.mesa_cartas || []).find(x => x.id === T.cartaAberta);
+      if (!c) return '';
+      return `<div class="pt-modal" data-pt="mc-fechar" role="presentation">
+        <article class="pt-modal-carta" role="dialog" aria-modal="true" aria-label="${esc(c.titulo)}" tabindex="-1">
+          ${c.arte ? `<div class="pt-modal-arte" style="background-image:url('${esc(c.arte)}')"></div>` : ''}
+          <div class="pt-modal-corpo">
+            <small>${esc(c.personagem)} · ${hora(c.criado_em)}</small>
+            <h3>${esc(c.titulo)}</h3>
+            ${c.subtitulo || c.custo ? `<p class="pt-modal-sub">${esc([c.subtitulo, c.custo].filter(Boolean).join(' · '))}</p>` : ''}
+            <div class="pt-modal-texto">${esc(c.texto || 'Sem texto.').split(/\n+/).map(p => `<p>${p}</p>`).join('')}</div>
+          </div>
+          <button class="os-btn" type="button" data-pt="mc-fechar">Fechar</button>
+        </article>
+      </div>`;
+    }
+
+    function termoTxt(t, i) {
+      const mant = new Set(Array.isArray(t.mantidos) ? t.mantidos : t.dados.map((_, k) => k + 1));
+      const um20 = t.faces === 20 && mant.size === 1 ? t.dados[[...mant][0] - 1] : null;
+      const nat = um20 === 20 ? ' is-nat20' : um20 === 1 ? ' is-nat1' : '';
+      const dados = t.dados.map((v, k) => mant.has(k + 1) ? String(v) : `<s>${v}</s>`).join(', ');
+      return `${i || t.sinal < 0 ? (t.sinal < 0 ? ' − ' : ' + ') : ''}<span class="pt-dados${nat}">${t.qtd}d${t.faces}${esc(t.regra || '')} [${dados}]</span>`;
+    }
+    function dadosTxt(d) {
+      if (!d) return '';
+      if (Array.isArray(d.repeticoes)) return d.repeticoes.map((r, i) => `<span class="pt-rep"><b>${r.total}</b> ← ${dadosTxt(r)}</span>`).join('');
+      if (!Array.isArray(d.termos)) return '';
+      const partes = d.termos.map(termoTxt).join('');
       const mod = d.mod ? ` ${d.mod < 0 ? '−' : '+'} ${Math.abs(d.mod)}` : '';
       const vant = Array.isArray(d.extra?.vantagem) ? ` <small>(vantagem: ${d.extra.vantagem.join(' e ')})</small>` : '';
       return `${partes}${mod}${vant}`;
+    }
+    // 1d20+5 → 2d20kh1+5 (vantagem) ou 2d20kl1+5 (desvantagem).
+    function comVantagem(expr, k) {
+      const e = String(expr || '').replace(/\s/g, '').replace(/^\d{1,2}#/, '');
+      const m = e.match(/^\d*d20(?:k[hl]?\d+|d[hl]\d+)?(.*)$/i);
+      const resto = m ? m[1] : (e.match(/([+-]\d+)$/)?.[1] || '');
+      return `2d20${k}1${resto}`;
     }
     function entrada(a) {
       const quem = a.personagem || 'Mestre';
@@ -384,9 +564,10 @@
           <div><small>${ehMestre() ? 'Você é o Mestre desta mesa' : 'Cena'}</small><p>${est.cena ? esc(est.cena) : '<span class="on-muted">Sem cena definida.</span>'}</p></div>
           ${ehMestre() ? `<div class="pt-cena-bts"><button class="os-btn os-btn--ghost" type="button" data-pt="painel" data-p="cena">Editar</button><button class="os-btn os-btn--primary" type="button" data-pt="painel" data-p="add">Adicionar personagem</button></div>` : ''}
         </div>
+        ${trilho()}
         <div class="pt-main">
           <section class="pt-campo" aria-label="Party">
-            ${ehMestre() ? '<div class="pt-linha-inimiga" aria-hidden="true"><span>Linha inimiga</span><small>chega na próxima fase</small></div>' : ''}
+            ${mesaCartas()}
             <div class="pt-cartas">${cartas.length ? cartas.map(carta).join('') : '<p class="on-muted pt-sem-cartas">Nenhum personagem na mesa.</p>'}</div>
           </section>
           <aside class="pt-acta" aria-label="Acta Diurna">
@@ -395,9 +576,9 @@
             </div>
             <ol class="pt-acta-lista">${T.acta.length ? T.acta.map(entrada).join('') : '<li class="pt-ent pt-ent--entrada"><span>Nada registrado ainda.</span></li>'}</ol>
             ${quemRola.length ? `<form class="pt-rolar" data-pt-form="rolar">
-              <div class="pt-rapidos">${DADOS.map(f => `<button class="pt-d" type="button" data-pt="d" data-f="${f}">d${f}</button>`).join('')}</div>
+              <div class="pt-rapidos">${DADOS.map(f => `<button class="pt-d" type="button" data-pt="d" data-f="${f}">d${f}</button>`).join('')}<button class="pt-d pt-d--v" type="button" data-pt="vant" data-k="kh" title="Vantagem: 2d20kh1 + o bônus da expressão">Vant.</button><button class="pt-d pt-d--d" type="button" data-pt="vant" data-k="kl" title="Desvantagem: 2d20kl1 + o bônus da expressão">Desv.</button></div>
               <div class="pt-rolar-linha">
-                <input name="expr" value="${esc(T.rolar.expr)}" maxlength="60" placeholder="1d20+5" aria-label="Dados" autocomplete="off" required>
+                <input name="expr" value="${esc(T.rolar.expr)}" maxlength="60" placeholder="1d20+5 · 2d20kh1+5 · 2#d20" aria-label="Dados (formato do Rollem)" title="Formato do Rollem: 1d20+5, 2d20kh1+5 (vantagem), 2d20kl1 (desvantagem), 4d6k3, 4d6dl1, 2#1d20+5 (duas rolagens)" autocomplete="off" required>
                 <input name="rotulo" value="${esc(T.rolar.rotulo)}" maxlength="80" placeholder="O quê (opcional)" aria-label="Rótulo">
               </div>
               <div class="pt-rolar-linha">
@@ -409,10 +590,12 @@
             ${ehMestre() ? `<form class="pt-aviso" data-pt-form="aviso"><input name="texto" maxlength="500" placeholder="Aviso para a mesa" aria-label="Aviso para a mesa" required><button class="os-btn" type="submit">Publicar</button></form>` : ''}
           </aside>
         </div>
+        ${modalCarta()}
       </div>`;
       const lista = $('.pt-acta-lista', body);
       if (lista) lista.scrollTop = lista.scrollHeight;
       if (foco) $(`[name="${foco}"]`, body)?.focus();
+      if (T.cartaAberta) $('.pt-modal-carta', body)?.focus();
     }
     function painelAdicionar(cartas) {
       const dentro = new Set(cartas.map(c => c.id));
@@ -488,6 +671,47 @@
         const id = Number(b.closest('[data-ent]')?.dataset.ent);
         return feito(() => rpc('party_revelar', { entrada: id }), 'Rolagem revelada.', { tipo: 'revelar' });
       }
+      const ini = Number(b.closest('[data-ini]')?.dataset.ini) || null;
+      const turno = { tipo: 'turno' };
+      if (act === 'ini-iniciar') return feito(() => rpc('party_ini_iniciar', { mesa: T.mesa }), 'Combate começou.', turno);
+      if (act === 'ini-avancar') return feito(() => rpc('party_ini_avancar', { mesa: T.mesa }), null, turno);
+      if (act === 'ini-voltar') return feito(() => rpc('party_ini_voltar', { mesa: T.mesa }), null, turno);
+      if (act === 'ini-encerrar') { if (!confirm('Encerrar o combate? A ordem, os inimigos e as durações são apagados.')) return; return feito(() => rpc('party_ini_encerrar', { mesa: T.mesa }), 'Combate encerrado.', turno); }
+      if (act === 'ini-valor') {
+        const atual = T.est?.iniciativa?.find(e => e.id === ini);
+        const v = prompt(`Iniciativa de ${atual?.nome || ''}:`, atual?.valor ?? '');
+        if (v == null || v.trim() === '') return;
+        return feito(() => rpc('party_ini_editar', { entrada: ini, valor: Math.round(Number(v)) }), null, turno);
+      }
+      if (act === 'ini-hp') {
+        const atual = T.est?.iniciativa?.find(e => e.id === ini);
+        const v = prompt(`${atual?.nome || 'Inimigo'} · ${atual?.hp}/${atual?.hp_max} HP\nDano com sinal de menos (ex.: -8), cura sem sinal (ex.: 5):`);
+        if (v == null || !Number(v)) return;
+        return feito(() => rpc('party_ini_editar', { entrada: ini, hp_delta: Math.round(Number(v)) }), null, turno);
+      }
+      if (act === 'ini-oculto') { const atual = T.est?.iniciativa?.find(e => e.id === ini); return feito(() => rpc('party_ini_editar', { entrada: ini, oculto: !atual?.oculto }), atual?.oculto ? 'Inimigo revelado.' : 'Inimigo oculto.', turno); }
+      if (act === 'ini-tirar') { const atual = T.est?.iniciativa?.find(e => e.id === ini); if (!confirm(`Tirar ${atual?.nome || 'esta entrada'} da ordem?`)) return; return feito(() => rpc('party_ini_remover', { entrada: ini }), null, turno); }
+      if (act === 'dur-add') {
+        const nome = prompt('Nome da duração (ex.: Bênção do Sol):');
+        if (!nome || !nome.trim()) return;
+        const r = Math.round(Number(prompt('Quantas rodadas? Desconta 1 no fim de cada turno de quem carrega.', '3')));
+        if (!r) return;
+        return feito(() => rpc('party_duracao_adicionar', { entrada: ini, nome: nome.trim(), rodadas: r }), null, turno);
+      }
+      if (act === 'dur-tirar') return feito(() => rpc('party_duracao_remover', { duracao: Number(b.dataset.id) }), null, turno);
+      const mc = Number(b.closest('[data-mc]')?.dataset.mc) || null;
+      if (act === 'mc-abrir') { T.cartaAberta = mc; return render(); }
+      if (act === 'mc-fechar') { if (b.classList.contains('pt-modal') && ev.target !== b) return; T.cartaAberta = null; return render(); }
+      if (act === 'mc-tirar') return feito(() => rpc('party_tirar_carta', { carta: mc }), null, { tipo: 'carta' });
+      if (act === 'mc-limpar') { if (!confirm('Tirar todas as cartas da mesa?')) return; return feito(() => rpc('party_tirar_carta', { carta: Number(b.dataset.id), todas: true }), null, { tipo: 'carta' }); }
+      if (act === 'vant') {
+        const f = $('[data-pt-form="rolar"]', body);
+        if (!f) return;
+        f.expr.value = comVantagem(f.expr.value, b.dataset.k);
+        f.rotulo.value = f.rotulo.value || (b.dataset.k === 'kh' ? 'Com vantagem' : 'Com desvantagem');
+        f.requestSubmit();
+        return;
+      }
       if (act === 'd') {
         const f = $('[data-pt-form="rolar"]', body);
         if (!f) return;
@@ -511,6 +735,11 @@
         return;
       }
       if (tipo === 'cena') { T.painel = null; return feito(() => rpc('party_editar_mesa', { mesa: T.mesa, nome: v('nome'), cena: v('cena') }), 'Cena atualizada.', { tipo: 'cena' }).then(() => carregarMesas()); }
+      if (tipo === 'ini-entrar') return feito(() => rpc('party_ini_definir', { mesa: T.mesa, personagem: v('pid'), valor: Math.round(Number(v('valor'))) }), null, { tipo: 'turno' });
+      if (tipo === 'ini-inimigo') {
+        const num = n => v(n) === '' ? null : Math.round(Number(v(n)));
+        return feito(() => rpc('party_ini_inimigo', { mesa: T.mesa, nome: v('nome').trim(), valor: num('valor'), hp_max: num('hp'), oculto: !!f.elements.oculto?.checked }), null, { tipo: 'turno' });
+      }
       if (tipo === 'aviso') return feito(() => rpc('party_avisar', { mesa: T.mesa, texto: v('texto') }), null, { tipo: 'acta' });
       if (tipo === 'ajuste') {
         const sinal = Number(ev.submitter?.value || -1);
@@ -544,6 +773,9 @@
         return;
       }
       if (el.closest('[data-pt-form="rolar"]')) { const f = el.form; Object.assign(T.rolar, { modo: f.modo.value, pid: f.pid.value }); }
+    });
+    body.addEventListener('keydown', ev => {
+      if (ev.key === 'Escape' && T.cartaAberta) { ev.stopPropagation(); T.cartaAberta = null; render(); }
     });
     body.addEventListener('input', ev => {
       if (ev.target.matches('[data-pt-busca]')) {
