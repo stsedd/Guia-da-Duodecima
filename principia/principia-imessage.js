@@ -63,6 +63,8 @@
     ['bosque', 'Bosque', '#2e8b57', '#0d1f15'],
     ['violeta', 'Violeta', '#7c4dd6', '#170f26'],
     ['rosa', 'Rosa', '#d04a8e', '#24101b'],
+    ['lavanda', 'Lavanda', '#7a4fd0', '#efe8fb'],
+    ['rose', 'Rosé', '#c0427f', '#fae8ef'],
     ['ouro', 'Ouro', '#b8862b', '#1d160a']
   ];
   const CHAVE_TEMA = id => 'imsg_tema_' + id;

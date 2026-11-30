@@ -3090,7 +3090,7 @@ create policy "cartoes: apagar" on storage.objects for delete to authenticated
 alter table public.imsg_perfis add column if not exists tema text not null default 'legiao';
 alter table public.imsg_perfis drop constraint if exists imsg_perfis_tema_valido;
 alter table public.imsg_perfis add constraint imsg_perfis_tema_valido
-  check (tema in ('legiao', 'noite', 'papiro', 'mar', 'bosque', 'violeta', 'rosa', 'ouro'));
+  check (tema in ('legiao', 'noite', 'papiro', 'mar', 'bosque', 'violeta', 'rosa', 'lavanda', 'rose', 'ouro'));
 
 create or replace function public.imsg_definir_tema(perfil uuid, tema text) returns void
 language plpgsql security definer set search_path = '' as $$
