@@ -2790,3 +2790,209 @@ end $$;
 
 revoke execute on function public.party_ini_abrir(uuid, boolean) from public, anon;
 grant execute on function public.party_ini_abrir(uuid, boolean) to authenticated;
+
+
+-- ---------------------------------------------------------------------------
+-- 11.3 Contubernium: condições na iniciativa.
+-- A duração ganha "condicao" (id da condição do Core) e "fim": por rodadas,
+-- até o início do próximo turno de quem carrega, ou até alguém tirar.
+-- Condição do Core em personagem de jogador vai para a ficha pela fila de ajustes.
+-- ---------------------------------------------------------------------------
+alter table public.party_duracoes add column if not exists condicao text;
+alter table public.party_duracoes add column if not exists fim text not null default 'rodadas';
+alter table public.party_duracoes add column if not exists personagem_id uuid references public.personagens(id) on delete set null;
+alter table public.party_duracoes alter column rodadas drop not null;
+alter table public.party_duracoes drop constraint if exists party_duracoes_fim_check;
+alter table public.party_duracoes add constraint party_duracoes_fim_check
+  check (fim in ('rodadas', 'inicio', 'manual') and (fim <> 'rodadas' or rodadas is not null) and (condicao is null or char_length(condicao) <= 40));
+
+alter table public.party_ajustes add column if not exists condicao text;
+alter table public.party_ajustes add column if not exists ligar boolean;
+alter table public.party_ajustes drop constraint if exists party_ajustes_campo_check;
+alter table public.party_ajustes drop constraint if exists party_ajustes_delta_check;
+alter table public.party_ajustes add constraint party_ajustes_campo_check check (campo in ('hp', 'en', 'san', 'cond'));
+alter table public.party_ajustes add constraint party_ajustes_delta_check
+  check (delta between -100000 and 100000 and (delta <> 0 or campo = 'cond') and (campo <> 'cond' or (condicao is not null and ligar is not null)));
+
+-- Liga/desliga a condição na ficha do jogador. Só manda "desligar" quando não sobra
+-- outra marca da mesma condição no mesmo personagem.
+create or replace function public.party_duracoes_ficha() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare r record;
+begin
+  if tg_op = 'INSERT' then r := new; else r := old; end if;
+  if r.condicao is null or r.personagem_id is null then return null; end if;
+  if not exists (select 1 from public.party_mesas m where m.id = r.mesa_id) then return null; end if;
+  if exists (select 1 from public.party_duracoes x where x.personagem_id = r.personagem_id and x.condicao = r.condicao and x.id <> r.id) then return null; end if;
+  insert into public.party_ajustes (mesa_id, personagem_id, campo, delta, autor_id, condicao, ligar)
+  values (r.mesa_id, r.personagem_id, 'cond', 0, auth.uid(), r.nome, tg_op = 'INSERT');
+  return null;
+end $$;
+drop trigger if exists party_duracoes_ficha on public.party_duracoes;
+create trigger party_duracoes_ficha after insert or delete on public.party_duracoes
+  for each row execute function public.party_duracoes_ficha();
+
+-- Qualquer um da mesa marca condição numa entrada que enxerga (inimigo oculto: só o Mestre).
+create or replace function public.party_condicao_adicionar(entrada bigint, nome text, condicao text default null, fim text default 'rodadas', rodadas int default null) returns void
+language plpgsql security definer set search_path = '' as $$
+declare e record; papel text; rot text; quando text;
+begin
+  select i.*, coalesce(p.nome, i.nome) as rotulo into e from public.party_iniciativa i left join public.personagens p on p.id = i.personagem_id where i.id = entrada;
+  if not found then raise exception 'Entrada não encontrada.'; end if;
+  papel := public.party_papel(e.mesa_id);
+  if papel is null or (e.oculto and papel <> 'mestre') then raise exception 'Você não pode marcar condição aqui.'; end if;
+  if char_length(btrim(coalesce(nome, ''))) = 0 then raise exception 'Escolha a condição.'; end if;
+  if fim not in ('rodadas', 'inicio', 'manual') then raise exception 'Fim inválido.'; end if;
+  if fim = 'rodadas' and (rodadas is null or rodadas not between 1 and 99) then raise exception 'Informe de 1 a 99 rodadas.'; end if;
+  if (select count(*) from public.party_duracoes x where x.entrada_id = entrada) >= 12 then raise exception 'Limite de 12 marcas por entrada.'; end if;
+  rot := left(btrim(nome), 60);
+  insert into public.party_duracoes (mesa_id, entrada_id, nome, rodadas, autor_id, condicao, fim, personagem_id)
+  values (e.mesa_id, entrada, rot, case when fim = 'rodadas' then rodadas end, auth.uid(), nullif(left(btrim(coalesce(condicao, '')), 40), ''), fim, e.personagem_id);
+  if not e.oculto then
+    quando := case fim when 'rodadas' then ' (' || rodadas || case when rodadas = 1 then ' rodada)' else ' rodadas)' end
+                       when 'inicio' then ' (até o início do próximo turno)' else '' end;
+    insert into public.party_acta (mesa_id, autor_id, personagem_id, tipo, texto)
+    values (e.mesa_id, auth.uid(), e.personagem_id, 'entrada', e.rotulo || ': ' || rot || quando || '.');
+  end if;
+end $$;
+
+-- Tira: o Mestre, quem marcou ou o dono da entrada.
+create or replace function public.party_duracao_remover(duracao bigint) returns void
+language plpgsql security definer set search_path = '' as $$
+declare d record;
+begin
+  select * into d from public.party_duracoes x where x.id = duracao;
+  if not found or not (public.party_ini_pode(d.entrada_id) or (d.autor_id = auth.uid() and public.party_papel(d.mesa_id) is not null)) then
+    raise exception 'Você não pode tirar esta marca.';
+  end if;
+  delete from public.party_duracoes x where x.id = duracao;
+end $$;
+
+-- Fim do turno: desconta as marcas por rodadas de quem estava na vez; no início do turno
+-- seguinte, caem as marcas "até o início do próximo turno" de quem passa a agir.
+create or replace function public.party_ini_avancar(mesa uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare m record; ids bigint[]; pos int; prox bigint; nova int; d record; atual record; seguinte record;
+begin
+  select * into m from public.party_mesas x where x.id = mesa for update;
+  if not found or public.party_papel(mesa) is null then raise exception 'Você não está nesta mesa.'; end if;
+  if m.rodada = 0 then raise exception 'O combate não começou.'; end if;
+  if public.party_papel(mesa) <> 'mestre' and not (m.turno is not null and public.party_ini_pode(m.turno)) then
+    raise exception 'Só o Mestre ou quem está na vez passa o turno.';
+  end if;
+  ids := public.party_ini_ordem(mesa);
+  if cardinality(ids) = 0 then raise exception 'Ninguém na iniciativa.'; end if;
+  select i.*, coalesce(p.nome, i.nome) as rotulo into atual from public.party_iniciativa i left join public.personagens p on p.id = i.personagem_id where i.id = m.turno;
+  if found then
+    for d in delete from public.party_duracoes x where x.entrada_id = m.turno and x.fim = 'rodadas' and x.rodadas <= 1 returning x.nome loop
+      if not atual.oculto then
+        insert into public.party_acta (mesa_id, autor_id, tipo, texto) values (mesa, auth.uid(), 'entrada', d.nome || ' terminou (' || atual.rotulo || ').');
+      end if;
+    end loop;
+    update public.party_duracoes x set rodadas = x.rodadas - 1 where x.entrada_id = m.turno and x.fim = 'rodadas';
+  end if;
+  pos := array_position(ids, m.turno);
+  nova := m.rodada;
+  if pos is null or pos >= cardinality(ids) then
+    prox := ids[1];
+    if pos is not null then nova := m.rodada + 1; end if;
+  else prox := ids[pos + 1]; end if;
+  update public.party_mesas x set turno = prox, rodada = nova where x.id = mesa;
+  if nova <> m.rodada then
+    insert into public.party_acta (mesa_id, autor_id, tipo, texto) values (mesa, auth.uid(), 'entrada', 'Rodada ' || nova || '.');
+  end if;
+  perform public.party_ini_inicio_turno(prox);
+end $$;
+
+-- Início do turno de uma entrada: caem as marcas "até o início do próximo turno".
+create or replace function public.party_ini_inicio_turno(entrada bigint) returns void
+language plpgsql security definer set search_path = '' as $$
+declare e record; d record;
+begin
+  select i.*, coalesce(p.nome, i.nome) as rotulo into e from public.party_iniciativa i left join public.personagens p on p.id = i.personagem_id where i.id = entrada;
+  if not found then return; end if;
+  for d in delete from public.party_duracoes x where x.entrada_id = entrada and x.fim = 'inicio' returning x.nome loop
+    if not e.oculto then
+      insert into public.party_acta (mesa_id, autor_id, tipo, texto) values (e.mesa_id, auth.uid(), 'entrada', d.nome || ' terminou (' || e.rotulo || ').');
+    end if;
+  end loop;
+end $$;
+
+create or replace function public.party_ajustes_pendentes() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', a.id, 'personagem_id', a.personagem_id, 'campo', a.campo, 'delta', a.delta, 'condicao', a.condicao, 'ligar', a.ligar) order by a.id), '[]'::jsonb)
+  from public.party_ajustes a join public.personagens p on p.id = a.personagem_id
+  where a.aplicado_em is null and p.jogador_id = auth.uid();
+$$;
+
+create or replace function public.party_marcar_aplicados(ids jsonb) returns jsonb
+language sql security definer set search_path = '' as $$
+  with marcados as (
+    update public.party_ajustes a set aplicado_em = now()
+    from public.personagens p
+    where a.id in (select (x #>> '{}')::bigint from jsonb_array_elements(case when jsonb_typeof(ids) = 'array' then ids else '[]'::jsonb end) x)
+      and a.aplicado_em is null and p.id = a.personagem_id and p.jogador_id = auth.uid()
+    returning a.id, a.personagem_id, a.campo, a.delta, a.condicao, a.ligar)
+  select coalesce(jsonb_agg(jsonb_build_object('id', id, 'personagem_id', personagem_id, 'campo', campo, 'delta', delta, 'condicao', condicao, 'ligar', ligar) order by id), '[]'::jsonb) from marcados;
+$$;
+create or replace function public.party_ini_iniciar(mesa uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare ids bigint[];
+begin
+  if public.party_papel(mesa) is distinct from 'mestre' then raise exception 'Só o Mestre começa o combate.'; end if;
+  ids := public.party_ini_ordem(mesa);
+  if cardinality(ids) = 0 then raise exception 'Ninguém na iniciativa ainda.'; end if;
+  update public.party_mesas m set rodada = 1, turno = ids[1], ini_aberta = false where m.id = mesa;
+  insert into public.party_acta (mesa_id, autor_id, tipo, texto) values (mesa, auth.uid(), 'entrada', 'Combate começou · Rodada 1.');
+  perform public.party_ini_inicio_turno(ids[1]);
+end $$;
+
+create or replace function public.party_estado(mesa uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare papel text := public.party_papel(mesa); m record; cartas jsonb; ini jsonb; mesa_cartas jsonb;
+begin
+  if papel is null then raise exception 'Você não está nesta mesa.'; end if;
+  select * into m from public.party_mesas x where x.id = mesa;
+  select coalesce(jsonb_agg(c order by c->>'nome'), '[]'::jsonb) into cartas from (
+    select jsonb_build_object(
+      'id', p.id, 'nome', p.nome, 'divindade', p.divindade, 'linhagem', p.linhagem,
+      'jogador', coalesce(pf.discord_usuario, ''), 'meu', p.jogador_id = auth.uid(),
+      'sincronizada', r.personagem_id is not null, 'atualizado_em', r.atualizado_em,
+      'nivel', r.nivel, 'foto', r.foto,
+      'efeitos', coalesce(r.efeitos, '[]'::jsonb),
+      'pendentes', (select count(*) from public.party_ajustes a where a.personagem_id = p.id and a.aplicado_em is null),
+      'hp_pct', public.party_degrau(public.party_atual(p.id, 'hp'), r.hp_max),
+      'en_pct', public.party_degrau(public.party_atual(p.id, 'en'), r.en_max),
+      'san_pct', case when r.personagem_id is null then null else public.party_degrau(public.party_atual(p.id, 'san'), 100) end
+    ) || case when papel = 'mestre' or p.jogador_id = auth.uid() then jsonb_build_object(
+      'hp', public.party_atual(p.id, 'hp'), 'hp_max', r.hp_max,
+      'en', public.party_atual(p.id, 'en'), 'en_max', r.en_max,
+      'san', public.party_atual(p.id, 'san')) else '{}'::jsonb end as c
+    from public.party_membros pm
+    join public.personagens p on p.id = pm.personagem_id and p.excluido_em is null
+    left join public.perfis pf on pf.id = p.jogador_id
+    left join public.party_resumos r on r.personagem_id = p.id
+    where pm.mesa_id = mesa) x;
+  select coalesce(jsonb_agg(e order by (e->>'pos')::int), '[]'::jsonb) into ini from (
+    select jsonb_build_object(
+      'id', i.id, 'pos', array_position(public.party_ini_ordem(mesa), i.id), 'personagem_id', i.personagem_id,
+      'nome', coalesce(p.nome, i.nome), 'valor', i.valor, 'inimigo', i.inimigo, 'oculto', i.oculto,
+      'meu', p.jogador_id = auth.uid(),
+      'hp_pct', case when i.inimigo then public.party_degrau(i.hp, i.hp_max) end,
+      'duracoes', (select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'nome', d.nome, 'rodadas', d.rodadas, 'condicao', d.condicao, 'fim', d.fim, 'minha', d.autor_id = auth.uid()) order by d.id), '[]'::jsonb) from public.party_duracoes d where d.entrada_id = i.id)
+    ) || case when papel = 'mestre' and i.inimigo then jsonb_build_object('hp', i.hp, 'hp_max', i.hp_max) else '{}'::jsonb end as e
+    from public.party_iniciativa i left join public.personagens p on p.id = i.personagem_id
+    where i.mesa_id = mesa and (papel = 'mestre' or not i.oculto)) y;
+  select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'personagem_id', c.personagem_id, 'personagem', coalesce(p.nome, ''), 'titulo', c.titulo,
+           'subtitulo', c.subtitulo, 'texto', c.texto, 'custo', c.custo, 'arte', c.arte, 'criado_em', c.criado_em,
+           'meu', p.jogador_id = auth.uid()) order by c.id desc), '[]'::jsonb) into mesa_cartas
+    from (select * from public.party_cartas x where x.mesa_id = mesa order by x.id desc limit 12) c left join public.personagens p on p.id = c.personagem_id;
+  return jsonb_build_object('id', m.id, 'nome', m.nome, 'cena', m.cena, 'papel', papel, 'eu', auth.uid(), 'cartas', cartas,
+    'rodada', m.rodada, 'ini_aberta', m.ini_aberta,
+    'turno', case when m.turno is null then null when papel = 'mestre' or not coalesce((select i.oculto from public.party_iniciativa i where i.id = m.turno), false) then m.turno else -1 end,
+    'iniciativa', ini, 'mesa_cartas', mesa_cartas);
+end $$;
+
+revoke execute on function public.party_duracoes_ficha(), public.party_ini_inicio_turno(bigint) from public, anon, authenticated;
+revoke execute on function public.party_condicao_adicionar(bigint, text, text, text, int) from public, anon;
+grant execute on function public.party_condicao_adicionar(bigint, text, text, text, int) to authenticated;

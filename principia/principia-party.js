@@ -62,6 +62,8 @@
       enviados: new Map(),      // último resumo publicado, por personagem
       painel: null,             // 'nova' | 'add' | 'cena' | 'aviso' | null
       rascunhos: {},            // o que está digitado nos campos de ajuste das barras
+      condPara: null,           // entrada da iniciativa com o formulário de condição aberto
+      conds: null,              // condições do Core (carregadas quando precisa)
       iniVer: false,            // o Mestre abriu o painel da iniciativa (sem coleta nem combate)
       cartaAberta: null,        // carta da mesa aberta em tela cheia
       todos: null, busca: '',
@@ -116,6 +118,7 @@
         const coletava = T.est?.id === est?.id ? !!T.est.ini_aberta : undefined;
         T.est = est;
         if (coletava === false && est.ini_aberta && est.papel !== 'mestre') toast('O Mestre pediu iniciativa: role Iniciativa na ficha.');
+        if (!T.conds && (est.iniciativa || []).some(e => (e.duracoes || []).some(d => d.condicao))) carregarCondicoes();
         // Avisa quando chega a vez de um personagem meu.
         if (antes !== undefined && est.rodada > 0 && est.turno !== antes) {
           const vez = (est.iniciativa || []).find(e => e.id === est.turno);
@@ -267,6 +270,17 @@
         const texto = [];
         for (const a of meus) {
           const st = M.state;
+          // Condição marcada (ou terminada) na iniciativa: liga ou desliga na ficha.
+          if (a.campo === 'cond') {
+            if (!a.condicao) continue;
+            const lista = Array.isArray(st.conditions) ? st.conditions : [];
+            const tem = lista.includes(a.condicao);
+            if (a.ligar && !tem) st.conditions = [...lista, a.condicao];
+            else if (!a.ligar && tem) st.conditions = lista.filter(n => n !== a.condicao);
+            else continue;
+            texto.push(`${a.ligar ? '' : 'sem '}${a.condicao}`);
+            continue;
+          }
           if (a.campo === 'hp') M.setHp((Number(st.currentHp) || 0) + a.delta);
           else if (a.campo === 'en') M.setEnergy((Number(st.currentEnergy) || 0) + a.delta);
           else M.setSanity((Number(st.currentSanity ?? 100) || 0) + a.delta);
@@ -274,7 +288,7 @@
         }
         FG.salvar?.(); FG.render?.();
         await publicar(pid, M, true);
-        toast(`Ajuste aplicado em ${M.state.name || 'sua ficha'}: ${texto.join(', ')}.`);
+        if (texto.length) toast(`Mesa → ${M.state.name || 'sua ficha'}: ${texto.join(', ')}.`);
       } catch (e) { console.warn('[Contubernium] ajustes', e); }
       finally { conferindo = false; }
     }
@@ -359,6 +373,9 @@
       const efx = (c.efeitos || []).map(e => `<span class="pt-efx" title="${esc(e.de ? 'de ' + e.de : '')}">${esc(e.nome)}${e.turnos ? `<small>${e.turnos}t</small>` : ''}</span>`).join('');
       // O Mestre ajusta qualquer carta; o jogador, as próprias (sem ir até a ficha).
       const ed = sinc && nums && (ehMestre() || c.meu) ? c.id : '';
+      // Condições marcadas na iniciativa aparecem também na carta (só leitura).
+      const entIni = (T.est?.iniciativa || []).find(e => e.personagem_id === c.id);
+      const condsCarta = entIni ? marcas(entIni, true) : '';
       const { atual, prox } = vezes();
       const vez = atual?.personagem_id === c.id ? 'Na vez' : prox?.personagem_id === c.id ? 'Próximo' : '';
       const foto = c.foto || arte(c.divindade);
@@ -378,6 +395,7 @@
             ${barra('en', 'Energia', c.en_pct, nums ? c.en : null, c.en_max, c.en_max > 0 ? ed : '')}
             ${barra('san', 'Sanidade', c.san_pct, nums ? c.san : null, 100, ed)}
           </div>
+          ${condsCarta ? `<div class="pt-durs pt-carta-conds">${condsCarta}</div>` : ''}
           ${efx ? `<div class="pt-efxs">${efx}</div>` : ''}
           ${c.pendentes && nums ? `<p class="pt-carta-nota">${c.meu ? 'Abra a ficha para aplicar o ajuste.' : 'Ajuste aguardando a ficha do jogador.'}</p>` : ''}`
         : `<p class="pt-carta-nota">${c.meu ? 'Abra esta ficha em Minhas Fichas (na conta) para sincronizar.' : 'Ficha ainda não sincronizada.'}</p>`}
@@ -386,6 +404,54 @@
             ${ehMestre() ? `<button class="os-btn os-btn--ghost pt-icon-btn" type="button" data-pt="remover" aria-label="Tirar ${esc(c.nome)} da mesa" title="Tirar da mesa">${svg('close')}</button>` : ''}
           </div>` : ''}
       </article>`;
+    }
+
+    /* Condições (lista do Core, a mesma da ficha) e marcas com duração. */
+    const condDe = id => (T.conds || []).find(c => c.id === id);
+    async function carregarCondicoes() {
+      if (T.conds || T.condsCarregando) return;
+      T.condsCarregando = true;
+      try {
+        const D = window.FichaGuia?.S?.D || await window.FichaDados?.carregar?.();
+        T.conds = (D?.system?.conditions || []).map(c => ({ id: c.id, nome: c.name, texto: c.mechanic || '' }));
+      } catch (e) { console.warn('[Contubernium] condições', e); T.conds = []; }
+      T.condsCarregando = false;
+      if (WM.isOpen('contubernium')) render();
+    }
+    function marcas(e, soLer) {
+      const tira = d => !soLer && (ehMestre() || e.meu || d.minha);
+      return (e.duracoes || []).map(d => {
+        const quando = d.fim === 'inicio' ? 'até o início do próximo turno' : d.fim === 'manual' ? 'até alguém tirar' : `${d.rodadas} ${d.rodadas === 1 ? 'rodada restante' : 'rodadas restantes'} (desconta no fim do turno)`;
+        const info = condDe(d.condicao)?.texto;
+        const selo = d.fim === 'inicio' ? '<b aria-hidden="true">↻</b>' : d.fim === 'rodadas' ? `<b>${d.rodadas}</b>` : '';
+        return `<span class="pt-dur${d.condicao ? ' is-cond' : ''}" title="${esc((info ? info + '\n\n' : '') + quando[0].toUpperCase() + quando.slice(1))}">${esc(d.nome)} ${selo}${tira(d) ? `<button type="button" data-pt="dur-tirar" data-id="${d.id}" aria-label="Tirar ${esc(d.nome)}">×</button>` : ''}</span>`;
+      }).join('');
+    }
+    function guardarCond(f) {
+      if (!f) return;
+      T.condRasc = { cond: f.cond?.value || '', livre: f.livre?.value || '', fim: f.fim?.value || 'rodadas', rodadas: f.rodadas?.value || '1' };
+    }
+    function formCondicao(ini) {
+      const alvo = ini.find(e => e.id === T.condPara);
+      if (!alvo) return '';
+      if (!T.conds) { carregarCondicoes(); return '<p class="on-muted pt-ini-vazio">Carregando as condições…</p>'; }
+      // O que já foi escolhido sobrevive às atualizações da mesa.
+      const r = T.condRasc || {};
+      const fim = r.fim || 'rodadas';
+      const sel = (a, b) => a === b ? ' selected' : '';
+      return `<form class="pt-cond" data-pt-form="cond" data-ini="${alvo.id}">
+          <b class="pt-cond-tit">Condição em ${esc(alvo.nome)}</b>
+          <select name="cond" aria-label="Condição"><option value="">Escolha a condição…</option>${T.conds.map(c => `<option value="${esc(c.id)}"${sel(c.id, r.cond)}>${esc(c.nome)}</option>`).join('')}</select>
+          <input name="livre" maxlength="60" value="${esc(r.livre || '')}" placeholder="ou escreva (ex.: Bênção do Sol)" aria-label="Outra marca, escrita à mão">
+          <select name="fim" aria-label="Quando termina">
+            <option value="rodadas"${sel(fim, 'rodadas')}>Por rodadas</option>
+            <option value="inicio"${sel(fim, 'inicio')}>Até o início do próximo turno</option>
+            <option value="manual"${sel(fim, 'manual')}>Até alguém tirar</option>
+          </select>
+          <input name="rodadas" type="number" min="1" max="99" value="${esc(r.rodadas || '1')}" inputmode="numeric" aria-label="Rodadas" title="Desconta 1 no fim de cada turno de ${esc(alvo.nome)}"${fim !== 'rodadas' ? ' disabled' : ''}>
+          <p class="pt-cond-desc" aria-live="polite">${esc(condDe(r.cond)?.texto || '')}</p>
+          <div class="pt-painel-bts"><button class="os-btn" type="button" data-pt="cond-add" data-ini-alvo="${alvo.id}">Cancelar</button><button class="os-btn os-btn--primary" type="submit">Marcar</button></div>
+        </form>`;
     }
 
     /* Trilho de iniciativa: todos veem a ordem, quem está na vez e a rodada. */
@@ -404,7 +470,7 @@
       const itens = ini.map(e => {
         const agora = emCombate && atual?.id === e.id, depois = emCombate && prox?.id === e.id;
         const hp = e.inimigo && e.hp_pct != null ? `<span class="pt-ini-hp" title="${'hp' in e ? `${e.hp}/${e.hp_max} HP` : estadoHp(e.hp_pct)}"><i style="width:${e.hp_pct}%"></i></span>` : '';
-        const durs = (e.duracoes || []).map(d => `<span class="pt-dur" title="${d.rodadas} ${d.rodadas === 1 ? 'rodada' : 'rodadas'} restantes">${esc(d.nome)} <b>${d.rodadas}</b>${podeMexer(e) ? `<button type="button" data-pt="dur-tirar" data-id="${d.id}" aria-label="Tirar ${esc(d.nome)}">×</button>` : ''}</span>`).join('');
+        const durs = marcas(e);
         return `<li class="pt-ini-item${agora ? ' is-agora' : ''}${depois ? ' is-prox' : ''}${e.inimigo ? ' is-inimigo' : ''}${e.oculto ? ' is-oculto' : ''}${e.meu ? ' is-meu' : ''}" data-ini="${e.id}">
           <div class="pt-ini-top">
             ${podeMexer(e) ? `<button class="pt-ini-valor" type="button" data-pt="ini-valor" title="Mudar a iniciativa">${e.valor ?? '—'}</button>` : `<span class="pt-ini-valor">${e.valor ?? '—'}</span>`}
@@ -414,11 +480,11 @@
           </div>
           ${hp}
           ${durs ? `<div class="pt-durs">${durs}</div>` : ''}
-          ${podeMexer(e) ? `<div class="pt-ini-acoes">
-              <button type="button" data-pt="dur-add" title="Marcar duração (rodadas)">+ duração</button>
+          <div class="pt-ini-acoes">
+              <button type="button" data-pt="cond-add" title="Marcar condição ou efeito com duração"${T.condPara === e.id ? ' aria-pressed="true" class="is-on"' : ''}>+ condição</button>
               ${mestre && e.inimigo ? `${'hp' in e && e.hp_max ? '<button type="button" data-pt="ini-hp">HP</button>' : ''}<button type="button" data-pt="ini-oculto">${e.oculto ? 'Revelar' : 'Ocultar'}</button>` : ''}
-              <button type="button" data-pt="ini-tirar" aria-label="Tirar da ordem">×</button>
-            </div>` : ''}
+              ${podeMexer(e) ? '<button type="button" data-pt="ini-tirar" aria-label="Tirar da ordem">×</button>' : ''}
+            </div>
         </li>`;
       }).join('');
       const fora = (est.cartas || []).filter(c => (c.meu || mestre) && !ini.some(e => e.personagem_id === c.id));
@@ -457,6 +523,7 @@
         </div>
         ${aviso}
         ${ini.length ? `<ol class="pt-ini-lista">${itens}</ol>` : `<p class="on-muted pt-ini-vazio">${aberta ? 'Esperando as rolagens…' : 'Ninguém na ordem ainda.'}</p>`}
+        ${formCondicao(ini)}
         ${entrar || inimigo ? `<div class="pt-ini-forms">${entrar}${inimigo}</div>` : ''}
       </section>`;
     }
@@ -734,12 +801,12 @@
       }
       if (act === 'ini-oculto') { const atual = T.est?.iniciativa?.find(e => e.id === ini); return feito(() => rpc('party_ini_editar', { entrada: ini, oculto: !atual?.oculto }), atual?.oculto ? 'Inimigo revelado.' : 'Inimigo oculto.', turno); }
       if (act === 'ini-tirar') { const atual = T.est?.iniciativa?.find(e => e.id === ini); if (!confirm(`Tirar ${atual?.nome || 'esta entrada'} da ordem?`)) return; return feito(() => rpc('party_ini_remover', { entrada: ini }), null, turno); }
-      if (act === 'dur-add') {
-        const nome = prompt('Nome da duração (ex.: Bênção do Sol):');
-        if (!nome || !nome.trim()) return;
-        const r = Math.round(Number(prompt('Quantas rodadas? Desconta 1 no fim de cada turno de quem carrega.', '3')));
-        if (!r) return;
-        return feito(() => rpc('party_duracao_adicionar', { entrada: ini, nome: nome.trim(), rodadas: r }), null, turno);
+      if (act === 'cond-add') {
+        T.condPara = T.condPara === ini ? null : ini;
+        T.condRasc = null;
+        render();
+        if (T.condPara) $('.pt-cond [name="cond"]', body)?.focus();
+        return;
       }
       if (act === 'dur-tirar') return feito(() => rpc('party_duracao_remover', { duracao: Number(b.dataset.id) }), null, turno);
       const mc = Number(b.closest('[data-mc]')?.dataset.mc) || null;
@@ -784,6 +851,17 @@
         return feito(() => rpc('party_ini_inimigo', { mesa: T.mesa, nome: v('nome').trim(), valor: num('valor'), hp_max: num('hp'), oculto: !!f.elements.oculto?.checked }), null, { tipo: 'turno' });
       }
       if (tipo === 'aviso') return feito(() => rpc('party_avisar', { mesa: T.mesa, texto: v('texto') }), null, { tipo: 'acta' });
+      if (tipo === 'cond') {
+        const entrada = Number(f.dataset.ini);
+        const livre = v('livre').trim();
+        const c = livre ? null : condDe(v('cond'));
+        if (!livre && !c) { toast('Escolha a condição ou escreva o nome.'); f.elements.cond?.focus(); return; }
+        const fim = v('fim');
+        const rodadas = Math.round(Number(v('rodadas')));
+        if (fim === 'rodadas' && !(rodadas >= 1 && rodadas <= 99)) { toast('Informe de 1 a 99 rodadas.'); f.elements.rodadas?.focus(); return; }
+        T.condPara = null; T.condRasc = null;
+        return feito(() => rpc('party_condicao_adicionar', { entrada, nome: livre || c.nome, condicao: c?.id || null, fim, rodadas: fim === 'rodadas' ? rodadas : null }), null, { tipo: 'turno' });
+      }
       // Campo da barra, igual ao da ficha: −7 tira, +3 (ou 3) soma, =20 define.
       if (tipo === 'aj') {
         const campo = f.dataset.campo;
@@ -826,13 +904,20 @@
     });
     body.addEventListener('change', async ev => {
       const el = ev.target;
-      if (el.matches('[data-pt-mesa]')) { T.mesa = el.value; gravarLocal(CHAVE_MESA, T.mesa); T.est = null; T.acta = []; T.ultimo = 0; T.painel = null; T.rascunhos = {}; render(); return recarregar(true); }
+      if (el.matches('[data-pt-mesa]')) { T.mesa = el.value; gravarLocal(CHAVE_MESA, T.mesa); T.est = null; T.acta = []; T.ultimo = 0; T.painel = null; T.rascunhos = {}; T.condPara = null; render(); return recarregar(true); }
       if (el.matches('[data-pt-fichamodo]')) { gravarLocal(CHAVE_FICHA, el.value); toast(el.value === 'nao' ? 'As rolagens da ficha não vão mais para a Acta.' : `Rolagens da ficha: ${el.value === 'mestre' ? 'só o Mestre vê' : 'públicas'}.`); return; }
       if (el.matches('[data-pt-nivel]')) {
         const nivel = el.value;
         const txt = { dono: 'Só os Donos veem o Contubernium.', mestre: 'Mestres e Donos já veem o Contubernium.', todos: 'Todos os membros já veem o Contubernium.' }[nivel];
         if (nivel !== 'dono' && !confirm(`${txt}\n\nConfirmar a liberação?`)) { el.value = T.info.nivel; return; }
         try { await rpc('party_definir_nivel', { novo: nivel }); toast(txt); await carregarMesas(); render(); } catch (e) { toast(msgErro(e)); el.value = T.info.nivel; }
+        return;
+      }
+      if (el.closest('[data-pt-form="cond"]')) {
+        guardarCond(el.form);
+        const f = el.form;
+        if (el.name === 'cond') { const d = $('.pt-cond-desc', f); if (d) d.textContent = condDe(el.value)?.texto || ''; if (el.value) f.livre.value = ''; }
+        if (el.name === 'fim') f.rodadas.disabled = el.value !== 'rodadas';
         return;
       }
       if (el.closest('[data-pt-form="rolar"]')) { const f = el.form; Object.assign(T.rolar, { modo: f.modo.value, pid: f.pid.value }); }
@@ -842,6 +927,7 @@
     });
     body.addEventListener('input', ev => {
       if (ev.target.matches('[data-pt-aj]')) { T.rascunhos[ev.target.name] = ev.target.value; return; }
+      if (ev.target.closest('[data-pt-form="cond"]')) { guardarCond(ev.target.form); return; }
       if (ev.target.matches('[data-pt-busca]')) {
         T.busca = ev.target.value;
         const pos = ev.target.selectionStart;
