@@ -118,13 +118,34 @@
       if (dias === 1) return 'Ontem';
       return d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
     }
-    const previa = c => !c.ultima ? 'Conversa nova. Diga olá!' : c.ultima.apagada ? 'Mensagem apagada' : c.ultima.texto;
+    /* Formatação como no Discord: ***negrito e itálico***, **negrito**, *itálico* ou _itálico_,
+       __sublinhado__, ~~riscado~~, ||spoiler||, `código` e ```bloco```.
+       O texto é escapado antes; só estas marcas viram HTML. */
+    function formatar(txt) {
+      const guardados = [];
+      const guardar = html => `\u0000${guardados.push(html) - 1}\u0000`;
+      let s = esc(txt);
+      s = s.replace(/```(?:[a-z0-9]+\n)?([\s\S]+?)```/gi, (_, c) => guardar(`<code class="im-code im-code--bloco">${c.replace(/^\n+|\n+$/g, '')}</code>`));
+      s = s.replace(/`([^`\n]+)`/g, (_, c) => guardar(`<code class="im-code">${c}</code>`));
+      s = s.replace(/\|\|([\s\S]+?)\|\|/g, '<span class="im-spoiler" role="button" tabindex="0" aria-label="Spoiler: toque para ver">$1</span>');
+      s = s.replace(/\*\*\*(?=\S)([\s\S]*?\S)\*\*\*/g, '<b><i>$1</i></b>');
+      s = s.replace(/\*\*(?=\S)([\s\S]*?\S)\*\*/g, '<b>$1</b>');
+      s = s.replace(/__(?=\S)([\s\S]*?\S)__/g, '<u>$1</u>');
+      s = s.replace(/~~(?=\S)([\s\S]*?\S)~~/g, '<s>$1</s>');
+      s = s.replace(/(^|[^\w*])\*(?=\S)([^*\n]*?\S)\*(?![\w*])/g, '$1<i>$2</i>');
+      s = s.replace(/(^|[^\w])_(?=\S)([^_\n]*?\S)_(?!\w)/g, '$1<i>$2</i>');
+      return s.replace(/\u0000(\d+)\u0000/g, (_, i) => guardados[i]);
+    }
+    // Prévia na lista: sem as marcas e com o spoiler escondido.
+    const semMarcas = t => String(t || '').replace(/\|\|[\s\S]+?\|\|/g, '▒▒▒').replace(/```(?:[a-z0-9]+\n)?([\s\S]+?)```/gi, '$1')
+      .replace(/(\*\*\*|\*\*|__|~~|`)(?=\S)([\s\S]*?\S)\1/g, '$2').replace(/(^|[^\w*])[*_](?=\S)([^*_\n]*?\S)[*_](?![\w*])/g, '$1$2');
+    const previa = c => !c.ultima ? 'Conversa nova. Diga olá!' : c.ultima.apagada ? 'Mensagem apagada' : semMarcas(c.ultima.texto);
     function previaGrupo(g) {
       const u = g.ultima;
       if (!u) return 'Grupo novo.';
       if (u.tipo === 'sistema') return `<i>${esc(u.texto)}</i>`;
       if (u.apagada) return '<i>Mensagem apagada</i>';
-      return `<b class="im-prev-autor">${u.minha ? 'Você' : esc(u.autor_nome || '?')}:</b> ${esc(u.texto)}`;
+      return `<b class="im-prev-autor">${u.minha ? 'Você' : esc(u.autor_nome || '?')}:</b> ${esc(semMarcas(u.texto))}`;
     }
     const vazio = (titulo, texto, extra = '') => `<div class="on-empty im-empty"><span class="on-empty-seal" aria-hidden="true"></span><h2>${titulo}</h2><p>${texto}</p>${extra}</div>`;
     const carregando = txt => `<div class="on-loading" role="status"><span class="on-spin" aria-hidden="true"></span>${esc(txt)}</div>`;
@@ -476,7 +497,7 @@
           ${grupo && !m.minha ? `<span class="im-msg-av">${mesmoLado ? '' : avatar({ nome: m.autor_nome, cor: m.autor_cor, foto: m.autor_foto })}</span>` : ''}
           <div class="im-msg-col">
             ${nomeAutor ? `<small class="im-autor${grupo ? ' im-cor-' + esc(m.autor_cor || 'cinza') : ''}">${esc(nomeAutor)}</small>` : ''}
-            <div class="im-bolha">${m.apagada && !autorNome ? '<i>Mensagem apagada</i>' : esc(m.texto)}${m.apagada && autorNome ? ' <em class="im-tag">apagada</em>' : ''}${estado ? `<span class="im-bolha-meta">${esc(hora(m.em))}${tiques(estado)}</span>` : ''}</div>
+            <div class="im-bolha">${m.apagada && !autorNome ? '<i>Mensagem apagada</i>' : formatar(m.texto)}${m.apagada && autorNome ? ' <em class="im-tag">apagada</em>' : ''}${estado ? `<span class="im-bolha-meta">${esc(hora(m.em))}${tiques(estado)}</span>` : ''}</div>
             <span class="im-hora">${legenda ? `<b class="im-visto is-${estado}"${quemLeu ? ` title="Visualizada por: ${esc(quemLeu)}"` : ''}>${esc(legenda)}</b>` : estado ? '' : esc(quando(m.em))}${m.minha && !m.apagada && !autorNome ? `<button type="button" class="im-apagar" data-im="apagar" data-id="${m.id}" title="Apagar para todos">Apagar</button>` : ''}</span>
           </div>
         </div>`;
@@ -498,7 +519,7 @@
           <div class="im-digitando" aria-hidden="true" hidden><span></span><span></span><span></span></div>
           <form class="im-compor" data-im-form="enviar">
             <label class="os-vh" for="imTexto">Mensagem</label>
-            <textarea id="imTexto" name="texto" rows="1" maxlength="${LIMITE}"></textarea>
+            <textarea id="imTexto" name="texto" rows="1" maxlength="${LIMITE}" title="Formatação: **negrito**, *itálico*, __sublinhado__, ~~riscado~~, ||spoiler||, \`código\`"></textarea>
             <small class="im-cont" aria-live="polite"></small>
             <button class="im-enviar" type="submit" aria-label="Enviar"><svg class="os-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
           </form>
@@ -1127,6 +1148,16 @@
       recarregarTudo();
     }, 5000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && uid() && membro()) { agendarRecarga(300); } });
+
+    // Spoiler: toque (ou Enter/Espaço) revela.
+    const revelar = ev => {
+      const sp = ev.target.closest?.('.im-spoiler');
+      if (!sp || (ev.type === 'keydown' && ev.key !== 'Enter' && ev.key !== ' ')) return;
+      ev.preventDefault(); ev.stopPropagation();
+      sp.classList.add('is-visto'); sp.removeAttribute('role'); sp.removeAttribute('tabindex'); sp.removeAttribute('aria-label');
+    };
+    body.addEventListener('click', revelar, true);
+    body.addEventListener('keydown', revelar, true);
 
     /* ---------------------------------------------------------------- integração */
     let contaDe = undefined;

@@ -306,3 +306,16 @@ html[data-theme="light"] .im-autor[class*="im-cor-"]{filter:none}
 .im-link--perigo:hover{color:var(--os-red-hi)}
 .im-tag--admin{background:rgba(79,192,108,.16);color:#4fc06c;vertical-align:1px}
 .im-contato-pe{padding-top:6px}
+
+/* ---------- Formatação das mensagens (como no Discord) ---------- */
+.im-bolha b{font-weight:700}
+.im-bolha u{text-underline-offset:2px}
+.im-code{padding:1px 5px;border-radius:5px;background:rgba(127,127,127,.18);font:500 12.5px/1.4 var(--os-font-mono)}
+.im-code--bloco{display:block;margin:4px 0;padding:8px 10px;white-space:pre-wrap;overflow-x:auto}
+.im-msg.is-minha .im-code{background:rgba(0,0,0,.22)}
+.im-spoiler{cursor:pointer;border-radius:4px;padding:0 2px;background:var(--os-win-ink);color:transparent;transition:background .2s,color .2s}
+.im-spoiler *{visibility:hidden}
+.im-msg.is-minha .im-spoiler{background:rgba(0,0,0,.55)}
+.im-spoiler:focus-visible{outline:2px solid var(--os-focus)}
+.im-spoiler.is-visto{cursor:auto;background:rgba(127,127,127,.2);color:inherit}
+.im-spoiler.is-visto *{visibility:visible}
