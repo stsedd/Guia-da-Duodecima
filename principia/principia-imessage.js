@@ -962,15 +962,51 @@
       } catch { /* sem áudio */ }
     }
     // Chegou um chamado agora, de outra pessoa, numa conversa do perfil em uso: treme a tela.
-    function talvezTremer(m, lista, nome) {
-      if (!m || especial(m.texto)?.tipo !== 'chamar' || m.apagada_em) return;
-      if (!m.autor || m.autor === M.perfil || M.perfis.some(p => p.id === m.autor)) return;
-      if (Date.now() - new Date(m.criada_em || Date.now()).getTime() > 60000) return;
-      const alvo = lista.find(x => x.id === (m.conversa_id || m.grupo_id));
-      if (!alvo) return;
-      tremer(document.getElementById('osDesktop') || document.body, true);
-      toast(`${nome(alvo, m) || 'Alguém'} está chamando sua atenção no iMessage!`);
+    // Vale para qualquer personagem da conta, com o iMessage aberto ou não: procura em qual dos meus
+    // perfis está a conversa (com as mesmas funções da lista, em cache por 1 minuto). Para Donos, que
+    // recebem todas as conversas no tempo real, isso também evita tremer com chamados entre outras pessoas.
+    let mapaChamados = null;
+    async function ondeEsta(id, tipo, recarregar) {
+      if (!M.perfis.length) { try { await carregarMeus(); } catch { return null; } }
+      if (recarregar || !mapaChamados || Date.now() - mapaChamados.em > 60000) {
+        const lista = await Promise.all(M.perfis.filter(p => p.ativo !== false).map(async p => ({
+          p,
+          dms: await rpc('imsg_conversas_de', { perfil: p.id }).catch(() => []),
+          grupos: await rpc('imsg_grupos_de', { perfil: p.id }).catch(() => [])
+        })));
+        mapaChamados = { em: Date.now(), lista };
+      }
+      for (const { p, dms, grupos } of mapaChamados.lista) {
+        const achado = (tipo === 'dm' ? dms : grupos || []).find(x => x.id === id);
+        if (achado) return { perfil: p, conversa: achado };
+      }
+      return recarregar ? null : ondeEsta(id, tipo, true);
     }
+    let chamadoPendente = null;
+    async function talvezTremer(m, tipo) {
+      if (!m || especial(m.texto)?.tipo !== 'chamar' || m.apagada_em || !m.autor) return;
+      if (Date.now() - new Date(m.criada_em || Date.now()).getTime() > 90000) return;
+      if (M.perfis.some(p => p.id === m.autor)) return; // fui eu (ou outro personagem meu)
+      const onde = await ondeEsta(tipo === 'dm' ? m.conversa_id : m.grupo_id, tipo).catch(() => null);
+      if (!onde) return;
+      const quem = tipo === 'dm' ? onde.conversa.outro?.nome : (M.grupoDet?.membros || []).find(x => x.id === m.autor)?.nome;
+      const texto = tipo === 'dm'
+        ? `${quem || 'Alguém'} está chamando a atenção de ${onde.perfil.nome} no iMessage!`
+        : `${quem || 'Alguém'} chamou a atenção do grupo ${onde.conversa.nome || ''} (${onde.perfil.nome}) no iMessage!`;
+      // Com o site em segundo plano, treme quando a pessoa voltar (até 1 minuto depois).
+      if (document.visibilityState === 'hidden') { chamadoPendente = { texto, em: Date.now() }; return; }
+      avisarChamado(texto);
+    }
+    function avisarChamado(texto) {
+      tremer(document.getElementById('osDesktop') || document.body, true);
+      toast(texto);
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible' || !chamadoPendente) return;
+      const c = chamadoPendente;
+      chamadoPendente = null;
+      if (Date.now() - c.em < 60000) setTimeout(() => avisarChamado(c.texto), 250);
+    });
 
     /* Atalhos de formatação (como no Discord): envolve a seleção com as marcas, ou tira se já estiver. */
     const ATALHOS = [
@@ -1236,7 +1272,7 @@
     }
     function aoChegar(ev) {
       const m = ev.new || {};
-      if (ev.eventType === 'INSERT' && M.modo === 'perfil') talvezTremer(m, M.conversas, c => c.outro?.nome);
+      if (ev.eventType === 'INSERT') talvezTremer(m, 'dm');
       if (M.modo === 'perfil' && M.tipo === 'dm' && m.conversa_id && m.conversa_id === M.conversa) {
         const minha = m.autor === M.perfil;
         const local = { id: m.id, texto: m.texto, apagada: !!m.apagada_em, minha, em: m.criada_em };
@@ -1251,7 +1287,7 @@
     }
     function aoChegarGrupo(ev) {
       const m = ev.new || {};
-      if (ev.eventType === 'INSERT' && M.modo === 'perfil' && m.tipo !== 'sistema') talvezTremer(m, M.grupos, (g, x) => (M.grupoDet?.id === g.id ? M.grupoDet.membros.find(p => p.id === x.autor)?.nome : '') || `alguém no grupo ${g.nome}`);
+      if (ev.eventType === 'INSERT' && m.tipo !== 'sistema') talvezTremer(m, 'grupo');
       if (M.modo === 'perfil' && M.tipo === 'grupo' && m.grupo_id && m.grupo_id === M.conversa) {
         const minha = m.autor === M.perfil;
         const quem = (M.grupoDet?.membros || []).find(x => x.id === m.autor);
@@ -1357,7 +1393,8 @@
       const antes = w.onState;
       w.onState = aberto => { antes?.(aberto); if (aberto) setTimeout(marcarLida, 400); };
     }
-    P.imessage = { estado: M, recarregar: recarregarTudo };
+    // aoReceberChamado: o que o tempo real chama ao receber uma mensagem (só treme se for um chamado de verdade numa conversa minha).
+    P.imessage = { estado: M, recarregar: recarregarTudo, aoReceberChamado: talvezTremer };
   }
 
   if (window.PRINCIPIA && window.PRINCIPIA.api) start();
