@@ -6,9 +6,10 @@
      1. reescreve no CSSOM as cores da família do vermelho em todas as folhas
         do próprio site (mesmo seletor, mesma ordem, mesma especificidade),
         guardando o texto original de cada regra para desfazer;
-     2. tinge os neutros quentes (fundos, linhas, papel) com o matiz escolhido;
-     3. recolore só os pixels vermelhos do papel de parede, dos ícones, das
-        marcas e das artes HQ (a ilustração por cima fica intacta).
+     2. deixa os neutros quentes (fundos, linhas, papel) em preto e branco de
+        verdade, com um pouco mais de contraste;
+     3. recolore só os pixels vermelhos do papel de parede SPQR (a colagem por
+        cima fica intacta). Ícones, marcas e artes HQ não mudam.
    Cores com significado fixo (vida, sanidade, alertas, cores escolhidas pelo
    jogador em notas e conversas) ficam fora — ver EXCLUIR.
    Precisa rodar DEPOIS dos <link rel="stylesheet"> do <head>: assim as folhas
@@ -35,8 +36,9 @@
   const EXCLUIR = /\.os-badge|\.im-ponto|\.im-n(?![\w-])|\.im-cor-|\.nt-cor-|\.on-badge--|\.sanity-scale|\.affinity-axis|\.kind-|\.pt(?![\w-])/;
   const PROPS_FIXAS = /^--(tone-|band|pt-hp|im-c|nt-c|fg-ok|fg-warn|fg-blue|fg-gold)/;
 
-  /* Imagens com fundo/moldura vermelha que acompanham a cor. */
-  const IMG_TEMA = /assets\/principia\/(icons\/|brand\/mark-red|wallpaper-spqr|hq\/)/;
+  /* Só o papel de parede da área de trabalho acompanha a cor; ícones, marcas e
+     artes HQ ficam nas cores originais (pedido de 29/11: tema, não filtro). */
+  const IMG_TEMA = /assets\/principia\/wallpaper-spqr/;
 
   /* ------------------------------------------------------------------ cor */
   const lin = c => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
@@ -96,15 +98,20 @@
     };
   }
 
+  /* Neutros (fundos, linhas, papel, texto): perdem o tom quente da Legião e
+     viram preto e branco de verdade — escuros um pouco mais escuros, claros um
+     pouco mais claros, meio-tons quase iguais (as linhas continuam visíveis). */
+  const contraste = L => L <= 0.4 ? L * 0.85 : L >= 0.8 ? 1 - (1 - L) * 0.7 : 0.34 + (L - 0.4) * 1.3;
+
   /* Transforma uma cor. imagem = true: só a família do vermelho (a arte fica). */
   function mapear(r, g, b, imagem) {
     const c = lch(r, g, b);
-    if (c.C < 0.008) return null;
     let w, L2 = c.L, C2, h2 = T.h;
     if (c.C < 0.05) {
       if (imagem) return null;
-      if (!(c.h <= 105 || c.h >= 340)) return null;
-      w = 1; C2 = T.cinza ? c.C * 0.15 : c.C * T.kN;
+      if (c.C >= 0.008 && !(c.h <= 105 || c.h >= 340)) return null;   // neutros frios têm cor própria
+      if (c.L <= 0.001 || c.L >= 0.999) return null;                    // preto e branco puros
+      w = 1; C2 = c.C < 0.008 ? 0 : c.C * 0.08; L2 = contraste(c.L);
     } else {
       const d = distH(c.h, BASE.h);
       w = d <= 22 ? 1 : d >= 38 ? 0 : (38 - d) / 16;
@@ -257,7 +264,7 @@
     }
     /* Cópias recoloridas ficam no Cache Storage (por cor): a partir da segunda
        visita a troca é instantânea. Só a cor em uso é guardada. */
-    const CACHE = 'guia-tema-v1';
+    const CACHE = 'guia-tema-v2';
     const temCache = 'caches' in window && window.isSecureContext;
     const chave = (a, cor) => a + (a.includes('?') ? '&' : '?') + 'tema=' + cor.slice(1);
     async function obter(a, cor) {
@@ -276,6 +283,7 @@
     async function limparCache() {
       if (!temCache) return;
       try {
+        for (const n of await caches.keys()) if (n.startsWith('guia-tema-') && n !== CACHE) caches.delete(n);   // versões antigas (ícones/HQ)
         const c = await caches.open(CACHE);
         const manter = corAtual ? 'tema=' + corAtual.slice(1) : null;
         for (const req of await c.keys()) if (!manter || !req.url.endsWith(manter)) c.delete(req);

@@ -47,13 +47,13 @@
   <style id="guide-stabilization-v251-styles"></style>
   <style id="lineage-core-v25-styles"></style>
   <!-- Camada Principia (interface de terminal). -->
-  <link rel="stylesheet" href="principia/principia.css?v=2.8.0">
+  <link rel="stylesheet" href="principia/principia.css?v=2.9.0">
   <link rel="stylesheet" href="principia/principia-online.css?v=1.2.0">
   <link rel="stylesheet" href="principia/principia-imessage.css?v=1.3.0">
   <link rel="stylesheet" href="principia/principia-party.css?v=1.1.0">
   <link rel="stylesheet" href="principia/ficha/ficha.css?v=1.4.7">
   <!-- Cor do tema: roda depois das folhas para recolorir antes da primeira pintura. -->
-  <script src="principia/principia-tema.js?v=1.0.1"></script>
+  <script src="principia/principia-tema.js?v=1.1.0"></script>
 </head>
 <body class="os-body">
 <a class="skip-link" href="#content">Pular para o conteúdo</a>
@@ -296,9 +296,10 @@
           <div class="os-walls" role="group" aria-label="Papel de parede">
             <button type="button" data-wall-set="spqr" aria-pressed="true"><i class="os-wall-sw os-wall-sw--spqr"></i>SPQR</button>
             <button type="button" data-wall-set="lacre" aria-pressed="false"><i class="os-wall-sw os-wall-sw--lacre"></i>Lacre</button>
-            <button type="button" data-wall-set="purpura" aria-pressed="false"><i style="background:url('assets/principia/brand/mark-white-128.webp') center/34% no-repeat,radial-gradient(circle at 50% 40%,#9b45e2,#7c20cb 45%,#36096a)"></i>Púrpura</button>
-            <button type="button" data-wall-set="onix" aria-pressed="false"><i style="background:url('assets/principia/brand/mark-red-512.webp') center/34% no-repeat,radial-gradient(circle at 50% 40%,#2e2023,#140d0f 50%,#050304)"></i>Ônix</button>
+            <button type="button" data-wall-set="purpura" aria-pressed="false"><i class="os-wall-sw os-wall-sw--purpura"></i>Púrpura</button>
+            <button type="button" data-wall-set="onix" aria-pressed="false"><i class="os-wall-sw os-wall-sw--onix"></i>Ônix</button>
           </div>
+          <button class="os-btn os-pref-more" type="button" data-app="papel">Sua imagem e mais opções…</button>
         </section>
         <section>
           <h3>Comportamento</h3>
@@ -320,6 +321,20 @@
         </section>
       </div>
     </div>
+    <div class="os-resize" data-resize aria-hidden="true"></div>
+  </section>
+
+  <section class="os-win os-util" data-win="papel" role="dialog" aria-modal="false" aria-labelledby="osPapelTitle">
+    <div class="os-titlebar" data-drag>
+      <span class="os-win-seal" aria-hidden="true"></span>
+      <div class="os-win-title"><b id="osPapelTitle">Papel de parede</b><small>Área de trabalho</small></div>
+      <div class="os-winctl">
+        <button class="os-wbtn os-wbtn--min" type="button" data-win-action="min" aria-label="Minimizar" title="Minimizar"><svg class="os-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
+        <button class="os-wbtn os-wbtn--close" type="button" data-win-action="close" aria-label="Fechar" title="Fechar"><svg class="os-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
+      </div>
+    </div>
+    <div class="os-win-body"><div class="os-papel" id="osPapel"></div></div>
+    <input type="file" id="osPapelFile" accept="image/*" hidden>
     <div class="os-resize" data-resize aria-hidden="true"></div>
   </section>
 
@@ -520,10 +535,11 @@
 <script src="guide-editorial-v273.js?v=2.7.8"></script>
 
 <!-- Camada Principia: área de trabalho, janelas, busca e celular. -->
-<script src="principia/principia.js?v=3.12.0"></script>
+<script src="principia/principia.js?v=3.13.0"></script>
 <script src="principia/principia-notas.js?v=1.0.0"></script>
 <!-- Ícones livres na área de trabalho (arrastar, grade ou livre). -->
 <script src="principia/principia-icones.js?v=1.0.1"></script>
+<script src="principia/principia-papel.js?v=1.0.0"></script>
 <!-- Minha Ficha: regras copiadas da Ficha Oficial (motor.js), dados do Core (dados.js) e as abas da ficha. -->
 <script src="principia/ficha/dados.js?v=1.0.0"></script>
 <script src="principia/ficha/efeitos.js?v=6"></script>

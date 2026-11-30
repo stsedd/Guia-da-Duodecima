@@ -85,6 +85,11 @@ html[data-wall="purpura"] .os-wall-art{background:radial-gradient(120% 90% at 50
 html[data-wall="onix"] .os-wall-art{background:radial-gradient(120% 90% at 50% 40%,#2e2023 0%,#140d0f 46%,#050304 100%)}
 html[data-wall="lacre"] .os-wall-art::after,html[data-wall="purpura"] .os-wall-art::after{opacity:.16}
 html[data-wall="onix"] .os-wall-art::after{opacity:.12;background-image:url('../assets/principia/brand/mark-red-512.webp')}
+/* Com outra cor de tema, a marca do Ônix é desenhada na cor do tema (máscara) em vez da imagem vermelha. */
+html[data-cor][data-wall="onix"] .os-wall-art::after{background:var(--os-red-hi);-webkit-mask:url('../assets/principia/brand/mark-white-512.webp') center/contain no-repeat;mask:url('../assets/principia/brand/mark-white-512.webp') center/contain no-repeat}
+/* Imagem do próprio jogador (principia-papel.js guarda no aparelho e preenche --wall-propria). */
+html[data-wall="propria"] .os-wall-art{background:#0b0a0a var(--wall-propria,none) center/cover no-repeat}
+html[data-wall="propria"] .os-wall-art::after{opacity:0}
 @keyframes os-grain{0%{transform:translate(0,0)}17%{transform:translate(-4%,3%)}33%{transform:translate(3%,-5%)}50%{transform:translate(-2%,5%)}67%{transform:translate(5%,1%)}83%{transform:translate(-5%,-2%)}100%{transform:translate(0,0)}}
 
 /* ---------- Barra de menus ---------- */
@@ -349,8 +354,41 @@ html[data-theme="light"] .os-secnav .os-secnav-group{color:#8a6528}
 .os-walls button[aria-pressed="true"]{color:var(--os-win-ink)}
 .os-walls button[aria-pressed="true"] i{border-color:var(--os-red-hi);box-shadow:0 0 0 3px rgba(211,17,42,.25)}
 .os-walls button:focus-visible i{outline:2px solid var(--os-focus);outline-offset:2px}
-.os-walls .os-wall-sw--spqr{background-image:url('../assets/principia/wallpaper-spqr.webp')}
-.os-walls .os-wall-sw--lacre{background:url('../assets/principia/brand/mark-white-128.webp') center/34% no-repeat,radial-gradient(circle at 50% 40%,#c8101f,#a50009 45%,#4e0007)}
+.os-wall-sw{position:relative;overflow:hidden}
+.os-wall-sw.os-wall-sw--spqr{background:#7d0008 url('../assets/principia/wallpaper-spqr.webp') center/cover no-repeat}
+.os-wall-sw.os-wall-sw--lacre{background:url('../assets/principia/brand/mark-white-128.webp') center/34% no-repeat,radial-gradient(circle at 50% 40%,#c8101f,#a50009 45%,#4e0007)}
+.os-wall-sw.os-wall-sw--purpura{background:url('../assets/principia/brand/mark-white-128.webp') center/34% no-repeat,radial-gradient(circle at 50% 40%,#9b45e2,#7c20cb 45%,#36096a)}
+.os-wall-sw.os-wall-sw--onix{background:radial-gradient(circle at 50% 40%,#2e2023,#140d0f 50%,#050304)}
+.os-wall-sw.os-wall-sw--onix::after{content:"";position:absolute;inset:0;background:url('../assets/principia/brand/mark-red-512.webp') center/34% no-repeat}
+html[data-cor] .os-wall-sw--onix::after{background:var(--os-red-hi);-webkit-mask:url('../assets/principia/brand/mark-white-512.webp') center/34% no-repeat;mask:url('../assets/principia/brand/mark-white-512.webp') center/34% no-repeat}
+.os-wall-sw.os-wall-sw--propria{background:#16171a var(--wall-propria,none) center/cover no-repeat}
+.os-pref-more{margin-top:10px}
+/* Janela "Papel de parede" (principia-papel.js) */
+.os-papel{display:grid;gap:18px;padding:20px 20px 24px}
+.os-papel-intro{margin:0;font:500 13px/1.5 var(--os-font-ui);color:var(--os-win-muted)}
+.os-papel-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.os-papel-op{all:unset;box-sizing:border-box;display:grid;gap:8px;cursor:pointer;font:600 13px/1.2 var(--os-font-ui);color:var(--os-win-muted)}
+.os-papel-op .os-wall-sw{display:block;width:100%;aspect-ratio:16/10;border-radius:12px;border:2px solid transparent;box-shadow:0 0 0 1px var(--os-win-line),0 8px 20px rgba(0,0,0,.18);transition:transform .25s var(--os-out),box-shadow .25s}
+.os-papel-op:hover .os-wall-sw{transform:translateY(-2px)}
+.os-papel-op>span:not(.os-papel-vazio){display:flex;align-items:center;justify-content:space-between;gap:8px}
+.os-papel-op small{font:500 11.5px/1.3 var(--os-font-ui);color:var(--os-win-muted)}
+.os-papel-op[aria-pressed="true"]{color:var(--os-win-ink)}
+.os-papel-op[aria-pressed="true"] .os-wall-sw{border-color:var(--os-red-hi);box-shadow:0 0 0 3px rgba(211,17,42,.25),0 8px 20px rgba(0,0,0,.18)}
+.os-papel-op[aria-pressed="true"]>span:not(.os-papel-vazio)::after{content:"Em uso";font:700 9.5px/1 var(--os-font-ui);letter-spacing:.14em;text-transform:uppercase;color:var(--os-red-hi)}
+.os-papel-op:focus-visible .os-wall-sw{outline:2px solid var(--os-focus);outline-offset:2px}
+.os-papel-vazio{display:grid;place-items:center;align-content:center;gap:6px;width:100%;aspect-ratio:16/10;border-radius:12px;border:2px dashed var(--os-win-line);background:var(--os-win-soft);color:var(--os-win-muted);font:600 12.5px/1.3 var(--os-font-ui);text-align:center;transition:border-color .2s,color .2s}
+.os-papel-vazio .os-svg{width:26px;height:26px}
+.os-papel-vazio small{display:block;font:500 11px/1.3 var(--os-font-ui);opacity:.8}
+.os-papel-op:hover .os-papel-vazio,.os-papel.is-drop .os-papel-vazio{border-color:var(--os-red-hi);color:var(--os-win-ink)}
+.os-papel-acoes{display:flex;flex-wrap:wrap;gap:8px}
+.os-papel-acoes[hidden]{display:none}
+.os-papel-nota{margin:0;font:500 12px/1.5 var(--os-font-ui);color:var(--os-win-muted)}
+@media (max-width:520px){.os-papel{padding:16px}.os-papel-grade{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.os-papel-op small{display:none}.os-papel-vazio small{display:block}}
+/* Menu do botão direito na área de trabalho */
+.os-ctx{position:fixed;z-index:3000;min-width:230px;padding:6px;border-radius:12px;background:var(--os-menu-bg);border:1px solid var(--os-menu-line);box-shadow:0 18px 40px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);animation:os-ctx-in .16s var(--os-out)}
+.os-ctx[hidden]{display:none}
+@keyframes os-ctx-in{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+html[data-motion="reduce"] .os-ctx{animation:none}
 /* Cor do tema (principia-tema.js). As amostras usam a cor real de cada opção (estilo inline). */
 .os-cores{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .os-cores button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:9px;min-height:40px;padding:6px 10px 6px 6px;border-radius:11px;cursor:pointer;background:var(--os-win-soft);border:1px solid var(--os-win-line);font:600 12.5px/1.15 var(--os-font-ui);color:var(--os-win-muted);transition:border-color .2s,color .2s,transform .2s}
