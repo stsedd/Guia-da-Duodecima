@@ -59,7 +59,7 @@
             <details class="fg-box"><summary class="fg-label" style="cursor:pointer">Desativar Magia</summary><p class="fg-muted" style="font-size:12.5px;margin:8px 0">As magias continuam guardadas; só deixam de contar na ficha.</p><button class="fg-btn fg-btn--sm fg-btn--danger" type="button" data-a="magia-desativar">Desativar</button></details>
           </div>
           <div class="fg-sec">
-            <div class="fg-sec-head"><h3 class="fg-h">Grimório</h3><div class="fg-actions"><button class="fg-btn fg-btn--sm" type="button" data-a="magia-nova">${ICO.plus}Nova magia</button><button class="fg-btn fg-btn--sm fg-btn--ghost" type="button" data-a="regra" data-p="magia" data-anc="circulos">Círculos no Guia</button></div></div>
+            <div class="fg-sec-head"><h3 class="fg-h">Grimório</h3><div class="fg-actions"><button class="fg-btn fg-btn--sm" type="button" data-a="magia-catalogo">${ICO.plus}Importar do Guia</button><button class="fg-btn fg-btn--sm" type="button" data-a="magia-nova">Nova magia</button><button class="fg-btn fg-btn--sm fg-btn--ghost" type="button" data-a="regra" data-p="magia" data-anc="circulos">Círculos no Guia</button></div></div>
             ${circulos.filter(k => porCirculo.has(k)).map(k => `<div class="fg-sec" style="margin-top:6px">
               <div class="fg-sec-head"><b class="fg-label" style="color:var(--fg-accent)">${nomeCirculo(k)}${k ? ` · ${M.magicSpellCost(k)} EN` : ' · sem custo'}</b>${k > maxCirc || k > Number(mg.circle) ? '<span class="fg-label">ainda não disponível</span>' : ''}</div>
               <div class="fg-spells">${porCirculo.get(k).map(sp => {
@@ -69,7 +69,7 @@
                 return `<div class="fg-spell" style="animation-delay:${Math.min(n * 40, 600)}ms${bloq ? ';opacity:.55' : ''}">
                   <div class="fg-spell-top"><b>${esc(sp.name || 'Magia')}</b>${mg.concentrationSpellId === sp.id ? '<span class="fg-tag fg-tag--red">Mantendo</span>' : ''}</div>
                   <div class="fg-spell-meta"><span class="${sp.components?.v ? 'on' : ''}">V</span><span class="${sp.components?.s ? 'on' : ''}">S</span><span class="${sp.components?.m ? 'on' : ''}">M</span>${sp.concentration ? '<span class="on">Concentração</span>' : ''}${sp.ritual ? '<span class="on">Ritual</span>' : ''}${sp.source ? `<span>${esc(sp.source)}</span>` : ''}</div>
-                  ${sp.notes ? `<p class="fg-muted" style="font-size:12.5px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${esc(sp.notes)}</p>` : ''}
+                  ${sp.catalogId && sp.notes ? `<details><summary>Ver carta completa</summary><p style="white-space:pre-line">${esc(sp.notes)}</p></details>` : sp.notes ? `<p class="fg-muted" style="font-size:12.5px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${esc(sp.notes)}</p>` : ''}
                   <div class="fg-actions" style="margin-top:auto">
                     <button class="fg-btn fg-btn--pri fg-btn--sm" type="button" data-a="conjurar" data-id="${esc(sp.id)}"${bloq ? ' disabled' : ''}>Conjurar${custo ? ' · −' + custo : ''}</button>
                     ${sp.ritual && k > 0 ? `<button class="fg-btn fg-btn--sm" type="button" data-a="conjurar" data-ritual="1" data-id="${esc(sp.id)}"${bloq ? ' disabled' : ''}>Ritual · −${M.magicSpellCost(k, true)}</button>` : ''}
@@ -81,6 +81,35 @@
           </div>
         </div>`;
       }
+    };
+
+    const catalogo = window.CatalogoMagias;
+    function abrirCatalogo(circle, id) {
+      FG.abrirGaveta('catalogoMagias', {circle, id});
+    }
+    acoes['magia-catalogo'] = () => abrirCatalogo(0);
+    acoes['catalogo-circulo'] = el => abrirCatalogo(Number(el.value));
+    acoes['catalogo-magia'] = el => {
+      const m = catalogo.porId.get(el.value);
+      if (m) abrirCatalogo(m.circle, m.id);
+    };
+    const jaAprendeu = (mg, m) => mg.spells.some(sp => sp.catalogId === m.id || (Number(sp.circle) === m.circle && [m.name,m.en].some(nome => nome.localeCompare(sp.name || '', 'pt-BR', {sensitivity:'base'}) === 0)));
+    acoes['importar-magia'] = el => {
+      const m = catalogo.porId.get(el.dataset.id), mg = S.M.state.magic;
+      if (!m || !mg.enabled || jaAprendeu(mg, m)) return;
+      mg.spells.push(catalogo.ficha(m, FG.uid('spell')));
+      FG.salvar(); FG.render();
+      abrirCatalogo(m.circle, m.id);
+      window.PRINCIPIA.api.toast(m.name + ' adicionada ao grimório.');
+    };
+    FG.gavetas.catalogoMagias = ({s}, d) => {
+      const lista = catalogo.grupos[d.circle], m = catalogo.porId.get(d.id) || lista[0];
+      const aprendida = jaAprendeu(s.magic, m);
+      return `<div class="fg-drawer-body"><div class="fg-sec-head"><h3>Magias disponíveis</h3><button type="button" class="fg-btn" data-a="fechar-gaveta">Fechar</button></div>
+        <div class="fg-form"><label class="fg-field"><span>Círculo</span><select data-a="catalogo-circulo">${catalogo.grupos.map((_,i) => `<option value="${i}" ${i===d.circle?'selected':''}>${catalogo.titulo(i)}</option>`).join('')}</select></label>
+        <label class="fg-field"><span>Magia</span><select data-a="catalogo-magia">${lista.map(x => `<option value="${x.id}" ${x===m?'selected':''}>${esc(x.name)} · ${esc(x.en)}</option>`).join('')}</select></label></div>
+        <h3>${esc(m.name)}</h3><button type="button" class="fg-btn fg-btn--pri" data-a="importar-magia" data-id="${m.id}" ${aprendida?'disabled':''}>${aprendida?'Já está no grimório':'Adicionar ao grimório'}</button>
+        ${catalogo.detalhes(m)}</div>`;
     };
 
     FG.gavetas.magia = (c, d) => {

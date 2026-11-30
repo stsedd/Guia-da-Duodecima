@@ -510,5 +510,12 @@
     if (dano) dano.insertAdjacentHTML('beforeend', '<p>Na runa <strong>superior</strong>, o dano extra é de <strong>1d4 ou 1d6</strong>, definido com a Staff na aprovação: tipos mais comuns, como fogo e gelo, podem chegar a 1d6; tipos como radiante ficam em 1d4.</p>');
   } });
 
+  T.push({ page: 'magia', fn(root) {
+    const catalogo = window.CatalogoMagias;
+    if (!catalogo || root.querySelector('#magias-disponiveis')) return;
+    const grupos = catalogo.grupos.map((magias, i) => `<details class="paper-card"><summary><strong>${catalogo.titulo(i)}</strong> · ${magias.length} magias</summary>
+      ${magias.map(m => `<details class="paper-card"><summary>${m.name.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</summary>${catalogo.detalhes(m)}</details>`).join('')}</details>`).join('');
+    root.insertAdjacentHTML('beforeend', `<section class="section searchable" id="magias-disponiveis" data-title="Magias disponíveis"><div class="section-head"><div><small>Magia</small><h2>Magias disponíveis</h2></div></div>${grupos}</section>`);
+  }});
   window.GUIA_TEXTOS = T;
 })();
