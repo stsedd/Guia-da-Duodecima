@@ -2996,3 +2996,88 @@ end $$;
 revoke execute on function public.party_duracoes_ficha(), public.party_ini_inicio_turno(bigint) from public, anon, authenticated;
 revoke execute on function public.party_condicao_adicionar(bigint, text, text, text, int) from public, anon;
 grant execute on function public.party_condicao_adicionar(bigint, text, text, text, int) to authenticated;
+
+-- =====================================================================
+-- 12. Cartão do personagem com link público (30/11/2026)
+--    O jogador publica a imagem do cartão (montada na ficha) e ganha um link
+--    …/cartao.html?c=<código>. Público: só código, nome, versão e data; a imagem
+--    fica no bucket público "cartoes" como <código>.png. Só o dono do personagem
+--    publica, troca ou tira. Nada da ficha vai para cá além da própria imagem.
+-- =====================================================================
+create table if not exists public.cartoes (
+  codigo text primary key check (codigo ~ '^[a-f0-9]{12}$'),
+  personagem_id uuid not null unique references public.personagens(id) on delete cascade,
+  jogador_id uuid not null references public.perfis(id) on delete cascade,
+  nome text not null check (char_length(btrim(nome)) between 1 and 80),
+  versao integer not null default 1,
+  atualizado_em timestamptz not null default now()
+);
+alter table public.cartoes enable row level security;
+drop policy if exists "cartoes: ver" on public.cartoes;
+create policy "cartoes: ver" on public.cartoes for select to anon, authenticated using (true);
+-- Leitura pública só destas colunas (personagem e jogador não aparecem para ninguém).
+revoke all on public.cartoes from public, anon, authenticated;
+grant select (codigo, nome, versao, atualizado_em) on public.cartoes to anon, authenticated;
+
+-- Publica (ou atualiza) o cartão de um personagem do próprio jogador. Devolve código e versão.
+create or replace function public.cartao_publicar(personagem uuid, nome text)
+returns table (codigo text, versao integer)
+language plpgsql security definer set search_path = '' as $$
+declare p record;
+begin
+  if auth.uid() is null or not public.eh_membro() then raise exception 'Entre com a conta da Duodécima para publicar o cartão.' using errcode = '42501'; end if;
+  select x.id, x.jogador_id, x.excluido_em into p from public.personagens x where x.id = personagem;
+  if not found or p.jogador_id is distinct from auth.uid() or p.excluido_em is not null then
+    raise exception 'Este personagem não é seu.' using errcode = '42501';
+  end if;
+  return query
+    insert into public.cartoes as c (codigo, personagem_id, jogador_id, nome)
+    values (substr(md5(gen_random_uuid()::text), 1, 12), personagem, auth.uid(), left(btrim(cartao_publicar.nome), 80))
+    on conflict (personagem_id) do update set nome = excluded.nome, versao = c.versao + 1, atualizado_em = now()
+    returning c.codigo, c.versao;
+end $$;
+
+-- O cartão do meu personagem (para a ficha saber se já há link).
+create or replace function public.cartao_meu(personagem uuid)
+returns table (codigo text, versao integer, atualizado_em timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select c.codigo, c.versao, c.atualizado_em from public.cartoes c
+   where c.personagem_id = personagem and c.jogador_id = auth.uid();
+$$;
+
+-- Tira o link. Devolve o código para o site apagar a imagem.
+create or replace function public.cartao_tirar(personagem uuid) returns text
+language plpgsql security definer set search_path = '' as $$
+declare cod text;
+begin
+  delete from public.cartoes c where c.personagem_id = personagem and c.jogador_id = auth.uid() returning c.codigo into cod;
+  return cod;
+end $$;
+
+revoke execute on function public.cartao_publicar(uuid, text), public.cartao_meu(uuid), public.cartao_tirar(uuid) from public, anon;
+grant execute on function public.cartao_publicar(uuid, text), public.cartao_meu(uuid), public.cartao_tirar(uuid) to authenticated;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('cartoes', 'cartoes', true, 1572864, array['image/png', 'image/webp', 'image/jpeg'])
+on conflict (id) do update set public = true, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+
+-- Só quem tem o código (o dono do cartão) envia, troca ou apaga <código>.png.
+create or replace function public.cartao_dono_do_arquivo(arquivo text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.cartoes c where c.jogador_id = auth.uid() and arquivo = c.codigo || '.png');
+$$;
+revoke execute on function public.cartao_dono_do_arquivo(text) from public, anon;
+grant execute on function public.cartao_dono_do_arquivo(text) to authenticated;
+drop policy if exists "cartoes: ver o seu" on storage.objects;
+create policy "cartoes: ver o seu" on storage.objects for select to authenticated
+  using (bucket_id = 'cartoes' and (select public.cartao_dono_do_arquivo(name)));
+drop policy if exists "cartoes: enviar" on storage.objects;
+create policy "cartoes: enviar" on storage.objects for insert to authenticated
+  with check (bucket_id = 'cartoes' and (select public.cartao_dono_do_arquivo(name)));
+drop policy if exists "cartoes: trocar" on storage.objects;
+create policy "cartoes: trocar" on storage.objects for update to authenticated
+  using (bucket_id = 'cartoes' and (select public.cartao_dono_do_arquivo(name)))
+  with check (bucket_id = 'cartoes' and (select public.cartao_dono_do_arquivo(name)));
+drop policy if exists "cartoes: apagar" on storage.objects;
+create policy "cartoes: apagar" on storage.objects for delete to authenticated
+  using (bucket_id = 'cartoes' and (select public.cartao_dono_do_arquivo(name)));

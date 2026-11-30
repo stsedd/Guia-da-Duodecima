@@ -167,8 +167,76 @@
           <label class="fg-field fg-wide"><span>Frase (opcional)</span><input data-a="cartao-frase" data-vivo maxlength="120" value="${esc(o.frase)}" placeholder="Ex.: Veni, vidi, vici." autocomplete="off"></label>
         </div>
         <div class="fg-actions"><button class="fg-btn fg-btn--pri" type="button" data-a="cartao-baixar">Baixar imagem</button><button class="fg-btn" type="button" data-a="cartao-copiar">Copiar imagem</button></div>
-        <p class="fg-muted" style="font-size:12.5px;margin:0">A imagem é montada aqui, com a capa e o retrato da ficha, e só sai do aparelho quando você baixar ou colar no Discord. Para mudar a capa ou o retrato, use “Capa e retrato” no topo da ficha.</p>
+        <p class="fg-muted" style="font-size:12.5px;margin:0">A imagem é montada aqui, com a capa e o retrato da ficha. Para mudar a capa ou o retrato, use “Capa e retrato” no topo da ficha.</p>
+        ${blocoLink(c)}
       </div>`;
+    };
+
+    /* ---------- Link público (cartao.html?c=<código>) ----------
+       Só a imagem e o nome vão para a conta, e só quando o jogador publica. "Tirar o link" apaga os dois. */
+    const pidDe = () => S.rec?.nuvem?.pid || null;
+    const linkDe = codigo => new URL('cartao.html?c=' + codigo, location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '')).href;
+    function blocoLink() {
+      const pid = pidDe(), conta = FG.nuvem?.cliente?.();
+      const head = '<div class="fg-sec-head" style="margin-top:6px"><b class="fg-label">Link público</b></div>';
+      if (!conta || !pid) return `${head}<p class="fg-note">Para ganhar um link que qualquer pessoa abre, salve esta ficha na sua conta (selo “Salvar na conta”, no topo).</p>`;
+      const L = S.cartaoLink?.pid === pid ? S.cartaoLink : null;
+      if (!L) { carregarLink(pid); return `${head}<p class="fg-empty-line">Conferindo o link…</p>`; }
+      if (!L.codigo) return `${head}<p class="fg-muted" style="font-size:12.5px;margin:0">Publica esta imagem num endereço próprio, para mandar no Discord ou onde quiser. Quem tiver o link vê só o cartão; a ficha continua privada.</p>
+        <div class="fg-actions"><button class="fg-btn fg-btn--pri" type="button" data-a="cartao-publicar">Criar link do cartão</button></div>`;
+      const url = linkDe(L.codigo);
+      return `${head}<div class="fg-cartao-link"><input class="fg-in" readonly value="${esc(url)}" aria-label="Link do cartão" onfocus="this.select()"><button class="fg-btn" type="button" data-a="cartao-link-copiar">Copiar link</button></div>
+        <div class="fg-actions"><button class="fg-btn" type="button" data-a="cartao-publicar">Atualizar a imagem do link</button><a class="fg-btn fg-btn--ghost" href="${esc(url)}" target="_blank" rel="noopener">Abrir</a><button class="fg-btn fg-btn--ghost fg-btn--danger" type="button" data-a="cartao-tirar">Tirar o link</button></div>
+        <p class="fg-muted" style="font-size:12px;margin:0">O link mostra a última imagem publicada${L.em ? ` (${new Date(L.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })})` : ''}. Mudou algo na ficha? Toque em “Atualizar a imagem do link”.</p>`;
+    }
+    async function carregarLink(pid) {
+      if (S.cartaoLinkCarregando === pid) return;
+      S.cartaoLinkCarregando = pid;
+      try {
+        const { data, error } = await FG.nuvem.cliente().sb.rpc('cartao_meu', { personagem: pid });
+        if (error) throw error;
+        const r = Array.isArray(data) ? data[0] : data;
+        S.cartaoLink = { pid, codigo: r?.codigo || null, versao: r?.versao || 0, em: r?.atualizado_em || null };
+      } catch (e) { S.cartaoLink = { pid, codigo: null, erro: true }; console.warn('[Cartão]', e); }
+      S.cartaoLinkCarregando = null;
+      if (S.drawer?.tipo === 'cartao') FG.renderCamada();
+    }
+    const msgErro = e => window.PRINCIPIA.online?.msgErro?.(e) || String(e?.message || e);
+    acoes['cartao-publicar'] = async el => {
+      const pid = pidDe(), c = FG.nuvem?.cliente?.();
+      if (!pid || !c) return;
+      el.disabled = true;
+      try {
+        await desenhar(tela());
+        const img = await blob();
+        if (!img) throw new Error('Não consegui gerar a imagem.');
+        const { data, error } = await c.sb.rpc('cartao_publicar', { personagem: pid, nome: S.M.state.name || 'Personagem' });
+        if (error) throw error;
+        const r = Array.isArray(data) ? data[0] : data;
+        const up = await c.sb.storage.from('cartoes').upload(r.codigo + '.png', img, { contentType: 'image/png', upsert: true, cacheControl: '60' });
+        if (up.error) throw up.error;
+        S.cartaoLink = { pid, codigo: r.codigo, versao: r.versao, em: new Date().toISOString() };
+        toast(r.versao > 1 ? 'Imagem do link atualizada.' : 'Link do cartão criado.');
+        FG.renderCamada();
+      } catch (e) { toast(msgErro(e)); el.disabled = false; }
+    };
+    acoes['cartao-link-copiar'] = async () => {
+      const L = S.cartaoLink;
+      if (!L?.codigo) return;
+      try { await navigator.clipboard.writeText(linkDe(L.codigo)); toast('Link copiado.'); } catch { window.prompt('Copie o link do cartão:', linkDe(L.codigo)); }
+    };
+    acoes['cartao-tirar'] = async () => {
+      const pid = pidDe(), c = FG.nuvem?.cliente?.(), L = S.cartaoLink;
+      if (!pid || !c || !L?.codigo) return;
+      if (!(await FG.confirmar('Tirar o link do cartão?', 'O endereço para de funcionar para todo mundo e a imagem publicada é apagada. Dá para criar outro depois (com outro endereço).', 'Tirar o link', true))) return;
+      try {
+        await c.sb.storage.from('cartoes').remove([L.codigo + '.png']);
+        const { error } = await c.sb.rpc('cartao_tirar', { personagem: pid });
+        if (error) throw error;
+        S.cartaoLink = { pid, codigo: null };
+        toast('Link tirado.');
+        FG.renderCamada();
+      } catch (e) { toast(msgErro(e)); }
     };
     const guardar = (k, v) => { const s = S.M.state; s.appearance = { ...(s.appearance || {}), cartao: { ...opcoes(s), [k]: v } }; FG.salvar(); };
     acoes.cartao = () => { S.menu = false; FG.renderAgora?.(); FG.abrirGaveta('cartao'); };

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cartão de personagem · Guia da Duodécima</title>
+<meta name="description" content="Cartão de personagem da Duodécima Legio Fulminata.">
+<meta property="og:title" content="Cartão de personagem · Guia da Duodécima">
+<meta property="og:description" content="Legio XII Fulminata · Nova Roma">
+<meta name="theme-color" content="#0b0809">
+<link rel="icon" href="assets/principia/icons/fundo-vermelho.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700;800&display=swap">
+<style>
+  :root{--bg:#0b0809;--fg:#f1ebe3;--fg2:#b9aca8;--red:#d3101f;--gold:#d9b45a;--rule:rgba(241,235,227,.14)}
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;background:var(--bg);color:var(--fg);font:400 16px/1.6 Inter,system-ui,sans-serif}
+  body{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:32px 16px;
+    background:radial-gradient(90% 60% at 50% 0%,rgba(211,16,31,.22),transparent 60%),var(--bg)}
+  .kicker{margin:0 0 6px;font:800 12px/1 Inter,sans-serif;letter-spacing:.28em;text-transform:uppercase;color:var(--gold);text-align:center}
+  h1{margin:0 0 22px;font:400 clamp(30px,6vw,54px)/1.05 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.01em;text-align:center}
+  .cartao{width:min(1000px,100%);aspect-ratio:1200/675;border-radius:18px;overflow:hidden;background:#140e0f;box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 0 1px var(--rule)}
+  .cartao img{display:block;width:100%;height:100%;object-fit:cover}
+  .acoes{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:24px}
+  .btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--rule);color:var(--fg);text-decoration:none;font:700 14px/1 Inter,sans-serif;background:transparent;cursor:pointer}
+  .btn:hover{border-color:var(--fg2)}
+  .btn--pri{background:var(--red);border-color:var(--red);color:#fff}
+  .btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .rodape{margin-top:28px;font-size:12.5px;color:var(--fg2);text-align:center}
+  .vazio{max-width:520px;text-align:center;color:var(--fg2)}
+  .carregando{color:var(--fg2)}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+  <main id="app" aria-live="polite">
+    <p class="carregando">Carregando o cartão…</p>
+  </main>
+  <script src="principia/online-config.js?v=1.0.1"></script>
+  <script>
+  (async () => {
+    'use strict';
+    const app = document.getElementById('app');
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const guia = 'principia.html';
+    const vazio = (titulo, texto) => {
+      document.title = titulo + ' · Guia da Duodécima';
+      app.innerHTML = `<div class="vazio"><p class="kicker">Legio XII Fulminata</p><h1>${esc(titulo)}</h1><p>${texto}</p><div class="acoes"><a class="btn btn--pri" href="${guia}">Abrir o Guia da Duodécima</a></div></div>`;
+    };
+    const cfg = window.DUODECIMA_ONLINE || {};
+    const codigo = new URLSearchParams(location.search).get('c') || '';
+    if (!/^[a-f0-9]{12}$/.test(codigo)) return vazio('Cartão não encontrado', 'Este endereço não tem um cartão válido. Confira se o link foi copiado inteiro.');
+    if (!cfg.supabaseUrl || !cfg.supabaseKey) return vazio('Cartões indisponíveis', 'As contas do Guia não estão ligadas neste site.');
+    try {
+      const r = await fetch(`${cfg.supabaseUrl}/rest/v1/cartoes?codigo=eq.${codigo}&select=codigo,nome,versao,atualizado_em`, { headers: { apikey: cfg.supabaseKey, Authorization: `Bearer ${cfg.supabaseKey}` } });
+      if (!r.ok) throw new Error(r.status);
+      const [c] = await r.json();
+      if (!c) return vazio('Cartão não encontrado', 'O dono deste cartão tirou o link, ou o endereço está errado.');
+      const img = `${cfg.supabaseUrl}/storage/v1/object/public/cartoes/${c.codigo}.png?v=${c.versao}`;
+      const quando = new Date(c.atualizado_em).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
+      document.title = `${c.nome} · Guia da Duodécima`;
+      app.innerHTML = `<p class="kicker">Legio XII Fulminata · Nova Roma</p>
+        <h1>${esc(c.nome)}</h1>
+        <div class="cartao"><img src="${esc(img)}" alt="Cartão de ${esc(c.nome)}" width="1200" height="675"></div>
+        <div class="acoes"><a class="btn btn--pri" href="${guia}">Abrir o Guia da Duodécima</a><a class="btn" href="${esc(img)}" target="_blank" rel="noopener">Ver a imagem em tamanho real</a><button class="btn" type="button" id="copiar">Copiar link</button></div>
+        <p class="rodape">Cartão atualizado em ${esc(quando)}. Feito em Minhas Fichas, no Guia da Duodécima.</p>`;
+      document.getElementById('copiar').addEventListener('click', async e => {
+        try { await navigator.clipboard.writeText(location.href); e.target.textContent = 'Link copiado'; } catch { window.prompt('Copie o link:', location.href); }
+      });
+    } catch (e) {
+      vazio('Não consegui abrir o cartão', 'Tente de novo daqui a pouco.');
+    }
+  })();
+  </script>
+</body>
+</html>

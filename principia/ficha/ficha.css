@@ -531,3 +531,5 @@ html[data-theme="light"] .os-ficha{--fg-accent:#b10e24;--fg-gold:#a77a1e;--fg-ok
 .fg-descanso-op li small{color:var(--os-win-muted)}
 /* Cartão do personagem: prévia em escala da imagem 1200×675 */
 .fg-cartao{display:block;width:100%;height:auto;aspect-ratio:1200/675;border-radius:12px;background:#0b0809;box-shadow:0 14px 34px rgba(0,0,0,.4)}
+.fg-cartao-link{display:flex;gap:6px}
+.fg-cartao-link .fg-in{flex:1;min-width:0;font-size:12.5px}
