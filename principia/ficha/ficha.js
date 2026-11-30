@@ -581,11 +581,16 @@
     /* ---------------------------------------------------------------- gaveta e diálogo */
     function renderCamada() {
       let html = '';
+      // Gaveta que continua aberta (mesmo tipo) não desliza de novo; na mesma tela, mantém a rolagem.
+      const antes = layer.querySelector('.fg-drawer');
+      const chave = S.drawer ? JSON.stringify(S.drawer) : '';
+      const ficou = !!(antes && S.drawer && antes.dataset.tipo === S.drawer.tipo);
+      const rolagem = ficou && antes.dataset.chave === chave ? antes.querySelector('.fg-drawer-body')?.scrollTop || 0 : 0;
       if (S.drawer && S.M) {
         const fn = FG.gavetas?.[S.drawer.tipo];
         let conteudo = '';
         try { conteudo = fn ? fn(ctx(), S.drawer) : ''; } catch (e) { console.error(e); conteudo = `<div class="fg-drawer-body"><p>Não consegui abrir: ${esc(e?.message || e)}</p></div>`; }
-        if (conteudo) html += `<div class="fg-drawer-back" data-a="fechar-gaveta"></div><aside class="fg-drawer" role="dialog" aria-modal="true">${conteudo}</aside>`;
+        if (conteudo) html += `<div class="fg-drawer-back${ficou ? ' is-ficou' : ''}" data-a="fechar-gaveta"></div><aside class="fg-drawer${ficou ? ' is-ficou' : ''}" role="dialog" aria-modal="true" data-tipo="${esc(S.drawer.tipo)}" data-chave="${esc(chave)}">${conteudo}</aside>`;
         else S.drawer = null;
       }
       if (S.dialog) {
@@ -597,6 +602,7 @@
         </div></div>`;
       }
       layer.innerHTML = html;
+      if (rolagem) { const b = layer.querySelector('.fg-drawer .fg-drawer-body'); if (b) b.scrollTop = rolagem; }
       // A camada cobre só o corpo da janela (a barra de título muda de altura no celular).
       if (html) layer.style.top = body.offsetTop + 'px';
       const foco = layer.querySelector('.fg-dialog [data-a="dlg"]:last-child, .fg-drawer .fg-btn');

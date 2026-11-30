@@ -515,3 +515,6 @@ html[data-theme="light"] .os-ficha{--fg-accent:#b10e24;--fg-gold:#a77a1e;--fg-ok
 .fg-efx-pe{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:6px 10px;margin-top:2px}
 .fg-efx-pe .fg-efx-regras{flex:1;min-width:0}
 .fg-efx-fim{flex:none;margin-left:auto}
+
+/* Gaveta redesenhada sem fechar (ex.: filtros e "Adicionar" no importador de magias): não desliza de novo. */
+.fg-drawer.is-ficou,.fg-drawer-back.is-ficou{animation:none}
