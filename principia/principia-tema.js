@@ -36,9 +36,12 @@
   const EXCLUIR = /\.os-badge|\.im-ponto|\.im-n(?![\w-])|\.im-cor-|\.nt-cor-|\.on-badge--|\.sanity-scale|\.affinity-axis|\.kind-|\.pt(?![\w-])/;
   const PROPS_FIXAS = /^--(tone-|band|pt-hp|im-c|nt-c|fg-ok|fg-warn|fg-blue|fg-gold)/;
 
-  /* Só o papel de parede da área de trabalho acompanha a cor; ícones, marcas e
-     artes HQ ficam nas cores originais (pedido de 29/11: tema, não filtro). */
-  const IMG_TEMA = /assets\/principia\/wallpaper-spqr/;
+  /* Acompanham a cor: o papel de parede da área de trabalho e os ícones dos
+     apps. Marcas e artes HQ ficam nas cores originais (pedido de 29/11: tema,
+     não filtro). Nos ícones só o vermelho forte do fundo muda (ICONE), para
+     pele, bronze e madeira dos personagens não pegarem a cor. */
+  const IMG_TEMA = /assets\/principia\/(wallpaper-spqr|icons\/)/;
+  const ICONE = /assets\/principia\/icons\//;
 
   /* ------------------------------------------------------------------ cor */
   const lin = c => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
@@ -103,7 +106,8 @@
      pouco mais claros, meio-tons quase iguais (as linhas continuam visíveis). */
   const contraste = L => L <= 0.4 ? L * 0.85 : L >= 0.8 ? 1 - (1 - L) * 0.7 : 0.34 + (L - 0.4) * 1.3;
 
-  /* Transforma uma cor. imagem = true: só a família do vermelho (a arte fica). */
+  /* Transforma uma cor. imagem = true: só a família do vermelho (a arte fica);
+     imagem = 'icone': só o vermelho forte (fundo dos ícones), com faixa estreita. */
   function mapear(r, g, b, imagem) {
     const c = lch(r, g, b);
     let w, L2 = c.L, C2, h2 = T.h;
@@ -114,7 +118,11 @@
       w = 1; C2 = c.C < 0.008 ? 0 : c.C * 0.08; L2 = contraste(c.L);
     } else {
       const d = distH(c.h, BASE.h);
-      w = d <= 22 ? 1 : d >= 38 ? 0 : (38 - d) / 16;
+      if (imagem === 'icone') {
+        const wh = d <= 16 ? 1 : d >= 28 ? 0 : (28 - d) / 12;
+        const wc = c.C >= 0.1 ? 1 : c.C <= 0.06 ? 0 : (c.C - 0.06) / 0.04;
+        w = wh * wc;
+      } else w = d <= 22 ? 1 : d >= 38 ? 0 : (38 - d) / 16;
       if (!w) return null;
       const peso = Math.min(1, c.C / BASE.C);
       C2 = T.cinza ? c.C * 0.12 : c.C * T.kC;
@@ -227,14 +235,14 @@
   const IMG = (() => {
     const prontas = new Map();   // url absoluta → blob: (para a cor atual)
     const fila = new Map();
-    let lut = null;
+    let luts = null;   // uma tabela por modo: papel de parede (true) e ícone
     const abs = (u, base) => { try { return new URL(u, base || document.baseURI).href; } catch (_) { return u; } };
-    function pixel(r, g, b) {
+    function pixel(lut, modo, r, g, b) {
       const q = ((r >> 2) << 12) | ((g >> 2) << 6) | (b >> 2);
       let v = lut[q];
       if (v === -1) {
         const cr = (r >> 2) * 4 + 2, cg = (g >> 2) * 4 + 2, cb = (b >> 2) * 4 + 2;
-        const n = mapear(cr, cg, cb, true);
+        const n = mapear(cr, cg, cb, modo);
         v = n ? ((n[0] - cr + 256) << 18) | ((n[1] - cg + 256) << 9) | (n[2] - cb + 256) : 0;
         lut[q] = v;
       }
@@ -251,9 +259,10 @@
       cx.drawImage(img, 0, 0);
       const dados = cx.getImageData(0, 0, cv.width, cv.height);
       const p = dados.data;
+      const icone = ICONE.test(url), modo = icone ? 'icone' : true, lut = icone ? luts.icone : luts.papel;
       for (let i = 0; i < p.length; i += 4) {
         if (!p[i + 3]) continue;
-        const v = pixel(p[i], p[i + 1], p[i + 2]);
+        const v = pixel(lut, modo, p[i], p[i + 1], p[i + 2]);
         if (!v) continue;
         p[i] += ((v >> 18) & 511) - 256;
         p[i + 1] += ((v >> 9) & 511) - 256;
@@ -264,7 +273,7 @@
     }
     /* Cópias recoloridas ficam no Cache Storage (por cor): a partir da segunda
        visita a troca é instantânea. Só a cor em uso é guardada. */
-    const CACHE = 'guia-tema-v2';
+    const CACHE = 'guia-tema-v3';
     const temCache = 'caches' in window && window.isSecureContext;
     const chave = (a, cor) => a + (a.includes('?') ? '&' : '?') + 'tema=' + cor.slice(1);
     async function obter(a, cor) {
@@ -339,7 +348,7 @@
         prontas.forEach(b => { if (b.startsWith('blob:')) setTimeout(() => URL.revokeObjectURL(b), 4000); });
         prontas.clear(); fila.clear(); espera.clear();
         clearTimeout(relogio); relogio = 0;
-        lut = new Int32Array(1 << 18).fill(-1);
+        luts = { papel: new Int32Array(1 << 18).fill(-1), icone: new Int32Array(1 << 18).fill(-1) };
         clearTimeout(this.limpeza);
         this.limpeza = setTimeout(limparCache, 3000);
       }
