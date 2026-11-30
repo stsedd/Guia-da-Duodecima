@@ -69,6 +69,7 @@ A fileira de abas no topo da janela do Guia saiu (repetia os menus da barra e os
 | `principia/guia-textos.js` | Textos migrados do documento-mestre do Discord, com a origem de cada bloco. |
 | `principia/catalogo-magias.js` | Catálogo das magias da Duodécima (310, por círculo), com os campos e o texto de cada uma. |
 | `principia/magias-cartas.js` + `magias-cartas.css` | Cartas de magia, um componente só para o Guia e para a ficha. Na página Magia, monta a vitrine "Magias disponíveis": busca, círculos que mostram/ocultam (lembrados no navegador; na primeira visita só os Truques abertos) e o painel **Filtros** no estilo do 5e.tools (círculo, escola, tempo de conjuração, alcance, duração, componentes, resistência, concentração, ritual e efeito; um toque inclui, dois excluem). A carta abre inteira por cima, com ‹ › e Esc. Na ficha, desenha o grimório e o importador. A moldura e o símbolo vêm da escola; cada carta é um `article id="magia-…"`, então a busca do Guia acha cada magia. Para mudar textos ou números, edite o catálogo; as cartas se ajustam sozinhas. |
+| `principia/principia-termos.js` + `principia-termos.css` | Termos clicáveis: condições (da seção Condições do Combate) e termos de regra (concentração, ritual, vantagem, descanso, testes de resistência, ataque mágico, truques, testes contra a morte, proficiência, sacrifício, círculo superior) viram um sublinhado pontilhado no Guia, na carta de magia aberta e nas gavetas e abas da ficha. Tocar abre um balão com o começo do texto do próprio Guia e "Abrir no Guia". Para incluir um termo, acrescente uma linha em `REGRAS` apontando para a seção que o define. |
 | `assets/principia/hq/` | Banners e artes em alta resolução gerados a partir dos originais. |
 | `principia/principia-early.js` | Carrega antes do motor e faz a rolagem e o histórico funcionarem dentro da janela. |
 | `principia/principia.js` | Área de trabalho, janelas, menus, busca, Tabularium, tela do celular e inicialização. |
@@ -114,6 +115,8 @@ A fileira de abas no topo da janela do Guia saiu (repetia os menus da barra e os
     - A conta guarda as 20 últimas versões, que aparecem em **Versões salvas**.
     - As imagens vão para o Storage, e a cópia local continua com as imagens embutidas, então o JSON exportado segue igual ao da Ficha Oficial.
     - Sem a atualização do banco, tudo segue só no navegador.
+  - **Descansar:** botão no topo do painel de recursos. Mostra o que o descanso curto (+25 HP e +150 de Energia, valores do Core; usos "por descanso curto") e o longo (HP e Energia completos, todos os usos, círculos altos) vão devolver, aplica as regras do motor e guarda antes a versão "Antes do descanso".
+  - **Cartão para compartilhar** (menu ⋯, `principia/ficha/cartao.js`): imagem 1200×675 com capa, retrato, linhagem, nome, cargo e coorte, título e fama, nível e uma frase opcional. O jogador escolhe o que aparece; dá para baixar ou copiar e colar no Discord. Nada vai para a conta.
   - **Nível:** campo com − e + no topo da ficha (o selo no retrato leva até ele), porque o nível muda com frequência no servidor.
   - **Mão de cartas:** até **5** cartas (`FG.MAO`, em `principia/ficha/ficha.js`; o `motor.js` não muda). Fichas com mais cartas abrem com as 5 primeiras.
   - **Fama:** com a ficha ligada à conta, a aba Roma mostra a fama da conta (a mesma da Tabula Famae) e lança direto nela.

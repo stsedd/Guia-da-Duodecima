@@ -518,3 +518,16 @@ html[data-theme="light"] .os-ficha{--fg-accent:#b10e24;--fg-gold:#a77a1e;--fg-ok
 
 /* Gaveta redesenhada sem fechar (ex.: filtros e "Adicionar" no importador de magias): não desliza de novo. */
 .fg-drawer.is-ficou,.fg-drawer-back.is-ficou{animation:none}
+
+/* Descanso com um toque (botão no topo do painel de recursos) */
+.fg-hud-topo{grid-column:1/-1;display:flex;justify-content:flex-end;gap:6px}
+.fg-hud-topo .fg-hud-toggle{grid-column:auto}
+.fg-descansar{gap:6px}
+.fg-descanso{display:flex;flex-direction:column;gap:10px;margin:6px 0 4px}
+.fg-descanso-op{padding:10px 12px;border-radius:12px;background:var(--os-win-soft);border:1px solid var(--os-win-line);display:flex;flex-direction:column;gap:3px}
+.fg-descanso-op>b{font:700 14px/1.2 Inter,sans-serif}
+.fg-descanso-op>small{color:var(--os-win-muted);font-size:11.5px}
+.fg-descanso-op ul{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:3px;font-size:13px}
+.fg-descanso-op li small{color:var(--os-win-muted)}
+/* Cartão do personagem: prévia em escala da imagem 1200×675 */
+.fg-cartao{display:block;width:100%;height:auto;aspect-ratio:1200/675;border-radius:12px;background:#0b0809;box-shadow:0 14px 34px rgba(0,0,0,.4)}

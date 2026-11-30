@@ -391,7 +391,7 @@
           <button class="fg-btn fg-btn--sm fg-btn--icon" type="button" data-a="menu" aria-label="Mais opções" aria-expanded="${S.menu}">${ICO.more}</button>
           <div class="fg-menu-list" role="menu"${S.menu ? '' : ' hidden'}>
             ${nuvem ? `<button class="fg-btn" type="button" role="menuitem" data-a="nuvem">Ficha na conta${FG.nuvem.faltando?.() ? ` (${FG.nuvem.faltando()} para baixar)` : ''}</button>` : ''}
-            ${S.M ? `<button class="fg-btn" type="button" role="menuitem" data-a="exportar">Exportar JSON</button>
+            ${S.M ? `<button class="fg-btn" type="button" role="menuitem" data-a="exportar">Exportar JSON</button><button class="fg-btn" type="button" role="menuitem" data-a="cartao">Cartão para compartilhar</button>
             <button class="fg-btn" type="button" role="menuitem" data-a="versoes">Versões salvas</button>
             <button class="fg-btn" type="button" role="menuitem" data-a="aparencia">Cor de destaque</button>` : ''}
             ${S.oficial.length ? `<button class="fg-btn" type="button" role="menuitem" data-a="oficial">Trazer da Ficha Oficial (${S.oficial.length})</button>` : ''}
@@ -514,8 +514,59 @@
       partes.push(stat('def', 'Defesa', ICO.shield, sinal(M.defenseBonus()), null, `RD ${M.damageReduction()} · rolar 1d20 ${sinal(M.defenseBonus())}`, '', ''));
       partes.push(stat('dt', M.hasSheetCasting() ? 'DT' : 'Iniciativa', ICO.target, M.hasSheetCasting() ? M.castDT() : sinal(M.initiativeBonus()), null,
         M.hasSheetCasting() ? `Conjuração 1d20 ${sinal(M.castAttack())}${M.fortuneSuffix()}` : 'Sem conjuração', '', ''));
-      return `<div class="fg-hud${S.hudAberto ? ' is-open' : ''}" aria-label="Recursos da ficha"><button type="button" class="fg-btn fg-btn--sm fg-hud-toggle" data-a="hud-alternar" aria-expanded="${S.hudAberto}">${S.hudAberto ? '▴ Recolher recursos' : '▾ Mostrar recursos'}</button>${S.hudAberto ? partes.join('') : ''}</div>`;
+      return `<div class="fg-hud${S.hudAberto ? ' is-open' : ''}" aria-label="Recursos da ficha"><div class="fg-hud-topo"><button type="button" class="fg-btn fg-btn--sm fg-descansar" data-a="descansar" title="Descanso curto ou longo">${ICO_LUA}Descansar</button><button type="button" class="fg-btn fg-btn--sm fg-hud-toggle" data-a="hud-alternar" aria-expanded="${S.hudAberto}">${S.hudAberto ? '▴ Recolher recursos' : '▾ Mostrar recursos'}</button></div>${S.hudAberto ? partes.join('') : ''}</div>`;
     }
+    const ICO_LUA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px;height:15px"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
+
+    /* Descanso com um toque: mostra o que cada descanso devolve (regras do motor, valores do Core)
+       e aplica. Antes, guarda uma versão da ficha ("Antes do descanso") para dar para voltar. */
+    function previaDescanso(M) {
+      const s = M.state;
+      const hpM = M.hpMax(), enM = M.energyMax();
+      const r = S.D.system?.rests || {};
+      const hpC = Number(r.short?.hp ?? 25), enC = Number(r.short?.energy ?? 150);
+      const set = M.effectiveAbilitySet();
+      const todas = [...(set?.passives || []), ...(set?.actives || [])];
+      const usadas = todas.filter(a => (Number(s.abilityUses?.[M.abilityUsageKey(a)]) || 0) > 0);
+      const curtas = usadas.filter(a => M.abilityUsageRule(a)?.period === 'descanso curto');
+      const altos = s.magic?.enabled ? Object.values(s.magic.highCircleUsed || {}).reduce((t, n) => t + (Number(n) || 0), 0) : 0;
+      const ganho = (atual, max, mais) => Math.max(0, Math.min(max, atual + mais) - atual);
+      const lista = (itens) => itens.filter(Boolean).map(x => `<li>${x}</li>`).join('') || '<li>Nada a recuperar agora.</li>';
+      const nomes = l => l.slice(0, 4).map(a => esc(a.name)).join(', ') + (l.length > 4 ? ` e mais ${l.length - 4}` : '');
+      return {
+        curto: lista([
+          `<b>+${ganho(s.currentHp, hpM, hpC)} HP</b> <small>(${s.currentHp} → ${Math.min(hpM, s.currentHp + hpC)} de ${hpM})</small>`,
+          enM > 0 ? `<b>+${ganho(s.currentEnergy, enM, enC)} Energia</b> <small>(${s.currentEnergy} → ${Math.min(enM, s.currentEnergy + enC)} de ${enM})</small>` : '',
+          curtas.length ? `Usos de volta: ${nomes(curtas)}` : ''
+        ]),
+        longo: lista([
+          `<b>HP completo</b> <small>(${s.currentHp} → ${hpM})</small>`,
+          enM > 0 ? `<b>Energia completa</b> <small>(${s.currentEnergy} → ${enM})</small>` : '',
+          usadas.length ? `Todos os usos de volta: ${nomes(usadas)}` : 'Todos os usos limitados de volta',
+          altos ? `Círculos altos liberados (${altos} uso${altos === 1 ? '' : 's'})` : ''
+        ])
+      };
+    }
+    FG.acoes.descansar = async () => {
+      const M = S.M;
+      if (!M || !S.rec || S.rec.temporaria) return;
+      const s = M.state;
+      if (s.death?.dead) { toast('Personagem morto não pode descansar.'); return; }
+      if (s.currentHp === 0) { toast('Em 0 HP, estabilize e recupere 1 HP antes de descansar.'); return; }
+      const p = previaDescanso(M);
+      const v = await FG.dialogo({
+        titulo: 'Descansar',
+        html: `<div class="fg-descanso">
+          <div class="fg-descanso-op"><b>Descanso curto</b><small>1 hora, no mínimo</small><ul>${p.curto}</ul></div>
+          <div class="fg-descanso-op"><b>Descanso longo</b><small>8 horas, no mínimo; recomeça se for interrompido</small><ul>${p.longo}</ul></div>
+          <p class="fg-muted" style="font-size:12px;margin:0">A ficha guarda uma versão antes, em “Versões salvas”, caso precise voltar.</p>
+        </div>`,
+        botoes: [{ texto: 'Cancelar', v: null }, { texto: 'Descanso curto', v: 'curto' }, { texto: 'Descanso longo', v: 'longo', pri: true }]
+      });
+      if (!v || S.M !== M) return;
+      await guardarVersao(S.rec, 'Antes do descanso ' + v);
+      if (v === 'curto') M.shortRest(); else M.longRest();
+    };
 
     function abas() {
       const M = S.M, s = M.state;
