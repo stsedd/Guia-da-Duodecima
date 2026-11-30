@@ -368,6 +368,8 @@
 
     function aplicarAcento() {
       const a = acentoDe(S.M?.state);
+      /* Vermelho da Legião = padrão: sai do estilo inline e segue a cor do tema do Guia (ficha.css + principia-tema.js). */
+      if (a.id === 'legio') { win.style.removeProperty('--fg-accent'); win.style.removeProperty('--fg-accent-ink'); return; }
       const dia = document.documentElement.dataset.theme === 'light';
       win.style.setProperty('--fg-accent', dia ? a.dia : a.c);
       win.style.setProperty('--fg-accent-ink', a.ink);
@@ -813,8 +815,8 @@
       return `<div class="fg-drawer-body">
         <div style="display:flex;justify-content:space-between;align-items:center"><span class="fg-kicker">Aparência</span><button class="fg-btn fg-btn--sm fg-btn--icon" type="button" data-a="fechar-gaveta" aria-label="Fechar">${ICO.close}</button></div>
         <h3>Cor de destaque</h3>
-        <p class="fg-muted">Noite e Dia seguem o botão de tema do Guia. A cor de destaque é desta ficha: o vermelho da Legião é o padrão, e cada grupo de deuses tem a sua.</p>
-        <div class="fg-rows">${ACENTOS.map(a => `<button class="fg-row" type="button" data-a="acento" data-id="${a.id}" aria-pressed="${a.id === atual}" style="cursor:pointer;text-align:left;${a.id === atual ? 'border-color:' + a.c : ''}"><i style="width:28px;height:28px;border-radius:8px;flex:none;background:${a.c}"></i><span class="fg-row-main"><b>${esc(a.nome)}</b></span>${a.id === atual ? '<small class="fg-label">em uso</small>' : ''}</button>`).join('')}</div>
+        <p class="fg-muted">Noite e Dia seguem o botão de tema do Guia. A cor de destaque é desta ficha: o padrão acompanha a cor do tema do Guia (o vermelho da Legião, se você não trocou em Preferências), e cada grupo de deuses tem a sua.</p>
+        <div class="fg-rows">${ACENTOS.map(a0 => { const a = a0.id === 'legio' && window.GUIA_TEMA && !GUIA_TEMA.padrao() ? { ...a0, nome: 'Cor do tema do Guia', c: GUIA_TEMA.mapear(a0.c) } : a0; return `<button class="fg-row" type="button" data-a="acento" data-id="${a.id}" aria-pressed="${a.id === atual}" style="cursor:pointer;text-align:left;${a.id === atual ? 'border-color:' + a.c : ''}"><i style="width:28px;height:28px;border-radius:8px;flex:none;background:${a.c}"></i><span class="fg-row-main"><b>${esc(a.nome)}</b></span>${a.id === atual ? '<small class="fg-label">em uso</small>' : ''}</button>`; }).join('')}</div>
       </div>`;
     };
 
@@ -879,6 +881,7 @@
       fileEl.dispatchEvent(new Event('change'));
     });
     new MutationObserver(() => { if (S.M) { aplicarAcento(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    document.addEventListener('guia:cor', () => { if (S.M) FG.render(); });
 
     /* ---------------------------------------------------------------- janela */
     P.hooks = P.hooks || {};

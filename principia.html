@@ -47,11 +47,13 @@
   <style id="guide-stabilization-v251-styles"></style>
   <style id="lineage-core-v25-styles"></style>
   <!-- Camada Principia (interface de terminal). -->
-  <link rel="stylesheet" href="principia/principia.css?v=2.7.0">
+  <link rel="stylesheet" href="principia/principia.css?v=2.8.0">
   <link rel="stylesheet" href="principia/principia-online.css?v=1.2.0">
   <link rel="stylesheet" href="principia/principia-imessage.css?v=1.3.0">
   <link rel="stylesheet" href="principia/principia-party.css?v=1.0.0">
-  <link rel="stylesheet" href="principia/ficha/ficha.css?v=1.4.6">
+  <link rel="stylesheet" href="principia/ficha/ficha.css?v=1.4.7">
+  <!-- Cor do tema: roda depois das folhas para recolorir antes da primeira pintura. -->
+  <script src="principia/principia-tema.js?v=1.0.1"></script>
 </head>
 <body class="os-body">
 <a class="skip-link" href="#content">Pular para o conteúdo</a>
@@ -280,10 +282,20 @@
           </div>
         </section>
         <section>
+          <h3>Cor do tema</h3>
+          <div class="os-cores" id="osCores" role="group" aria-label="Cor do tema"></div>
+          <div class="os-cor-livre">
+            <label class="os-cor-pick" title="Escolher uma cor"><input type="color" id="osCorPicker" value="#d3112a" aria-label="Escolher cor personalizada"><span aria-hidden="true"></span></label>
+            <label class="os-cor-hex"><span>Hex</span><input type="text" id="osCorHex" inputmode="text" maxlength="7" spellcheck="false" autocomplete="off" placeholder="#d3112a" aria-label="Código hex da cor"></label>
+            <button class="os-btn" type="button" id="osCorPadrao">Voltar ao vermelho</button>
+          </div>
+          <p class="os-pref-note">Vale para Noite e Dia, para o Guia e para as fichas. Cores com significado próprio (vida, sanidade, alertas) continuam iguais. Fica salva neste aparelho.</p>
+        </section>
+        <section>
           <h3>Papel de parede</h3>
           <div class="os-walls" role="group" aria-label="Papel de parede">
-            <button type="button" data-wall-set="spqr" aria-pressed="true"><i style="background-image:url('assets/principia/wallpaper-spqr.webp')"></i>SPQR</button>
-            <button type="button" data-wall-set="lacre" aria-pressed="false"><i style="background:url('assets/principia/brand/mark-white-128.webp') center/34% no-repeat,radial-gradient(circle at 50% 40%,#c8101f,#a50009 45%,#4e0007)"></i>Lacre</button>
+            <button type="button" data-wall-set="spqr" aria-pressed="true"><i class="os-wall-sw os-wall-sw--spqr"></i>SPQR</button>
+            <button type="button" data-wall-set="lacre" aria-pressed="false"><i class="os-wall-sw os-wall-sw--lacre"></i>Lacre</button>
             <button type="button" data-wall-set="purpura" aria-pressed="false"><i style="background:url('assets/principia/brand/mark-white-128.webp') center/34% no-repeat,radial-gradient(circle at 50% 40%,#9b45e2,#7c20cb 45%,#36096a)"></i>Púrpura</button>
             <button type="button" data-wall-set="onix" aria-pressed="false"><i style="background:url('assets/principia/brand/mark-red-512.webp') center/34% no-repeat,radial-gradient(circle at 50% 40%,#2e2023,#140d0f 50%,#050304)"></i>Ônix</button>
           </div>
@@ -508,7 +520,7 @@
 <script src="guide-editorial-v273.js?v=2.7.8"></script>
 
 <!-- Camada Principia: área de trabalho, janelas, busca e celular. -->
-<script src="principia/principia.js?v=3.11.0"></script>
+<script src="principia/principia.js?v=3.12.0"></script>
 <script src="principia/principia-notas.js?v=1.0.0"></script>
 <!-- Ícones livres na área de trabalho (arrastar, grade ou livre). -->
 <script src="principia/principia-icones.js?v=1.0.1"></script>
@@ -516,7 +528,7 @@
 <script src="principia/ficha/dados.js?v=1.0.0"></script>
 <script src="principia/ficha/efeitos.js?v=6"></script>
 <script src="principia/ficha/motor.js?v=1.0.6"></script>
-<script src="principia/ficha/ficha.js?v=1.5.5"></script>
+<script src="principia/ficha/ficha.js?v=1.5.6"></script>
 <script src="principia/ficha/geral.js?v=1.3.1"></script>
 <script src="principia/ficha/poderes.js?v=1.2.1"></script>
 <script src="principia/ficha/arsenal.js?v=1.2.3"></script>

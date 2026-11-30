@@ -349,6 +349,27 @@ html[data-theme="light"] .os-secnav .os-secnav-group{color:#8a6528}
 .os-walls button[aria-pressed="true"]{color:var(--os-win-ink)}
 .os-walls button[aria-pressed="true"] i{border-color:var(--os-red-hi);box-shadow:0 0 0 3px rgba(211,17,42,.25)}
 .os-walls button:focus-visible i{outline:2px solid var(--os-focus);outline-offset:2px}
+.os-walls .os-wall-sw--spqr{background-image:url('../assets/principia/wallpaper-spqr.webp')}
+.os-walls .os-wall-sw--lacre{background:url('../assets/principia/brand/mark-white-128.webp') center/34% no-repeat,radial-gradient(circle at 50% 40%,#c8101f,#a50009 45%,#4e0007)}
+/* Cor do tema (principia-tema.js). As amostras usam a cor real de cada opção (estilo inline). */
+.os-cores{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.os-cores button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:9px;min-height:40px;padding:6px 10px 6px 6px;border-radius:11px;cursor:pointer;background:var(--os-win-soft);border:1px solid var(--os-win-line);font:600 12.5px/1.15 var(--os-font-ui);color:var(--os-win-muted);transition:border-color .2s,color .2s,transform .2s}
+.os-cores button:hover{color:var(--os-win-ink);transform:translateY(-1px)}
+.os-cores button i{flex:none;width:26px;height:26px;border-radius:8px;background:var(--c);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),0 2px 6px rgba(0,0,0,.25)}
+.os-cores button[aria-pressed="true"]{color:var(--os-win-ink);border-color:var(--c);box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 30%,transparent)}
+.os-cores button:focus-visible{outline:2px solid var(--os-focus);outline-offset:2px}
+.os-cor-livre{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}
+.os-cor-pick{position:relative;flex:none;width:40px;height:40px;border-radius:11px;cursor:pointer;background:conic-gradient(from 0deg,#e5383b,#e0a33b,#d6d93b,#3bd96a,#3bc6d9,#3b62d9,#a03bd9,#e5383b);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.os-cor-pick span{position:absolute;inset:9px;border-radius:6px;background:var(--c,transparent);box-shadow:0 0 0 2px #fff}
+.os-cor-pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
+.os-cor-pick:focus-within{outline:2px solid var(--os-focus);outline-offset:2px}
+.os-cor-hex{display:flex;align-items:center;gap:8px;height:40px;padding:0 6px 0 12px;border-radius:11px;background:var(--os-win-soft);border:1px solid var(--os-win-line);font:700 10px/1 var(--os-font-ui);letter-spacing:.16em;text-transform:uppercase;color:var(--os-win-muted)}
+.os-cor-hex:focus-within{border-color:var(--os-red-hi)}
+.os-cor-hex input{all:unset;box-sizing:border-box;width:8ch;height:30px;font:500 13.5px/1 var(--os-font-mono);letter-spacing:.02em;text-transform:none;color:var(--os-win-ink)}
+.os-cor-hex.is-erro{border-color:#e0a145}
+.os-cor-livre .os-btn{height:40px}
+.os-cor-livre .os-btn[hidden]{display:none}
+@media (max-width:520px){.os-cores{grid-template-columns:repeat(2,1fr)}}
 .os-switch{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;border-radius:12px;background:var(--os-win-soft);border:1px solid var(--os-win-line);font:500 13px/1.4 var(--os-font-ui);cursor:pointer}
 .os-switch+.os-switch{margin-top:8px}
 .os-switch input{appearance:none;-webkit-appearance:none;flex:none;width:42px;height:24px;margin:0;border-radius:999px;background:var(--os-win-line);position:relative;cursor:pointer;transition:background .2s}

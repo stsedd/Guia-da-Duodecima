@@ -1213,7 +1213,7 @@
       ['Arquivos', String(data.length)],
       ['Seções', sections.toLocaleString('pt-BR')],
       ['Registros de busca', (window.GUIA_SEARCH || []).length.toLocaleString('pt-BR')],
-      ['Tema', html.dataset.theme === 'light' ? 'Dia' : 'Noite']
+      ['Tema', (html.dataset.theme === 'light' ? 'Dia' : 'Noite') + (window.GUIA_TEMA ? ' · ' + GUIA_TEMA.nome(GUIA_TEMA.atual()) : '')]
     ];
     $('#osAboutList').innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
   }
@@ -1224,6 +1224,48 @@
     $$('[data-wall-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.wallSet === wall)));
     $('#osPrefMotion').checked = reduced();
     $('#osPrefBoot').checked = store.get('principia_boot', 'on') !== 'off';
+    syncCor();
+  }
+  /* Cor do tema (principia/principia-tema.js): predefinidas + qualquer hex. */
+  function syncCor() {
+    const TEMA = window.GUIA_TEMA;
+    if (!TEMA) return;
+    const atual = TEMA.atual();
+    const box = $('#osCores');
+    if (box && !box.childElementCount) {
+      box.innerHTML = TEMA.PREDEFINIDAS.map(p => `<button type="button" data-cor-set="${p.hex}" style="--c:${p.hex}" aria-pressed="false"><i aria-hidden="true"></i>${esc(p.nome)}</button>`).join('');
+    }
+    let achou = false;
+    $$('[data-cor-set]').forEach(b => { const on = b.dataset.corSet === atual; achou ||= on; b.setAttribute('aria-pressed', String(on)); });
+    const pick = $('#osCorPicker'), hex = $('#osCorHex');
+    if (pick && pick.value !== atual) pick.value = atual;
+    pick?.parentElement.style.setProperty('--c', achou ? 'transparent' : atual);
+    if (hex && document.activeElement !== hex) { hex.value = atual; hex.parentElement.classList.remove('is-erro'); }
+    const padrao = $('#osCorPadrao');
+    if (padrao) padrao.hidden = TEMA.padrao();
+  }
+  const TEMA = window.GUIA_TEMA;
+  if (TEMA) {
+    $('#osCores')?.addEventListener('click', e => { const b = e.target.closest('[data-cor-set]'); if (b) TEMA.aplicar(b.dataset.corSet); });
+    $('#osCorPicker')?.addEventListener('input', e => TEMA.previa(e.target.value));
+    $('#osCorPicker')?.addEventListener('change', e => TEMA.aplicar(e.target.value));
+    const hexIn = $('#osCorHex');
+    hexIn?.addEventListener('input', () => {
+      let v = hexIn.value.trim();
+      if (v && v[0] !== '#') v = '#' + v;
+      const ok = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v);
+      if (ok && (v.length === 7 || v.length === 4)) TEMA.previa(v);
+    });
+    hexIn?.addEventListener('change', () => {
+      let v = hexIn.value.trim();
+      if (v && v[0] !== '#') v = '#' + v;
+      const n = TEMA.normalizar(v);
+      hexIn.parentElement.classList.toggle('is-erro', !n);
+      if (n) { TEMA.aplicar(n); hexIn.value = n; }
+    });
+    hexIn?.addEventListener('blur', () => { if (!hexIn.parentElement.classList.contains('is-erro')) hexIn.value = TEMA.atual(); });
+    $('#osCorPadrao')?.addEventListener('click', () => TEMA.aplicar(TEMA.PADRAO));
+    document.addEventListener('guia:cor', () => { syncCor(); if (WM.isOpen('sobre')) renderAbout(); });
   }
   $('[data-win="prefs"]').addEventListener('click', e => {
     const t = e.target.closest('[data-theme-set]');

@@ -7,7 +7,7 @@
 .os-ficha .os-win-body{container-type:inline-size;background:var(--os-win-bg)}
 .os-ficha{--fg-accent:#d3112a;--fg-accent-ink:#fff;--fg-gold:#d9b45a;--fg-ok:#4fc06c;--fg-warn:#e0a145;--fg-blue:#8fb3d9;--fg-card:#150f11;--fg-card-ink:#f4ede6;--fg-card-muted:#c4b6b9}
 .fg{position:relative;min-height:100%;color:var(--os-win-ink);font:400 14px/1.55 Inter,var(--os-font-ui),system-ui,sans-serif}
-html[data-theme="light"] .os-ficha{--fg-gold:#a77a1e;--fg-ok:#2f8a46;--fg-warn:#a8650c;--fg-blue:#3f6f9e}
+html[data-theme="light"] .os-ficha{--fg-accent:#b10e24;--fg-gold:#a77a1e;--fg-ok:#2f8a46;--fg-warn:#a8650c;--fg-blue:#3f6f9e}
 .fg *,.fg *::before,.fg *::after{box-sizing:border-box}
 .fg h1,.fg h2,.fg h3,.fg h4,.fg p{margin:0}
 .fg-anton{font-family:Anton,"Oswald",Impact,sans-serif;font-weight:400;letter-spacing:.01em}
