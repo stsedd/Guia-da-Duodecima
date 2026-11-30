@@ -33,7 +33,7 @@
   ];
 
   /* Regras com cor de significado próprio: não acompanham o tema. */
-  const EXCLUIR = /\.os-badge|\.im-ponto|\.im-n(?![\w-])|\.im-cor-|\.nt-cor-|\.on-badge--|\.sanity-scale|\.affinity-axis|\.kind-|\.pt(?![\w-])/;
+  const EXCLUIR = /\[data-im-tema|\.os-badge|\.im-ponto|\.im-n(?![\w-])|\.im-cor-|\.nt-cor-|\.on-badge--|\.sanity-scale|\.affinity-axis|\.kind-|\.pt(?![\w-])/;
   const PROPS_FIXAS = /^--(tone-|band|pt-hp|im-c|nt-c|fg-ok|fg-warn|fg-blue|fg-gold)/;
 
   /* Acompanham a cor: o papel de parede da área de trabalho e os ícones dos
@@ -110,8 +110,9 @@
      viram preto e branco de verdade — escuros um pouco mais escuros, claros um
      pouco mais claros, meio-tons quase iguais (as linhas continuam visíveis). */
   const contraste = L => L <= 0.4 ? L * 0.85 : L >= 0.8 ? 1 - (1 - L) * 0.7 : 0.34 + (L - 0.4) * 1.3;
-  // Absoluto: o fundo (tinta, cinzas quase pretos) vira 0 e o papel vira 1; o meio continua com degraus.
-  const extremo = L => L <= 0.24 ? 0 : L <= 0.4 ? (L - 0.24) / 0.16 * 0.36 : L >= 0.88 ? 1 : L >= 0.8 ? 0.84 + (L - 0.8) / 0.08 * 0.16 : contraste(L);
+  // Absoluto: o fundo base (tinta) vira preto puro e o papel, branco puro; superfícies (cartões, campos,
+  // barras) ganham degraus de cinza neutro para não sumirem no fundo.
+  const extremo = L => L <= 0.17 ? 0 : L <= 0.4 ? 0.2 + (L - 0.17) / 0.23 * 0.16 : L >= 0.922 ? 1 : L >= 0.8 ? 0.86 + (L - 0.8) / 0.122 * 0.11 : contraste(L);
 
   /* Transforma uma cor. imagem = true: só a família do vermelho (a arte fica);
      imagem = 'icone': só o vermelho forte (fundo dos ícones), com faixa estreita. */

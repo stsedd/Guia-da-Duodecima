@@ -57,7 +57,7 @@
      (imsg_tema_<perfil>). As cores ficam em variáveis --im-c-*, que a cor do tema do site não mexe. */
   const TEMAS_IM = [
     ['legiao', 'Legião', '#c8172c', '#1a1214'],
-    ['noite', 'Noite pura', '#2b2b2b', '#000000'],
+    ['noite', 'Noite pura', '#ffffff', '#000000'],
     ['papiro', 'Papiro', '#8a5a1c', '#efe6d4'],
     ['mar', 'Mar', '#1f6fd1', '#0b1a2b'],
     ['bosque', 'Bosque', '#2e8b57', '#0d1f15'],
@@ -514,7 +514,7 @@
         </section>
         <section class="im-chave im-temas">
           <h3>Tema do iMessage</h3>
-          <p>Muda só o que você vê usando ${esc(p.nome)}: fundo da conversa e cor das suas mensagens. Fica salvo na sua conta e vale em qualquer aparelho.</p>
+          <p>Muda só o que você vê usando ${esc(p.nome)}: a janela inteira do iMessage (lista, conversa e campo de mensagem). Fica salvo na sua conta e vale em qualquer aparelho.</p>
           <div class="im-temas-grade" role="radiogroup" aria-label="Tema do iMessage">${TEMAS_IM.map(([id, nome, cor, fundo]) => `<button type="button" role="radio" aria-checked="${temaDe(p.id) === id}" data-im="tema-im" data-id="${id}" style="--t-cor:${cor};--t-fundo:${fundo}"><i aria-hidden="true"><span></span></i>${esc(nome)}</button>`).join('')}</div>
         </section>
         ${p.ativo ? '' : '<p class="on-alert">Este personagem foi excluído da conta: o perfil fica só para leitura.</p>'}

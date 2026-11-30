@@ -373,24 +373,35 @@ html[data-theme="light"] .im-autor[class*="im-cor-"]{filter:none}
 .im-msg.is-destaque{animation:im-destaque 1.5s ease both;border-radius:12px}
 @media (pointer:coarse){.im-msg .im-apagar{opacity:.75}}
 
-/* ---------- Tema do iMessage (por perfil, neste aparelho) ---------- */
-.im-win[data-im-tema] .im-msgs{background:var(--im-c-fundo)}
-.im-win[data-im-tema] .im-bolha{background:var(--im-c-outra);border-color:var(--im-c-outra-borda);color:var(--im-c-outra-tx)}
-.im-win[data-im-tema] .im-msg.is-minha .im-bolha{background:var(--im-c-minha);border-color:transparent;color:var(--im-c-minha-tx)}
-.im-win[data-im-tema] .im-enviar{background:var(--im-c-minha)}
-.im-win[data-im-tema] .im-compor textarea:focus{border-color:var(--im-c-acento)}
-.im-win[data-im-tema] .im-msg:not(.is-minha) .im-citacao,.im-win[data-im-tema] .im-resp{box-shadow:inset 3px 0 0 var(--im-c-acento)}
-.im-win[data-im-tema] .im-hora,.im-win[data-im-tema] .im-dia span{color:var(--im-c-suave)}
-.im-win[data-im-tema="noite"]{--im-c-fundo:#000;--im-c-outra:#1b1b1b;--im-c-outra-borda:#2a2a2a;--im-c-outra-tx:#f2f2f2;--im-c-minha:#ffffff;--im-c-minha-tx:#000;--im-c-acento:#ffffff;--im-c-suave:#9a9a9a}
-.im-win[data-im-tema="papiro"]{--im-c-fundo:linear-gradient(180deg,#f3ebdb,#e8dcc4);--im-c-outra:#fffaf0;--im-c-outra-borda:#dccfb5;--im-c-outra-tx:#2a1f12;--im-c-minha:linear-gradient(180deg,#9a6a26,#7a4f14);--im-c-minha-tx:#fff;--im-c-acento:#8a5a1c;--im-c-suave:#7a6a52}
-.im-win[data-im-tema="mar"]{--im-c-fundo:radial-gradient(circle at 20% 10%,rgba(47,111,222,.16),transparent 45%),#0b1a2b;--im-c-outra:#13283f;--im-c-outra-borda:#1d3a5a;--im-c-outra-tx:#e6f0fb;--im-c-minha:linear-gradient(180deg,#2f7ae5,#1a56b0);--im-c-minha-tx:#fff;--im-c-acento:#4a90f0;--im-c-suave:#8aa4c0}
-.im-win[data-im-tema="bosque"]{--im-c-fundo:radial-gradient(circle at 80% 90%,rgba(46,139,87,.18),transparent 45%),#0d1f15;--im-c-outra:#16301f;--im-c-outra-borda:#21452d;--im-c-outra-tx:#e6f4ea;--im-c-minha:linear-gradient(180deg,#34a065,#1f7448);--im-c-minha-tx:#fff;--im-c-acento:#45b877;--im-c-suave:#8fb39c}
-.im-win[data-im-tema="violeta"]{--im-c-fundo:radial-gradient(circle at 20% 15%,rgba(124,77,214,.2),transparent 45%),#170f26;--im-c-outra:#241939;--im-c-outra-borda:#33254f;--im-c-outra-tx:#efe8fb;--im-c-minha:linear-gradient(180deg,#8a5ae6,#6337b8);--im-c-minha-tx:#fff;--im-c-acento:#9b70ee;--im-c-suave:#a596c2}
-.im-win[data-im-tema="rosa"]{--im-c-fundo:radial-gradient(circle at 80% 10%,rgba(208,74,142,.2),transparent 45%),#24101b;--im-c-outra:#331827;--im-c-outra-borda:#4a2238;--im-c-outra-tx:#fbe8f2;--im-c-minha:linear-gradient(180deg,#e0559b,#b13777);--im-c-minha-tx:#fff;--im-c-acento:#e86aa8;--im-c-suave:#c296ad}
-.im-win[data-im-tema="ouro"]{--im-c-fundo:radial-gradient(circle at 20% 90%,rgba(184,134,43,.2),transparent 45%),#1d160a;--im-c-outra:#2a2112;--im-c-outra-borda:#3d301a;--im-c-outra-tx:#f6ecd6;--im-c-minha:linear-gradient(180deg,#d4a23f,#a8791f);--im-c-minha-tx:#1a1205;--im-c-acento:#d9b45a;--im-c-suave:#b5a27a}
 .im-temas-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
 .im-temas-grade button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;border-radius:12px;border:1px solid var(--os-win-line);font-size:12.5px;font-weight:600;color:var(--os-win-ink);text-align:center}
 .im-temas-grade button i{display:flex;align-items:flex-end;justify-content:flex-end;width:100%;height:46px;padding:6px;border-radius:8px;background:var(--t-fundo);box-shadow:inset 0 0 0 1px rgba(127,127,127,.25)}
 .im-temas-grade button i span{width:48%;height:14px;border-radius:7px 7px 2px 7px;background:var(--t-cor)}
 .im-temas-grade button[aria-checked="true"]{border-color:var(--os-red-hi,#d3112a);box-shadow:0 0 0 1px var(--os-red-hi,#d3112a)}
 .im-temas-grade button:focus-visible{outline:2px solid var(--os-focus);outline-offset:2px}
+
+/* ---------- Tema do iMessage (por perfil, salvo na conta) ----------
+   O tema redefine as cores da própria janela (fundo, lateral, barras, linhas, texto), então lista,
+   cabeçalho, conversa e campo de mensagem mudam juntos. "Legião" = sem tema: segue o site.
+   Texto e texto secundário com contraste de leitura (4.5:1 ou mais) sobre o fundo de cada tema.
+   As regras com [data-im-tema] ficam fora da cor do tema do site (principia-tema.js). */
+.im-win[data-im-tema]{--os-win-bg:var(--im-c-bg);--os-win-side:var(--im-c-side);--os-win-chrome:var(--im-c-chrome);--os-win-soft:var(--im-c-soft);--os-win-line:var(--im-c-line);--os-win-ink:var(--im-c-ink);--os-win-muted:var(--im-c-muted);--os-red:var(--im-c-acento);--os-red-hi:var(--im-c-acento);--os-focus:var(--im-c-acento);--os-menu-bg:var(--im-c-chrome);--os-menu-line:var(--im-c-line);--os-menu-hover:var(--im-c-soft);background:var(--im-c-bg);color:var(--im-c-ink)}
+.im-win[data-im-tema] .im-msgs{background:var(--im-c-fundo)}
+.im-win[data-im-tema] .im-bolha{background:var(--im-c-outra);border-color:var(--im-c-line);color:var(--im-c-ink)}
+.im-win[data-im-tema] .im-msg.is-minha .im-bolha{background:var(--im-c-minha);border-color:transparent;color:var(--im-c-minha-tx)}
+.im-win[data-im-tema] .im-msg.is-minha .im-bolha .im-bolha-meta{color:var(--im-c-minha-tx);opacity:.8}
+.im-win[data-im-tema] .im-enviar{background:var(--im-c-minha);color:var(--im-c-minha-tx)}
+.im-win[data-im-tema] .im-item.is-atual{background:color-mix(in srgb,var(--im-c-acento) 18%,transparent)}
+.im-win[data-im-tema] .im-aviso--chamar span{background:color-mix(in srgb,var(--im-c-acento) 14%,transparent);border-color:color-mix(in srgb,var(--im-c-acento) 40%,transparent)}
+.im-win[data-im-tema] .im-aviso--chamar .os-svg{color:var(--im-c-acento)}
+.im-win[data-im-tema] .im-msg:not(.is-minha) .im-citacao,.im-win[data-im-tema] .im-resp{box-shadow:inset 3px 0 0 var(--im-c-acento)}
+.im-win[data-im-tema] .im-msg.is-minha .im-citacao{background:rgba(0,0,0,.16)}
+.im-win[data-im-tema] .im-compor textarea{background:var(--im-c-soft);color:var(--im-c-ink)}
+.im-win[data-im-tema] .im-compor textarea:focus{border-color:var(--im-c-acento)}
+.im-win[data-im-tema="noite"]{--im-c-bg:#000;--im-c-side:#000;--im-c-chrome:#0b0b0b;--im-c-soft:#161616;--im-c-line:#2c2c2c;--im-c-ink:#fff;--im-c-muted:#a6a6a6;--im-c-acento:#fff;--im-c-fundo:#000;--im-c-outra:#1c1c1c;--im-c-minha:#fff;--im-c-minha-tx:#000}
+.im-win[data-im-tema="papiro"]{--im-c-bg:#f6efe0;--im-c-side:#efe5d1;--im-c-chrome:#eadfc8;--im-c-soft:#e6dac2;--im-c-line:#cdbb98;--im-c-ink:#241a0e;--im-c-muted:#5e4d34;--im-c-acento:#7a4f14;--im-c-fundo:linear-gradient(180deg,#f3ebdb,#ebdfc7);--im-c-outra:#fffaf0;--im-c-minha:linear-gradient(180deg,#8a5a1c,#6a420c);--im-c-minha-tx:#fff}
+.im-win[data-im-tema="mar"]{--im-c-bg:#0b1a2b;--im-c-side:#091624;--im-c-chrome:#0e2033;--im-c-soft:#13283f;--im-c-line:#21405f;--im-c-ink:#eaf2fc;--im-c-muted:#9fb6ce;--im-c-acento:#5a9cf5;--im-c-fundo:radial-gradient(circle at 20% 10%,rgba(47,111,222,.18),transparent 45%),#0b1a2b;--im-c-outra:#16314f;--im-c-minha:linear-gradient(180deg,#2463c4,#1a4c99);--im-c-minha-tx:#fff}
+.im-win[data-im-tema="bosque"]{--im-c-bg:#0d1f15;--im-c-side:#0b1b12;--im-c-chrome:#10251a;--im-c-soft:#16301f;--im-c-line:#264a31;--im-c-ink:#eaf6ee;--im-c-muted:#a2c0ab;--im-c-acento:#4cc07f;--im-c-fundo:radial-gradient(circle at 80% 90%,rgba(46,139,87,.2),transparent 45%),#0d1f15;--im-c-outra:#193a26;--im-c-minha:linear-gradient(180deg,#237a49,#175c37);--im-c-minha-tx:#fff}
+.im-win[data-im-tema="violeta"]{--im-c-bg:#170f26;--im-c-side:#140d21;--im-c-chrome:#1c132e;--im-c-soft:#251a3b;--im-c-line:#3b2c59;--im-c-ink:#f2edfc;--im-c-muted:#b4a8cc;--im-c-acento:#a985f2;--im-c-fundo:radial-gradient(circle at 20% 15%,rgba(124,77,214,.22),transparent 45%),#170f26;--im-c-outra:#2b1f45;--im-c-minha:linear-gradient(180deg,#8456e3,#5f34b4);--im-c-minha-tx:#fff}
+.im-win[data-im-tema="rosa"]{--im-c-bg:#24101b;--im-c-side:#200e18;--im-c-chrome:#2b1421;--im-c-soft:#341929;--im-c-line:#52263d;--im-c-ink:#fcf0f5;--im-c-muted:#cfa8ba;--im-c-acento:#f080b8;--im-c-fundo:radial-gradient(circle at 80% 10%,rgba(208,74,142,.22),transparent 45%),#24101b;--im-c-outra:#3d1d2f;--im-c-minha:linear-gradient(180deg,#b83c7b,#8f2a5e);--im-c-minha-tx:#fff}
+.im-win[data-im-tema="ouro"]{--im-c-bg:#1d160a;--im-c-side:#191308;--im-c-chrome:#231b0c;--im-c-soft:#2c2213;--im-c-line:#47391d;--im-c-ink:#f9f1dc;--im-c-muted:#c6b48e;--im-c-acento:#e2bf66;--im-c-fundo:radial-gradient(circle at 20% 90%,rgba(184,134,43,.22),transparent 45%),#1d160a;--im-c-outra:#30261a;--im-c-minha:linear-gradient(180deg,#dcab46,#b3832a);--im-c-minha-tx:#1a1205}
