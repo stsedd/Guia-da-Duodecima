@@ -1244,6 +1244,8 @@
     if (pick && pick.value !== atual) pick.value = atual;
     pick?.parentElement.style.setProperty('--c', achou ? 'transparent' : atual);
     if (hex && document.activeElement !== hex) { hex.value = atual; hex.parentElement.classList.remove('is-erro'); }
+    const abs = $('#osCorAbsoluto');
+    if (abs) abs.checked = !!TEMA.absoluto?.();
     const padrao = $('#osCorPadrao');
     if (padrao) padrao.hidden = TEMA.padrao();
   }
@@ -1268,6 +1270,7 @@
     });
     hexIn?.addEventListener('blur', () => { if (!hexIn.parentElement.classList.contains('is-erro')) hexIn.value = TEMA.atual(); });
     $('#osCorPadrao')?.addEventListener('click', () => TEMA.aplicar(TEMA.PADRAO));
+    $('#osCorAbsoluto')?.addEventListener('change', e => TEMA.definirAbsoluto?.(e.target.checked));
     document.addEventListener('guia:cor', () => { syncCor(); if (WM.isOpen('sobre')) renderAbout(); });
   }
   $('[data-win="prefs"]').addEventListener('click', e => {

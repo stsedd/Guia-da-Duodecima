@@ -53,6 +53,20 @@
   }
   const semMovimento = matchMedia('(prefers-reduced-motion: reduce)');
 
+  /* Tema do iMessage por perfil: só muda o que a própria pessoa vê, e fica salvo neste aparelho
+     (imsg_tema_<perfil>). As cores ficam em variáveis --im-c-*, que a cor do tema do site não mexe. */
+  const TEMAS_IM = [
+    ['legiao', 'Legião', '#c8172c', '#1a1214'],
+    ['noite', 'Noite pura', '#2b2b2b', '#000000'],
+    ['papiro', 'Papiro', '#8a5a1c', '#efe6d4'],
+    ['mar', 'Mar', '#1f6fd1', '#0b1a2b'],
+    ['bosque', 'Bosque', '#2e8b57', '#0d1f15'],
+    ['violeta', 'Violeta', '#7c4dd6', '#170f26'],
+    ['rosa', 'Rosa', '#d04a8e', '#24101b'],
+    ['ouro', 'Ouro', '#b8862b', '#1d160a']
+  ];
+  const CHAVE_TEMA = id => 'imsg_tema_' + id;
+
   function start() {
     const P = window.PRINCIPIA;
     const A = P && P.api;
@@ -95,7 +109,7 @@
       tipo: 'dm',                // conversa aberta: 'dm' (a dois) ou 'grupo'
       conversa: null, msgs: [], mais: false, carregandoMsgs: false,
       grupoDet: null,            // participantes do grupo aberto
-      rascunhos: {}, enviando: false,
+      rascunhos: {}, respostas: {}, enviando: false,
       leitura: null,             // conversa a dois: até onde o outro lado recebeu/leu
       contato: false,            // painel do contato / dados do grupo aberto
       addGrupo: false,           // escolhendo contatos para o grupo aberto
@@ -168,8 +182,34 @@
       s = s.replace(/(^|[^\w])_(?=\S)([^_\n]*?\S)_(?!\w)/g, '$1<i>$2</i>');
       return s.replace(/\u0000(\d+)\u0000/g, (_, i) => guardados[i]);
     }
+    /* Respostas: a mensagem começa com ⟦resp:<id>⟧ (mesmo truque das figurinhas: sem mudar o banco).
+       A bolha mostra a citação da original; tocar nela leva até ela. */
+    const RE_RESP = /^⟦resp:(\d{1,18})⟧\n?/;
+    const semResposta = t => String(t || '').replace(RE_RESP, '');
+    const respostaA = t => { const m = RE_RESP.exec(String(t || '')); return m ? Number(m[1]) : null; };
+    function trechoDe(m) {
+      if (!m) return 'Mensagem anterior';
+      if (m.apagada) return 'Mensagem apagada';
+      const e = especial(semResposta(m.texto));
+      if (e) return e.tipo === 'fig' ? `Figurinha: ${e.nome}` : 'Chamou a atenção';
+      const t = semMarcas(semResposta(m.texto)).replace(/\s+/g, ' ').trim();
+      return t.length > 110 ? t.slice(0, 108) + '…' : t;
+    }
+    function nomeDe(m) {
+      if (!m) return '';
+      if (m.minha) return 'Você';
+      if (M.tipo === 'grupo') return m.autor_nome || 'Alguém';
+      return abertaAtual()?.outro?.nome || 'Contato';
+    }
+    function citacao(texto, msgs, autorNome) {
+      const id = respostaA(texto);
+      if (!id) return '';
+      const orig = msgs.find(x => x.id === id);
+      const quem = orig ? (autorNome ? autorNome(orig) : nomeDe(orig)) : '';
+      return `<button type="button" class="im-citacao" data-im="ir-msg" data-id="${id}" title="Ver a mensagem respondida"><b>${esc(quem || 'Resposta')}</b><span>${esc(trechoDe(orig))}</span></button>`;
+    }
     // Prévia na lista: sem as marcas e com o spoiler escondido.
-    const semMarcas = t => String(t || '').replace(/\|\|[\s\S]+?\|\|/g, '▒▒▒').replace(/```(?:[a-z0-9]+\n)?([\s\S]+?)```/gi, '$1')
+    const semMarcas = t => semResposta(t).replace(/\|\|[\s\S]+?\|\|/g, '▒▒▒').replace(/```(?:[a-z0-9]+\n)?([\s\S]+?)```/gi, '$1')
       .replace(/(\*\*\*|\*\*|__|~~|`)(?=\S)([\s\S]*?\S)\1/g, '$2').replace(/(^|[^\w*])[*_](?=\S)([^*_\n]*?\S)[*_](?![\w*])/g, '$1$2');
     const previaEspecial = (e, minha) => e.tipo === 'fig' ? `Figurinha: ${e.nome}` : minha ? 'Você chamou a atenção' : 'Chamou sua atenção!';
     const previa = c => {
@@ -310,6 +350,7 @@
 
     /* ---------------------------------------------------------------- render */
     function render() {
+      aplicarTemaIm();
       const on = O();
       if (!on || !on.ativo) { body.innerHTML = vazio('As contas ainda não foram ativadas', 'O iMessage usa a conta do Discord da Duodécima. Quando as contas estiverem ligadas, é aqui que os personagens conversam.'); return; }
       if (S().carregando) { body.innerHTML = carregando('Conferindo sua conta…'); return; }
@@ -471,8 +512,18 @@
             <button class="os-btn on-btn-danger" type="button" data-im="nova-chave">Gerar chave nova</button>
           </details>
         </section>
+        <section class="im-chave im-temas">
+          <h3>Tema do iMessage</h3>
+          <p>Muda só o que você vê usando ${esc(p.nome)}: fundo da conversa e cor das suas mensagens. Fica salvo neste aparelho.</p>
+          <div class="im-temas-grade" role="radiogroup" aria-label="Tema do iMessage">${TEMAS_IM.map(([id, nome, cor, fundo]) => `<button type="button" role="radio" aria-checked="${temaDe(p.id) === id}" data-im="tema-im" data-id="${id}" style="--t-cor:${cor};--t-fundo:${fundo}"><i aria-hidden="true"><span></span></i>${esc(nome)}</button>`).join('')}</div>
+        </section>
         ${p.ativo ? '' : '<p class="on-alert">Este personagem foi excluído da conta: o perfil fica só para leitura.</p>'}
       </div>`;
+    }
+    function temaDe(id) { let t = null; try { t = localStorage.getItem(CHAVE_TEMA(id)); } catch { /* sem armazenamento */ } return TEMAS_IM.some(x => x[0] === t) ? t : 'legiao'; }
+    function aplicarTemaIm() {
+      const t = M.perfil && M.modo === 'perfil' ? temaDe(M.perfil) : 'legiao';
+      if (t === 'legiao') delete win.dataset.imTema; else win.dataset.imTema = t;
     }
     function telaAdicionar() {
       const p = perfilAtual();
@@ -544,8 +595,8 @@
           ${grupo && !m.minha ? `<span class="im-msg-av">${mesmoLado ? '' : avatar({ nome: m.autor_nome, cor: m.autor_cor, foto: m.autor_foto })}</span>` : ''}
           <div class="im-msg-col">
             ${nomeAutor ? `<small class="im-autor${grupo ? ' im-cor-' + esc(m.autor_cor || 'cinza') : ''}">${esc(nomeAutor)}</small>` : ''}
-            <div class="im-bolha">${m.apagada && !autorNome ? '<i>Mensagem apagada</i>' : esp?.tipo === 'fig' ? `<img class="im-fig" src="${semMovimento.matches ? figParada(esp.id) : figAnimada(esp.id)}" alt="Figurinha: ${esc(esp.nome)}" title="${esc(esp.nome)}" width="128" height="128" loading="lazy" decoding="async">` : formatar(m.texto)}${m.apagada && autorNome ? ' <em class="im-tag">apagada</em>' : ''}${estado ? `<span class="im-bolha-meta">${esc(hora(m.em))}${tiques(estado)}</span>` : ''}</div>
-            <span class="im-hora">${legenda ? `<b class="im-visto is-${estado}"${quemLeu ? ` title="Visualizada por: ${esc(quemLeu)}"` : ''}>${esc(legenda)}</b>` : estado ? '' : esc(quando(m.em))}${m.minha && !m.apagada && !autorNome ? `<button type="button" class="im-apagar" data-im="apagar" data-id="${m.id}" title="Apagar para todos">Apagar</button>` : ''}</span>
+            <div class="im-bolha">${m.apagada ? '' : citacao(m.texto, msgs, autorNome)}${m.apagada && !autorNome ? '<i>Mensagem apagada</i>' : esp?.tipo === 'fig' ? `<img class="im-fig" src="${semMovimento.matches ? figParada(esp.id) : figAnimada(esp.id)}" alt="Figurinha: ${esc(esp.nome)}" title="${esc(esp.nome)}" width="128" height="128" loading="lazy" decoding="async">` : formatar(semResposta(m.texto))}${m.apagada && autorNome ? ' <em class="im-tag">apagada</em>' : ''}${estado ? `<span class="im-bolha-meta">${esc(hora(m.em))}${tiques(estado)}</span>` : ''}</div>
+            <span class="im-hora">${legenda ? `<b class="im-visto is-${estado}"${quemLeu ? ` title="Visualizada por: ${esc(quemLeu)}"` : ''}>${esc(legenda)}</b>` : estado ? '' : esc(quando(m.em))}${!m.apagada && !autorNome ? `<button type="button" class="im-apagar im-responder" data-im="responder" data-id="${m.id}" title="Responder a esta mensagem">Responder</button>` : ''}${m.minha && !m.apagada && !autorNome ? `<button type="button" class="im-apagar" data-im="apagar" data-id="${m.id}" title="Apagar para todos">Apagar</button>` : ''}</span>
           </div>
         </div>`;
       });
@@ -564,6 +615,7 @@
           </header>
           <div class="im-msgs" tabindex="0" aria-label="Mensagens"></div>
           <div class="im-digitando" aria-hidden="true" hidden><span></span><span></span><span></span></div>
+          <div class="im-resp" hidden><div class="im-resp-txt"><b></b><span></span></div><button type="button" class="im-resp-x" data-im="cancelar-resp" aria-label="Cancelar a resposta">×</button></div>
           <form class="im-compor" data-im-form="enviar">
             <div class="im-figs" role="dialog" aria-label="Figurinhas" hidden>
               <div class="im-figs-grade">${FIGS.map(([id, nome]) => `<button type="button" data-im="fig" data-id="${id}" title="${esc(nome)}" aria-label="Enviar figurinha: ${esc(nome)}"><img data-src="${figParada(id)}" alt="" width="40" height="40" decoding="async"></button>`).join('')}</div>
@@ -596,6 +648,7 @@
         ? (!c.ativo ? 'Você não participa mais deste grupo.' : !p?.ativo ? 'Personagem excluído: só leitura.' : `Mensagem como ${p.nome}`)
         : c.bloqueada ? (c.bloqueei ? 'Você bloqueou esta conversa.' : 'Não é possível enviar mensagens nesta conversa.') : !p?.ativo ? 'Personagem excluído: só leitura.' : `Mensagem como ${p.nome}`;
       renderMsgs();
+      renderResp();
     }
 
     /* Linha abaixo do nome: "digitando…", o status ou os participantes do grupo. */
@@ -890,15 +943,38 @@
     async function enviar(form) {
       const ta = $('#imTexto', form);
       const c = abertaAtual();
-      const texto = ta.value.trim();
+      const resp = M.respostas[c?.id];
+      const texto = ta.value.trim() ? (resp ? `⟦resp:${resp}⟧\n` : '') + ta.value.trim() : '';
       if (!texto || !c) return;
       if (await mandar(texto, form)) {
         ta.value = '';
         delete M.rascunhos[c.id];
+        delete M.respostas[c.id];
+        renderResp();
         crescer(ta);
         avisarDigitando(false);
       }
       if (!toque.matches) ta.focus();
+    }
+
+    // Barra "Respondendo a …" acima do campo de mensagem.
+    function renderResp() {
+      const barra = $('.im-resp', body);
+      const c = abertaAtual();
+      if (!barra) return;
+      const id = c && M.respostas[c.id];
+      const orig = id && M.msgs.find(x => x.id === id);
+      barra.hidden = !id;
+      if (!id) return;
+      $('b', barra).textContent = `Respondendo a ${orig ? nomeDe(orig) : 'uma mensagem'}`;
+      $('span', barra).textContent = trechoDe(orig);
+    }
+    function irParaMsg(id) {
+      const alvo = $(`.im-msgs [data-msg="${Number(id)}"]`, body);
+      if (!alvo) { toast('Essa mensagem é mais antiga: use “Carregar mensagens anteriores”.'); return; }
+      alvo.scrollIntoView({ block: 'center', behavior: semMovimento.matches ? 'auto' : 'smooth' });
+      alvo.classList.remove('is-destaque'); void alvo.offsetWidth; alvo.classList.add('is-destaque');
+      setTimeout(() => alvo.classList.remove('is-destaque'), 1600);
     }
 
     /* ---------------------------------------------------------------- figurinhas e chamar atenção */
@@ -1061,6 +1137,10 @@
         if (act === 'figurinhas') return gavetaFigs();
         if (act === 'fig') { gavetaFigs(false); await mandar(codFig(id), $('.im-compor', body)); if (!toque.matches) $('#imTexto', body)?.focus(); return; }
         if (act === 'chamar') return chamar();
+        if (act === 'responder') { const c = abertaAtual(); if (c) { M.respostas[c.id] = Number(id); renderResp(); $('#imTexto', body)?.focus(); } return; }
+        if (act === 'cancelar-resp') { const c = abertaAtual(); if (c) delete M.respostas[c.id]; renderResp(); $('#imTexto', body)?.focus(); return; }
+        if (act === 'ir-msg') return irParaMsg(id);
+        if (act === 'tema-im') { if (M.perfil) { try { localStorage.setItem(CHAVE_TEMA(M.perfil), id); } catch { /* sem armazenamento */ } } aplicarTemaIm(); $$('[data-im="tema-im"]', body).forEach(x => x.setAttribute('aria-checked', String(x.dataset.id === id))); return; }
         if (act === 'recarregar') { M.erro = null; return recarregarTudo(); }
         if (act === 'menu') { M.menu = !M.menu; M.menuMais = false; return renderLado(); }
         if (act === 'mais-menu') { M.menuMais = !M.menuMais; return renderLado(); }
@@ -1243,6 +1323,7 @@
     });
     body.addEventListener('keydown', e => {
       if (e.key === 'Escape' && !$('.im-figs', body)?.hidden) { e.preventDefault(); e.stopPropagation(); gavetaFigs(false); $('[data-im="figurinhas"]', body)?.focus(); return; }
+      if (e.key === 'Escape' && e.target.id === 'imTexto' && M.respostas[abertaAtual()?.id]) { e.preventDefault(); e.stopPropagation(); delete M.respostas[abertaAtual().id]; renderResp(); return; }
       if (e.target.id === 'imTexto' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.isComposing) {
         const at = ATALHOS.find(([teste]) => teste(e));
         if (at) { e.preventDefault(); marcar(e.target, at[1]); return; }

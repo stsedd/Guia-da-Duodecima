@@ -89,6 +89,11 @@
   const BASE = lch(...hexRgb(PADRAO));
   let T = null;          // matiz-alvo: { L, C, h, dL, kC, kN }
   let corAtual = null;   // hex normalizado ou null (= Legião)
+  // Preto e branco absolutos (30/11/2026): fundos escuros viram preto puro e papel claro, branco puro.
+  // Vale com qualquer cor, até com o vermelho padrão (aí só os neutros mudam; imagens ficam como estão).
+  const CHAVE_ABS = 'guia_absoluto';
+  let absoluto = false;
+  const ativo = () => !!(corAtual || absoluto);
 
   function prepararAlvo(hex) {
     const t = lch(...hexRgb(hex));
@@ -105,6 +110,8 @@
      viram preto e branco de verdade — escuros um pouco mais escuros, claros um
      pouco mais claros, meio-tons quase iguais (as linhas continuam visíveis). */
   const contraste = L => L <= 0.4 ? L * 0.85 : L >= 0.8 ? 1 - (1 - L) * 0.7 : 0.34 + (L - 0.4) * 1.3;
+  // Absoluto: o fundo (tinta, cinzas quase pretos) vira 0 e o papel vira 1; o meio continua com degraus.
+  const extremo = L => L <= 0.24 ? 0 : L <= 0.4 ? (L - 0.24) / 0.16 * 0.36 : L >= 0.88 ? 1 : L >= 0.8 ? 0.84 + (L - 0.8) / 0.08 * 0.16 : contraste(L);
 
   /* Transforma uma cor. imagem = true: só a família do vermelho (a arte fica);
      imagem = 'icone': só o vermelho forte (fundo dos ícones), com faixa estreita. */
@@ -115,7 +122,7 @@
       if (imagem) return null;
       if (c.C >= 0.008 && !(c.h <= 105 || c.h >= 340)) return null;   // neutros frios têm cor própria
       if (c.L <= 0.001 || c.L >= 0.999) return null;                    // preto e branco puros
-      w = 1; C2 = c.C < 0.008 ? 0 : c.C * 0.08; L2 = contraste(c.L);
+      w = 1; C2 = absoluto || c.C < 0.008 ? 0 : c.C * 0.08; L2 = absoluto ? extremo(c.L) : contraste(c.L);
     } else {
       const d = distH(c.h, BASE.h);
       if (imagem === 'icone') {
@@ -178,7 +185,7 @@
         const novo = val.replace(RE_COR, corTexto);
         if (novo !== val) { val = novo; mudou = true; }
       }
-      if (IMG_TEMA.test(val)) {
+      if (corAtual && IMG_TEMA.test(val)) {
         const novo = val.replace(/url\(\s*(["']?)([^"')]+)\1\s*\)/g, (m, q, u) => {
           if (!IMG_TEMA.test(u)) return m;
           const a = IMG.abs(u, base);
@@ -216,7 +223,7 @@
     try {
       regras(folha.cssRules, r => {
         const orig = originais.has(r) ? originais.get(r) : r.style.cssText;
-        if (!corAtual) {
+        if (!ativo()) {
           if (originais.has(r) && r.style.cssText !== orig) r.style.cssText = orig;
           return;
         }
@@ -422,11 +429,11 @@
     mo.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'style'] });
   }
   function novaFolha(n) {
-    const ir = () => { if (n.sheet && !folhasVistas.has(n.sheet) && corAtual) aplicarFolha(n.sheet); };
+    const ir = () => { if (n.sheet && !folhasVistas.has(n.sheet) && ativo()) aplicarFolha(n.sheet); };
     if (n.tagName === 'LINK') n.addEventListener('load', ir, { once: true });
     ir();
     // <style> cujo texto é trocado depois (camadas do motor)
-    if (n.tagName === 'STYLE') new MutationObserver(() => { if (corAtual && n.sheet) aplicarFolha(n.sheet); }).observe(n, { childList: true, characterData: true, subtree: true });
+    if (n.tagName === 'STYLE') new MutationObserver(() => { if (ativo() && n.sheet) aplicarFolha(n.sheet); }).observe(n, { childList: true, characterData: true, subtree: true });
   }
 
   /* -------------------------------------------------------------- API */
@@ -441,12 +448,25 @@
     corAtual = n;
     cacheTexto.clear();
     IMG.reiniciar();
-    if (n) { prepararAlvo(n); html.dataset.cor = n; } else { T = null; delete html.dataset.cor; }
+    if (n) html.dataset.cor = n; else delete html.dataset.cor;
+    if (n || absoluto) prepararAlvo(n || PADRAO); else T = null;
     if (salvar) { try { n ? localStorage.setItem(CHAVE, n) : localStorage.removeItem(CHAVE); } catch (_) {} }
     aplicarCss();
     if (document.body) varrerDom(document.body);
     observar();
     document.dispatchEvent(new CustomEvent('guia:cor', { detail: { hex: n || PADRAO, padrao: !n } }));
+  }
+  function definirAbsoluto(on, { salvar = true } = {}) {
+    on = !!on;
+    if (on === absoluto) return;
+    absoluto = on;
+    cacheTexto.clear();
+    if (on) html.dataset.absoluto = ''; else delete html.dataset.absoluto;
+    if (corAtual || absoluto) prepararAlvo(corAtual || PADRAO); else T = null;
+    if (salvar) { try { on ? localStorage.setItem(CHAVE_ABS, '1') : localStorage.removeItem(CHAVE_ABS); } catch (_) {} }
+    aplicarCss();
+    observar();
+    document.dispatchEvent(new CustomEvent('guia:cor', { detail: { hex: corAtual || PADRAO, padrao: !corAtual, absoluto } }));
   }
   /* Arrastar o seletor de cor dispara dezenas de eventos: um por quadro basta. */
   let pendente = null, quadro = 0;
@@ -462,13 +482,21 @@
     atual: () => corAtual || PADRAO,
     padrao: () => !corAtual,
     aplicar, previa, normalizar,
+    absoluto: () => absoluto, definirAbsoluto,
     nome(hex) { const n = normalizar(hex) || PADRAO; return PREDEFINIDAS.find(p => p.hex === n)?.nome || 'Personalizada'; },
     mapear: hex => { const rgb = hexRgb(hex); if (!rgb || !corAtual) return hex; const n = mapear(...rgb, false); return n ? rgbHex(...n) : hex; }
   };
 
   let salvo = null;
-  try { salvo = localStorage.getItem(CHAVE); } catch (_) {}
+  try {
+    salvo = localStorage.getItem(CHAVE);
+    if (localStorage.getItem(CHAVE_ABS) === '1') { absoluto = true; html.dataset.absoluto = ''; }
+  } catch (_) {}
   if (salvo) aplicar(salvo, { salvar: false });
+  else if (absoluto) { prepararAlvo(PADRAO); aplicarCss(); }
   if (document.body) observar(); else document.addEventListener('DOMContentLoaded', () => { observar(); if (corAtual) varrerDom(document.body); }, { once: true });
-  window.addEventListener('storage', e => { if (e.key === CHAVE) aplicar(e.newValue || PADRAO, { salvar: false }); });
+  window.addEventListener('storage', e => {
+    if (e.key === CHAVE) aplicar(e.newValue || PADRAO, { salvar: false });
+    if (e.key === CHAVE_ABS) definirAbsoluto(e.newValue === '1', { salvar: false });
+  });
 })();
