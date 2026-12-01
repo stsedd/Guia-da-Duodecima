@@ -126,7 +126,7 @@
 .im-msg{display:grid;justify-items:start;max-width:min(78%,560px);margin-bottom:8px}
 .im-msg.is-seguida{margin-bottom:2px}
 .im-msg.is-minha{align-self:flex-end;justify-items:end}
-.im-bolha{padding:8px 12px;border-radius:18px;background:var(--os-win-soft);border:1px solid var(--os-win-line);color:var(--os-win-ink);font-size:14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.im-bolha{touch-action:manipulation;padding:8px 12px;border-radius:18px;background:var(--os-win-soft);border:1px solid var(--os-win-line);color:var(--os-win-ink);font-size:14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
 .im-msg.is-minha .im-bolha{background:linear-gradient(180deg,#c8172c,#a50009);border-color:transparent;color:#fff}
 .im-msg:not(.is-minha):not(.is-seguida) .im-bolha{border-bottom-left-radius:6px}
 .im-msg.is-minha:not(.is-seguida) .im-bolha{border-bottom-right-radius:6px}
@@ -143,10 +143,10 @@
 /* Mensagens seguidas (mesmo autor, poucos minutos): a hora fica escondida, mas Responder/Apagar
    aparecem ao lado do balão ao passar o mouse ou focar — dá para responder qualquer mensagem. */
 .im-msg-col{position:relative}
-.im-msg.is-seguida .im-hora{display:flex;position:absolute;top:50%;left:100%;transform:translateY(-50%);margin:0 0 0 8px;font-size:0;gap:8px;white-space:nowrap;opacity:0;pointer-events:none}
-.im-msg.is-seguida.is-minha .im-hora{left:auto;right:100%;margin:0 8px 0 0}
+.im-msg.is-seguida .im-hora{display:flex;position:absolute;top:50%;left:100%;transform:translateY(-50%);margin:0;padding:6px 6px 6px 10px;font-size:0;gap:8px;white-space:nowrap;opacity:0;pointer-events:none}
+.im-msg.is-seguida.is-minha .im-hora{left:auto;right:100%;padding:6px 10px 6px 6px}
 .im-msg.is-seguida:hover .im-hora,.im-msg.is-seguida:focus-within .im-hora{opacity:1;pointer-events:auto}
-@media (hover:none),(pointer:coarse){.im-msg.is-seguida .im-hora,.im-msg.is-seguida.is-minha .im-hora{position:static;transform:none;margin:2px 6px 0;opacity:1;pointer-events:auto}}
+@media (hover:none),(pointer:coarse){.im-msg.is-seguida .im-hora,.im-msg.is-seguida.is-minha .im-hora{position:static;transform:none;margin:2px 6px 0;padding:0;opacity:1;pointer-events:auto}}
 .im-adm-aviso{margin:0;padding:8px 14px 10px;font-size:11.5px;color:var(--os-win-muted);border-top:1px solid var(--os-win-line)}
 
 .im-compor{display:flex;align-items:flex-end;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--os-win-line);position:relative}

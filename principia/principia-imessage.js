@@ -630,7 +630,7 @@
           <div class="im-msg-col">
             ${nomeAutor ? `<small class="im-autor${grupo ? ' im-cor-' + esc(m.autor_cor || 'cinza') : ''}">${esc(nomeAutor)}</small>` : ''}
             <div class="im-bolha">${m.apagada ? '' : citacao(m.texto, msgs, autorNome)}${m.apagada && !autorNome ? '<i>Mensagem apagada</i>' : esp?.tipo === 'fig' ? `<img class="im-fig" src="${semMovimento.matches ? figParada(esp.id) : figAnimada(esp.id)}" alt="Figurinha: ${esc(esp.nome)}" title="${esc(esp.nome)}" width="128" height="128" loading="lazy" decoding="async">` : formatar(semResposta(m.texto))}${m.apagada && autorNome ? ' <em class="im-tag">apagada</em>' : ''}${estado ? `<span class="im-bolha-meta">${esc(hora(m.em))}${tiques(estado)}</span>` : ''}</div>
-            <span class="im-hora">${legenda ? `<b class="im-visto is-${estado}"${quemLeu ? ` title="Visualizada por: ${esc(quemLeu)}"` : ''}>${esc(legenda)}</b>` : estado ? '' : esc(quando(m.em))}${!m.apagada && !autorNome ? `<button type="button" class="im-apagar im-responder" data-im="responder" data-id="${m.id}" title="Responder a esta mensagem">Responder</button>` : ''}${m.minha && !m.apagada && !autorNome ? `<button type="button" class="im-apagar" data-im="apagar" data-id="${m.id}" title="Apagar para todos">Apagar</button>` : ''}</span>
+            <span class="im-hora">${legenda ? `<b class="im-visto is-${estado}"${quemLeu ? ` title="Visualizada por: ${esc(quemLeu)}"` : ''}>${esc(legenda)}</b>` : estado ? '' : esc(quando(m.em))}${!m.apagada && !autorNome ? `<button type="button" class="im-apagar im-responder" data-im="responder" data-id="${m.id}" title="Responder a esta mensagem (ou clique duas vezes no balão)">Responder</button>` : ''}${m.minha && !m.apagada && !autorNome ? `<button type="button" class="im-apagar" data-im="apagar" data-id="${m.id}" title="Apagar para todos">Apagar</button>` : ''}</span>
           </div>
         </div>`;
       });
@@ -876,6 +876,20 @@
       render();
     }
 
+    /* Troca só os balões que mudaram. Antes a lista inteira era refeita a cada mensagem nova ou
+       aviso de leitura: um clique em "Responder" no meio disso caía num botão que já não existia. */
+    function aplicarHtml(box, html) {
+      const t = document.createElement('template');
+      t.innerHTML = html;
+      const novos = [...t.content.childNodes];
+      const velhos = [...box.childNodes];
+      novos.forEach((n, i) => {
+        const v = velhos[i];
+        if (v && v.nodeType === n.nodeType && (n.nodeType === 1 ? v.outerHTML === n.outerHTML : v.textContent === n.textContent)) return;
+        if (v) box.replaceChild(n, v); else box.appendChild(n);
+      });
+      for (let j = velhos.length - 1; j >= novos.length; j--) velhos[j].remove();
+    }
     function renderMsgs(rolarPara) {
       const box = $('.im-msgs', body);
       if (!box) return;
@@ -900,8 +914,8 @@
           lista = msgs.map(m => ({ ...m, minha: m.autor === direita }));
         }
       }
-      box.innerHTML = (mais ? '<div class="im-mais"><button class="os-btn os-btn--ghost" type="button" data-im="mais">Carregar mensagens anteriores</button></div>' : '')
-        + (lista.length ? bolhas(lista, nomes) : `<p class="im-comeco">${M.carregandoMsgs ? 'Carregando…' : 'Nenhuma mensagem ainda.'}</p>`);
+      aplicarHtml(box, (mais ? '<div class="im-mais"><button class="os-btn os-btn--ghost" type="button" data-im="mais">Carregar mensagens anteriores</button></div>' : '')
+        + (lista.length ? bolhas(lista, nomes) : `<p class="im-comeco">${M.carregandoMsgs ? 'Carregando…' : 'Nenhuma mensagem ainda.'}</p>`));
       if (rolarPara === 'topo-mantido') box.scrollTop = box.scrollHeight - alturaAntes;
       else if (rolarPara === 'fim' || noFim) box.scrollTop = box.scrollHeight;
     }
@@ -1171,7 +1185,7 @@
         if (act === 'figurinhas') return gavetaFigs();
         if (act === 'fig') { gavetaFigs(false); await mandar(codFig(id), $('.im-compor', body)); if (!toque.matches) $('#imTexto', body)?.focus(); return; }
         if (act === 'chamar') return chamar();
-        if (act === 'responder') { const c = abertaAtual(); if (c) { M.respostas[c.id] = Number(id); renderResp(); $('#imTexto', body)?.focus(); } return; }
+        if (act === 'responder') return responderA(Number(id));
         if (act === 'cancelar-resp') { const c = abertaAtual(); if (c) delete M.respostas[c.id]; renderResp(); $('#imTexto', body)?.focus(); return; }
         if (act === 'ir-msg') return irParaMsg(id);
         if (act === 'tema-im') { if (M.perfil && valido(id)) { $$('[data-im="tema-im"]', body).forEach(x => x.setAttribute('aria-checked', String(x.dataset.id === id))); await escolherTema(M.perfil, id); } return; }
@@ -1475,6 +1489,45 @@
       recarregarTudo();
     }, 5000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && uid() && membro()) { agendarRecarga(300); } });
+
+    /* Responder: botão "Responder", clique duplo (mouse) ou toque duplo (celular) no balão. */
+    function responderA(id) {
+      const c = abertaAtual();
+      const ta = $('#imTexto', body);
+      if (!c || !id || M.modo !== 'perfil' || !ta || ta.disabled) return;
+      M.respostas[c.id] = id;
+      renderResp();
+      const alvo = $(`.im-msgs [data-msg="${id}"]`, body);
+      if (alvo) { alvo.classList.remove('is-destaque'); void alvo.offsetWidth; alvo.classList.add('is-destaque'); setTimeout(() => alvo.classList.remove('is-destaque'), 1600); }
+      ta.focus({ preventScroll: true });
+    }
+    // Id da mensagem que o duplo clique/toque responde (só balões que têm "Responder"; links,
+    // botões, citações e spoilers fechados ficam de fora).
+    function alvoResposta(el) {
+      const bolha = el?.closest?.('.im-bolha');
+      if (!bolha || !body.contains(bolha)) return null;
+      if (el.closest('a, button, input, textarea, .im-spoiler:not(.is-visto)')) return null;
+      const msg = bolha.closest('.im-msg[data-msg]');
+      return msg && msg.querySelector('[data-im="responder"]') ? Number(msg.dataset.msg) : null;
+    }
+    let toqueAnt = null, ultimoDuplo = 0;
+    body.addEventListener('mousedown', e => { if (e.detail === 2 && alvoResposta(e.target)) e.preventDefault(); });   // sem selecionar palavra
+    body.addEventListener('dblclick', e => {
+      if (performance.now() - ultimoDuplo < 700) return;   // o toque duplo já respondeu
+      const id = alvoResposta(e.target);
+      if (!id) return;
+      window.getSelection?.()?.removeAllRanges();
+      responderA(id);
+    });
+    body.addEventListener('pointerup', e => {
+      if (e.pointerType === 'mouse') return;
+      const id = alvoResposta(e.target);
+      const agora = performance.now();
+      if (id && toqueAnt && toqueAnt.id === id && agora - toqueAnt.t < 400 && Math.hypot(e.clientX - toqueAnt.x, e.clientY - toqueAnt.y) < 30) {
+        toqueAnt = null; ultimoDuplo = agora;
+        responderA(id);
+      } else toqueAnt = id ? { id, t: agora, x: e.clientX, y: e.clientY } : null;
+    });
 
     // Spoiler: toque (ou Enter/Espaço) revela.
     const revelar = ev => {
