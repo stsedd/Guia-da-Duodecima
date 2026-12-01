@@ -182,8 +182,10 @@
   function abilityBlocks(ab){
     const blocks=(ab.blocks&&ab.blocks.length)?ab.blocks:[...(ab.summary?[{type:'description',text:ab.summary}]:[]),...(ab.tiers?.length?[{type:'tiers',items:ab.tiers}]:[]),...(ab.note?[{type:'note',text:ab.note}]:[])];
     return blocks.map(b=>{
-      if(b.type==='description') return `<p class="core-ability-description">${esc(b.text)}</p>`;
-      if(b.type==='note') return `<div class="core-ability-note">${esc(b.text)}</div>`;
+      if(b.type==='description'){const r=window.FichaTexto&&String(b.text||'').length>200?window.FichaTexto.formatar(b.text):'';if(r.startsWith('<div class="fx">'))return `<div class="core-ability-description core-ability-description--rico">${r}</div>`;return `<p class="core-ability-description">${esc(b.text)}</p>`;}
+      // Texto longo do Core em blocos (principia/ficha/texto.js, o mesmo da ficha).
+      const rico=t=>window.FichaTexto&&String(t||'').length>200?window.FichaTexto.formatar(t):'';
+      if(b.type==='note'){const r=rico(b.text);return r.startsWith('<div class="fx">')?`<div class="core-ability-note core-ability-note--rico">${r}</div>`:`<div class="core-ability-note">${esc(b.text)}</div>`;}
       if(b.type==='tiers') return renderTiers(b.items||[]);
       if(b.type==='variants') return `<div class="core-complex-block"><div class="core-block-label">${esc(b.label||'Variantes')}</div><div class="core-variant-grid">${(b.items||[]).map(renderVariant).join('')}</div></div>`;
       if(b.type==='options') return `<div class="core-complex-block"><div class="core-block-label">${esc(b.label||'Opções')}</div><div class="core-option-grid">${(b.items||[]).map(o=>`<article><h4>${esc(o.name)}</h4><p>${esc(o.base||'')}</p>${o.upgrade?`<small>${esc(o.upgrade)}</small>`:''}</article>`).join('')}</div></div>`;

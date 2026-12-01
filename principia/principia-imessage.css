@@ -416,3 +416,6 @@ html[data-theme="light"] .im-autor[class*="im-cor-"]{filter:none}
 /* Botão principal segue o tema do iMessage (mesmas cores e contraste do balão próprio). */
 .im-win[data-im-tema] .os-btn--primary{background:var(--im-c-minha);color:var(--im-c-minha-tx);box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 3px 0 rgba(0,0,0,.35)}
 .im-win[data-im-tema] .os-btn--primary:active{box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 1px 0 rgba(0,0,0,.35)}
+/* Spoiler escondido: hachurado neutro (antes, no balão recebido do tema escuro, virava uma barra branca). */
+.im-spoiler:not(.is-visto){background:repeating-linear-gradient(135deg,rgba(127,127,127,.5) 0 5px,rgba(127,127,127,.36) 5px 10px)}
+.im-spoiler:not(.is-visto):hover{background:repeating-linear-gradient(135deg,rgba(127,127,127,.6) 0 5px,rgba(127,127,127,.46) 5px 10px)}

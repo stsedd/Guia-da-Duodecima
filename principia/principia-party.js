@@ -63,6 +63,7 @@
       painel: null,             // 'nova' | 'add' | 'cena' | 'aviso' | null
       rascunhos: {},            // o que está digitado nos campos de ajuste das barras
       condPara: null,           // entrada da iniciativa com o formulário de condição aberto
+      iniMin: lerLocal('party_ini_min', '') === '1', // painel da iniciativa minimizado
       conds: null,              // condições do Core (carregadas quando precisa)
       iniVer: false,            // o Mestre abriu o painel da iniciativa (sem coleta nem combate)
       cartaAberta: null,        // carta da mesa aberta em tela cheia
@@ -310,8 +311,81 @@
         if (WM.isOpen('contubernium')) agendar(false);
       } catch (e) { console.warn('[Contubernium] rolagem', e); }
     }
+    /* Painel flutuante da iniciativa: posição e minimizado ficam neste aparelho. */
+    const CHAVE_INI_POS = 'party_ini_pos', CHAVE_INI_MIN = 'party_ini_min';
+    const estreito = pt => !pt || pt.clientWidth < 760;
+    function posicionarIni() {
+      const pt = $('.pt.is-mesa', body), el = pt && $('.pt-ini', pt);
+      if (!el) return;
+      // Encaixada (padrão) ou tela estreita: fica no fluxo da página, sem coordenadas.
+      if (estreito(pt) || pt.classList.contains('ini-encaixada')) { el.style.left = el.style.top = el.style.maxHeight = ''; return; }
+      let pos = null;
+      try { pos = JSON.parse(lerLocal(CHAVE_INI_POS, 'null')); } catch {}
+      if (!pos) return;
+      const topo = $('.pt-topo', pt);
+      const minY = (topo?.offsetHeight || 0) + 8;
+      const maxX = pt.clientWidth - el.offsetWidth - 8, maxY = pt.clientHeight - Math.min(el.offsetHeight, 120) - 8;
+      el.style.left = Math.max(8, Math.min(pos.x, maxX)) + 'px';
+      el.style.top = Math.max(minY, Math.min(pos.y, maxY)) + 'px';
+      el.style.maxHeight = Math.max(160, pt.clientHeight - parseInt(el.style.top, 10) - 12) + 'px';
+    }
+    body.addEventListener('pointerdown', ev => {
+      const barra = ev.target.closest('[data-pt-arrastar]');
+      if (!barra || ev.target.closest('button') || ev.button !== 0) return;
+      const pt = barra.closest('.pt'), el = barra.closest('.pt-ini');
+      if (!el || estreito(pt)) return;
+      ev.preventDefault();
+      const r = el.getBoundingClientRect(), base = pt.getBoundingClientRect();
+      const dx = ev.clientX - r.left, dy = ev.clientY - r.top;
+      // Arrastar a iniciativa encaixada solta o painel exatamente onde ele está.
+      if (pt.classList.contains('ini-encaixada')) {
+        pt.classList.remove('ini-encaixada');
+        el.style.left = (r.left - base.left) + 'px';
+        el.style.top = (r.top - base.top) + 'px';
+      }
+      el.classList.add('is-arrastando');
+      barra.setPointerCapture?.(ev.pointerId);
+      const mover = e => {
+        el.style.left = Math.max(8, Math.min(e.clientX - base.left - dx, pt.clientWidth - el.offsetWidth - 8)) + 'px';
+        el.style.top = Math.max(8, Math.min(e.clientY - base.top - dy, pt.clientHeight - 60)) + 'px';
+        el.style.maxHeight = Math.max(160, pt.clientHeight - parseInt(el.style.top, 10) - 12) + 'px';
+      };
+      const soltar = () => {
+        el.classList.remove('is-arrastando');
+        barra.removeEventListener('pointermove', mover);
+        const novo = !lerLocal(CHAVE_INI_POS, null);
+        gravarLocal(CHAVE_INI_POS, JSON.stringify({ x: parseInt(el.style.left, 10), y: parseInt(el.style.top, 10) }));
+        if (novo) render(); // acabou de soltar: mostra o botão de encaixar de volta
+      };
+      barra.addEventListener('pointermove', mover);
+      barra.addEventListener('pointerup', soltar, { once: true });
+      barra.addEventListener('pointercancel', soltar, { once: true });
+    });
+    // Teclado: com o foco na barra, as setas movem o painel.
+    body.addEventListener('keydown', ev => {
+      const barra = ev.target.closest?.('[data-pt-arrastar]');
+      if (!barra || !/^Arrow/.test(ev.key)) return;
+      const el = barra.closest('.pt-ini');
+      if (!el || estreito(barra.closest('.pt'))) return;
+      ev.preventDefault();
+      const pt = barra.closest('.pt');
+      if (pt.classList.contains('ini-encaixada')) {
+        const r = el.getBoundingClientRect(), base = pt.getBoundingClientRect();
+        pt.classList.remove('ini-encaixada');
+        el.style.left = (r.left - base.left) + 'px';
+        el.style.top = (r.top - base.top) + 'px';
+      }
+      const passo = ev.shiftKey ? 40 : 12;
+      const x = parseInt(el.style.left, 10) + (ev.key === 'ArrowLeft' ? -passo : ev.key === 'ArrowRight' ? passo : 0);
+      const y = parseInt(el.style.top, 10) + (ev.key === 'ArrowUp' ? -passo : ev.key === 'ArrowDown' ? passo : 0);
+      gravarLocal(CHAVE_INI_POS, JSON.stringify({ x, y }));
+      posicionarIni();
+    });
+    window.addEventListener('resize', () => { if (WM.isOpen('contubernium')) posicionarIni(); });
+
     /* Alvo: cada pessoa marca o seu, por mesa (fica neste aparelho). */
     const CHAVE_ALVO = 'party_alvo_';
+    const MIRA = '<svg class="pt-mira" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.2"/><circle cx="8" cy="8" r="1.3"/><path d="M8 .8v3M8 12.2v3M.8 8h3M12.2 8h3"/></svg>';
     function alvoDaMesa() {
       if (!T.mesa) return null;
       let a = null;
@@ -511,7 +585,7 @@
           ${hp}
           ${durs ? `<div class="pt-durs">${durs}</div>` : ''}
           <div class="pt-ini-acoes">
-              <button type="button" data-pt="alvo" title="Marcar como alvo das suas rolagens" aria-label="Alvo: ${esc(e.nome)}"${alvo?.entrada === e.id ? ' aria-pressed="true" class="is-on"' : ''}>${alvo?.entrada === e.id ? '◎ alvo' : '◎'}</button>
+              <button type="button" data-pt="alvo" title="Marcar como alvo das suas rolagens" aria-label="Alvo: ${esc(e.nome)}"${alvo?.entrada === e.id ? ' aria-pressed="true" class="is-on"' : ''}>${MIRA}${alvo?.entrada === e.id ? ' alvo' : ''}</button>
               <button type="button" data-pt="cond-add" title="Marcar condição ou efeito com duração"${T.condPara === e.id ? ' aria-pressed="true" class="is-on"' : ''}>+ condição</button>
               ${mestre && e.inimigo ? `${'hp' in e && e.hp_max ? '<button type="button" data-pt="ini-hp">HP</button>' : ''}<button type="button" data-pt="ini-oculto">${e.oculto ? 'Revelar' : 'Ocultar'}</button>` : ''}
               ${podeMexer(e) ? '<button type="button" data-pt="ini-tirar" aria-label="Tirar da ordem">×</button>' : ''}
@@ -545,13 +619,19 @@
       const aviso = aberta ? `<p class="pt-ini-pedido">${mestre
           ? 'Iniciativa aberta: toda rolagem de <b>Iniciativa</b> feita nas fichas da mesa entra na ordem. Começar o combate fecha a coleta.'
           : meusFora.length ? `O Mestre pediu iniciativa: role <b>Iniciativa</b> na ficha de ${esc(meusFora.map(c => c.nome).join(', '))}.` : 'O Mestre pediu iniciativa. Se rolar de novo na ficha, o valor é trocado.'}</p>` : '';
+      // Painel flutuante: arrasta pelo título (posição guardada neste aparelho) e minimiza.
       return `<section class="pt-ini${aberta ? ' is-coleta' : ''}" aria-label="Iniciativa">
         <div class="pt-ini-head">
-          <h3>Iniciativa</h3>
-          <span class="pt-rodada${emCombate ? ' is-on' : aberta ? ' is-coleta' : ''}">${emCombate ? `Rodada ${est.rodada}` : aberta ? 'Coletando' : 'Fora de combate'}</span>
-          ${vezTxt ? `<span class="pt-ini-vez">${vezTxt}</span>` : ''}
-          ${alvo ? `<span class="pt-ini-vez">Seu alvo: <b>${esc(alvo.nome)}</b></span>` : ''}
-          <span class="pt-topo-esp"></span>${controles}
+          <div class="pt-ini-barra" data-pt-arrastar tabindex="0" aria-label="Mover o painel da iniciativa (arraste ou use as setas)" title="Arraste para mudar o painel de lugar">
+            <span class="pt-ini-grip" aria-hidden="true"></span>
+            <h3>Iniciativa</h3>
+            <span class="pt-rodada${emCombate ? ' is-on' : aberta ? ' is-coleta' : ''}">${emCombate ? `Rodada ${est.rodada}` : aberta ? 'Coletando' : 'Fora de combate'}</span>
+            <span class="pt-topo-esp"></span>
+            ${lerLocal(CHAVE_INI_POS, null) ? `<button class="pt-ini-min" type="button" data-pt="ini-encaixar" aria-label="Encaixar a iniciativa ao lado da Acta" title="Encaixar ao lado da Acta">⇥</button>` : ''}
+            <button class="pt-ini-min" type="button" data-pt="ini-min" aria-expanded="${T.iniMin ? 'false' : 'true'}" aria-label="${T.iniMin ? 'Abrir' : 'Minimizar'} a iniciativa" title="${T.iniMin ? 'Abrir' : 'Minimizar'}">${T.iniMin ? '▢' : '–'}</button>
+          </div>
+          ${vezTxt || alvo ? `<div class="pt-ini-info">${vezTxt ? `<span class="pt-ini-vez">${vezTxt}${prox && emCombate && est.turno !== -1 ? ` · depois, <b>${esc(prox.nome)}</b>` : ''}</span>` : ''}${alvo ? `<span class="pt-ini-vez">Seu alvo: <b>${esc(alvo.nome)}</b></span>` : ''}</div>` : ''}
+          ${controles ? `<div class="pt-ini-ctrl">${controles}</div>` : ''}
         </div>
         ${aviso}
         ${ini.length ? `<ol class="pt-ini-lista">${itens}</ol>` : `<p class="on-muted pt-ini-vazio">${aberta ? 'Esperando as rolagens…' : 'Ninguém na ordem ainda.'}</p>`}
@@ -702,8 +782,19 @@
       const quemRola = ehMestre() ? [['', 'Mestre'], ...cartas.map(c => [c.id, c.nome])] : meus.map(c => [c.id, c.nome]);
       const add = T.painel === 'add' && ehMestre() ? painelAdicionar(cartas) : '';
       const cena = T.painel === 'cena' && ehMestre() ? `<form class="pt-painel" data-pt-form="cena"><label class="on-field on-field--wide"><span>Cena</span><input name="cena" maxlength="400" value="${esc(est.cena || '')}" placeholder="Onde a party está agora"></label><label class="on-field"><span>Nome da mesa</span><input name="nome" maxlength="60" value="${esc(est.nome)}"></label><div class="pt-painel-bts"><button class="os-btn on-btn-danger os-btn--ghost" type="button" data-pt="arquivar">Arquivar mesa</button><span class="pt-topo-esp"></span><button class="os-btn" type="button" data-pt="painel" data-p="">Cancelar</button><button class="os-btn os-btn--primary" type="submit">Salvar</button></div></form>` : '';
-      body.innerHTML = `<div class="pt">
-        ${topo}${painelNova}${add}${cena}
+      // A tela é refeita a cada atualização: guarda a rolagem do lado esquerdo e da Acta.
+      const esqAntes = $('.pt-esq', body)?.scrollTop || 0;
+      const ptAntes = $('.pt.is-mesa', body)?.scrollTop || 0; // no celular quem rola é a mesa inteira
+      const actaEl = $('.pt-acta-lista', body);
+      const actaNoFim = !actaEl || actaEl.scrollHeight - actaEl.scrollTop - actaEl.clientHeight < 40;
+      const actaAntes = actaEl?.scrollTop || 0;
+      const trilhoHtml = trilho();
+      const solto = !!lerLocal(CHAVE_INI_POS, null);
+      body.innerHTML = `<div class="pt is-mesa${T.iniMin ? ' ini-min' : ''}${trilhoHtml && !solto ? ' ini-encaixada' : ''}">
+        ${topo}
+        <div class="pt-esq">
+        ${painelNova}${add}${cena}
+        <div class="pt-cabeca">
         <div class="pt-cena">
           <div><small>${ehMestre() ? 'Você é o Mestre desta mesa' : 'Cena'}</small><p>${est.cena ? esc(est.cena) : '<span class="on-muted">Sem cena definida.</span>'}</p></div>
           ${ehMestre() || meus.length ? `<div class="pt-cena-bts">
@@ -712,19 +803,20 @@
             ${ehMestre() ? `<button class="os-btn os-btn--ghost" type="button" data-pt="painel" data-p="cena">Editar</button><button class="os-btn os-btn--primary" type="button" data-pt="painel" data-p="add">Adicionar personagem</button>` : ''}
           </div>` : ''}
         </div>
+        ${mesaCartas()}
+        </div>
         ${T.painel === 'mostrar' && meus.length ? painelMostrar(meus) : ''}
-        ${trilho()}
-        <div class="pt-main">
           <section class="pt-campo" aria-label="Party">
-            ${mesaCartas()}
             <div class="pt-cartas">${cartas.length ? cartas.map(carta).join('') : '<p class="on-muted pt-sem-cartas">Nenhum personagem na mesa.</p>'}</div>
           </section>
+        </div>
           <aside class="pt-acta" aria-label="Acta Diurna">
             <div class="pt-acta-head"><h3>Acta Diurna</h3>
               ${meus.length ? `<label class="pt-ficha-modo" title="O que acontece com as rolagens que você faz na ficha"><span>Rolagens da ficha</span><select data-pt-fichamodo>${opcoes([['publica', 'Pública'], ['mestre', 'Para o Mestre'], ['nao', 'Não enviar']], fichaModo())}</select></label>` : ''}
             </div>
             <ol class="pt-acta-lista">${T.acta.length ? T.acta.map(entrada).join('') : '<li class="pt-ent pt-ent--entrada"><span>Nada registrado ainda.</span></li>'}</ol>
             ${quemRola.length ? `<form class="pt-rolar" data-pt-form="rolar">
+              ${alvoDaMesa() ? `<p class="pt-rolar-alvo">${MIRA} Alvo: <b>${esc(alvoDaMesa().nome)}</b></p>` : ''}
               <div class="pt-rapidos">${DADOS.map(f => `<button class="pt-d" type="button" data-pt="d" data-f="${f}">d${f}</button>`).join('')}<button class="pt-d pt-d--v" type="button" data-pt="vant" data-k="kh" title="Vantagem: 2d20kh1 + o bônus da expressão">Vant.</button><button class="pt-d pt-d--d" type="button" data-pt="vant" data-k="kl" title="Desvantagem: 2d20kl1 + o bônus da expressão">Desv.</button></div>
               <div class="pt-rolar-linha">
                 <input name="expr" value="${esc(T.rolar.expr)}" maxlength="60" placeholder="1d20+5 · 2d20kh1+5 · 2#d20" aria-label="Dados (formato do Rollem)" title="Formato do Rollem: 1d20+5, 2d20kh1+5 (vantagem), 2d20kl1 (desvantagem), 4d6k3, 4d6dl1, 2#1d20+5 (duas rolagens)" autocomplete="off" required>
@@ -733,16 +825,22 @@
               <div class="pt-rolar-linha">
                 <select name="pid" aria-label="Quem rola">${opcoes(quemRola, T.rolar.pid)}</select>
                 <select name="modo" aria-label="Quem vê">${opcoes(MODOS, T.rolar.modo)}</select>
-                <button class="os-btn os-btn--primary" type="submit"${T.ocupado ? ' disabled' : ''}>Rolar${alvoDaMesa() ? ` → ${esc(alvoDaMesa().nome)}` : ''}</button>
+                <button class="os-btn os-btn--primary" type="submit"${T.ocupado ? ' disabled' : ''}>Rolar</button>
               </div>
             </form>` : ''}
             ${ehMestre() ? `<form class="pt-aviso" data-pt-form="aviso"><input name="texto" maxlength="500" placeholder="Aviso para a mesa" aria-label="Aviso para a mesa" required><button class="os-btn" type="submit">Publicar</button></form>` : ''}
           </aside>
-        </div>
+        ${trilhoHtml}
         ${modalCarta()}
       </div>`;
+      const esq = $('.pt-esq', body);
+      if (esq) esq.scrollTop = esqAntes;
+      const ptEl = $('.pt.is-mesa', body);
+      if (ptEl) ptEl.scrollTop = ptAntes;
       const lista = $('.pt-acta-lista', body);
-      if (lista) lista.scrollTop = lista.scrollHeight;
+      // Só desce para a última entrada se a pessoa já estava no fim (não atrapalha quem lê o histórico).
+      if (lista) lista.scrollTop = actaNoFim ? lista.scrollHeight : actaAntes;
+      posicionarIni();
       if (foco) $(`[name="${foco}"]`, body)?.focus();
       if (T.cartaAberta) $('.pt-modal-carta', body)?.focus();
     }
@@ -864,6 +962,8 @@
         return;
       }
       if (act === 'ini-ver') { T.iniVer = !T.iniVer; return render(); }
+      if (act === 'ini-encaixar') { gravarLocal(CHAVE_INI_POS, null); return render(); }
+      if (act === 'ini-min') { T.iniMin = !T.iniMin; gravarLocal(CHAVE_INI_MIN, T.iniMin ? '1' : null); return render(); }
       if (act === 'ini-abrir' || act === 'ini-fechar') {
         const abrir = act === 'ini-abrir';
         if (abrir) T.iniVer = true;

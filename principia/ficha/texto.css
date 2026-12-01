@@ -1,0 +1,53 @@
+/* GUIA DA DUODÉCIMA · Texto das habilidades em blocos (texto.js). Usa as cores da ficha e do tema. */
+.fx{display:grid;gap:10px;font-size:13.5px;line-height:1.58}
+.fx p{margin:0}
+.fx-h{margin:8px 0 -2px;padding-bottom:6px;border-bottom:1px solid var(--os-win-line);font:800 10.5px/1.2 Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--fg-accent,var(--os-red-hi,#d3112a))}
+.fx-h:first-child{margin-top:0}
+
+/* Itens com rótulo ("2 pontos: …", "Arauto menor: …", "Lições de Boxe: …") */
+.fx-itens{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.fx-itens li{display:grid;grid-template-columns:116px minmax(0,1fr);gap:4px 12px;align-items:baseline;padding:9px 12px;border-radius:11px;border:1px solid var(--os-win-line);background:var(--os-win-soft)}
+.fx-rot{font:700 12.5px/1.35 Inter,sans-serif;color:var(--os-win-ink);overflow-wrap:anywhere}
+.fx-txt{min-width:0}
+.fx-sub{display:block;margin-top:5px;padding-top:5px;border-top:1px dashed var(--os-win-line)}
+.fx-sub b{font-weight:700}
+
+/* Gatilhos de ganho ("…: +1 ponto") */
+.fx-ganhos{list-style:none;margin:0;padding:2px 12px;border-radius:11px;border:1px solid var(--os-win-line)}
+.fx-ganhos li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:8px 0}
+.fx-ganhos li+li{border-top:1px dashed var(--os-win-line)}
+.fx-valor{flex:none;padding:3px 8px;border-radius:999px;background:color-mix(in srgb,var(--fg-accent,var(--os-red-hi,#d3112a)) 12%,transparent);color:var(--fg-accent,var(--os-red-hi,#d3112a));font:700 11.5px/1.2 Inter,sans-serif;white-space:nowrap}
+
+/* Avisos (⚠️) */
+.fx-avisos{list-style:none;margin:0;padding:10px 12px 10px 14px;display:grid;gap:6px;border-radius:11px;border:1px solid color-mix(in srgb,var(--fg-gold,#c99a2e) 45%,transparent);background:color-mix(in srgb,var(--fg-gold,#c99a2e) 9%,transparent)}
+.fx-avisos li{position:relative;padding-left:18px}
+.fx-avisos li::before{content:"⚠";position:absolute;left:0;top:0;color:var(--fg-gold,#c99a2e);font-size:12px}
+
+/* Regras gerais (limites, quando some, o que não ignora) */
+.fx-regras{display:grid;gap:5px;padding:10px 12px;border-radius:11px;background:var(--os-win-soft);color:var(--os-win-muted);font-size:12.5px}
+
+@media (max-width: 520px){
+  .fx-itens li{grid-template-columns:minmax(0,1fr)}
+  .fx-rot{max-width:none}
+  .fx-ganhos li{flex-direction:column;gap:4px}
+}
+
+/* ---------- Ajustes visuais da ficha (pente fino 01/12) ---------- */
+/* Painel de status: os cartões dividem a largura toda (a grade criava uma coluna vazia
+   porque a linha de botões ocupa todas as colunas). */
+@container (min-width: 761px){
+  .fg-hud{display:flex;flex-wrap:wrap}
+  .fg-hud>.fg-stat{flex:1 1 150px;min-width:0}
+  .fg-hud>.fg-hud-topo{flex:1 1 100%}
+}
+/* Páginas de deuses do Guia: o bloco rico não usa a caixa da nota curta. */
+.core-ability-note--rico,.core-ability-description--rico{margin:12px 0;padding:0!important;border:0!important;background:none!important;color:inherit!important;font-size:inherit;max-width:none}
+.fx li::before,.fx li::marker{content:none!important;display:none!important}
+.fx ul{list-style:none!important}
+.fx li{margin:0!important}
+/* Celular: controles pequenos da ficha ficam com área de toque de 32px. */
+@container (max-width: 760px){
+  .fg-nivel button{width:32px;height:32px}
+  .fg-edit-stat{min-width:32px;min-height:32px}
+  .fg-stat-adj button{min-height:30px;min-width:32px}
+}

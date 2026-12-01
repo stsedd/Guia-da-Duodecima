@@ -565,7 +565,7 @@
       const linhas = S.tabula.filter(r => (!qn || norm(`${r.nome} ${r.jogador || ''} ${nomeDeus(r.divindade)}`).includes(qn))
         && (!f.titulo || (r.titulo || 'nenhum') === f.titulo) && (!f.coorte || (r.coorte || '-') === f.coorte));
       const ferramentas = `<div class="on-tools" role="search">
-          <input type="search" data-on-filtro="q" value="${esc(f.q)}" placeholder="Buscar personagem, jogador ou deus" aria-label="Buscar na Tabula Famae">
+          <input type="search" data-on-filtro="q" value="${esc(f.q)}" placeholder="Buscar nome, jogador ou deus" aria-label="Buscar na Tabula Famae (personagem, jogador ou deus)">
           <select data-on-filtro="titulo" aria-label="Filtrar por título">${opcoes(Object.entries(TITULOS), f.titulo, 'Todos os títulos')}</select>
           <select data-on-filtro="coorte" aria-label="Filtrar por coorte">${opcoes([...COORTES.map(c => [c, `${c} Coorte`]), ['-', 'Sem coorte']], f.coorte, 'Todas as coortes')}</select>
           <button class="os-btn os-btn--ghost" type="button" data-on="atualizar" title="Atualizar">Atualizar</button>
@@ -636,7 +636,7 @@
         ${dono ? '' : '<p class="on-hint" style="margin:0 0 12px">Como mestre, você vê as fichas de todos só para leitura. Mudanças em personagens e fama são feitas pelos Donos.</p>'}
         ${S.adm.novo ? formPersonagem({}, true) : ''}
         <div class="on-table" role="table">${lista.map(p => S.adm.editando === p.id ? formPersonagem(p, true) : `
-          <div class="on-tr${p.excluido_em ? ' is-removido' : ''}" role="row" data-id="${esc(p.id)}">
+          <div class="on-tr on-tr--pers${p.excluido_em ? ' is-removido' : ''}" role="row" data-id="${esc(p.id)}">
             <span class="on-td on-td--main"><b>${esc(p.nome)}</b><small>${esc(prole(p))} · ${esc(arroba(p.jogador_id))}${p.publico ? '' : ' · oculto da Tabula'}${p.excluido_em ? ' · excluído em ' + data(p.excluido_em) : ''}</small></span>
             <span class="on-td">${badge(p.titulo, p.elegivel_rebento)}${p.titulo_minimo ? `<small class="on-muted">mínimo: ${esc(titulo(p.titulo_minimo))}</small>` : ''}</span>
             <span class="on-td on-td--num">${sinal(p.fama)}</span>
@@ -646,7 +646,7 @@
     function admFama() {
       const lista = S.adm.fama.filter(r => filtraAdm(`${nomePersonagem(r.personagem_id)} ${r.motivo} ${arroba(r.criado_por)}`));
       const vivos = S.adm.personagens.filter(p => !p.excluido_em);
-      return `<form class="on-form on-form--fama" data-on-form="adm-fama">
+      return `<form class="on-form on-form--fama on-form--adm" data-on-form="adm-fama">
           <label class="on-field"><span>Personagem</span><select name="personagem_id" required><option value="">Escolha…</option>${vivos.map(p => `<option value="${esc(p.id)}">${esc(p.nome)}</option>`).join('')}</select></label>
           <label class="on-field on-field--qtd"><span>Fama</span><input name="quantidade" type="number" step="1" min="-500" max="500" required></label>
           <label class="on-field on-field--wide"><span>Motivo</span><input name="motivo" required minlength="3" maxlength="300" autocomplete="off"></label>
@@ -655,7 +655,7 @@
           <div class="on-actions"><button class="os-btn os-btn--primary" type="submit">Lançar fama</button></div>
         </form>
         <div class="on-table" role="table">${lista.map(r => `
-          <div class="on-tr${r.removido_em ? ' is-removido' : ''}" role="row" data-reg="${esc(r.id)}">
+          <div class="on-tr on-tr--fama${r.removido_em ? ' is-removido' : ''}" role="row" data-reg="${esc(r.id)}">
             <span class="on-td on-td--num">${sinal(r.quantidade)}</span>
             <span class="on-td on-td--main"><b>${esc(nomePersonagem(r.personagem_id))}</b><small>${esc(r.motivo)} · ${esc(arroba(r.criado_por))} · ${dataHora(r.criado_em)}${r.removido_em ? ` · removido por ${esc(arroba(r.removido_por))}${r.motivo_remocao ? ': ' + esc(r.motivo_remocao) : ''}` : ''}</small></span>
             <span class="on-td on-td--act">${linkFama(r, true)}${r.removido_em ? '<button class="os-btn os-btn--ghost" type="button" data-on="adm-restaurar-fama">Restaurar</button><button class="os-btn os-btn--ghost on-btn-danger" type="button" data-on="adm-remover-fama">Apagar</button>' : '<button class="os-btn os-btn--ghost on-btn-danger" type="button" data-on="adm-remover-fama">Apagar</button>'}</span>

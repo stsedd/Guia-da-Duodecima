@@ -76,21 +76,24 @@
     };
 
     /* ---------------------------------------------------------------- gaveta da habilidade */
+    // Texto longo do Core (acúmulos, mini fichas, tabelas) vira blocos legíveis (texto.js).
+    const rico = t => window.FichaTexto?.formatar ? window.FichaTexto.formatar(t) : `<p>${esc(t)}</p>`;
+    const estruturado = t => String(t || '').length > 200 && rico(t).startsWith('<div class="fx">');
     function blocos(M, a, est) {
       const out = [];
       const pecas = (a.coreBlocks || []);
       if (pecas.length) {
         for (const b of pecas) {
-          if (b.type === 'description') { if (b.text && b.text !== a.summary) out.push(`<div class="fg-text"><p>${esc(b.text)}</p></div>`); }
-          else if (b.type === 'note') out.push(`<p class="fg-note">${esc(b.text || '')}</p>`);
+          if (b.type === 'description') { if (b.text && b.text !== a.summary) out.push(`<div class="fg-text">${estruturado(b.text) ? rico(b.text) : `<p>${esc(b.text)}</p>`}</div>`); }
+          else if (b.type === 'note') out.push(estruturado(b.text) ? `<div class="fg-text fg-text--rico">${rico(b.text)}</div>` : `<p class="fg-note">${esc(b.text || '')}</p>`);
           else if (b.type === 'tiers') out.push(faixas(b.items || [], est, b.label));
           else if (b.type === 'list' || Array.isArray(b.items)) out.push(`<div class="fg-text">${b.title || b.label ? `<b class="fg-label">${esc(b.title || b.label)}</b>` : ''}<ul>${(b.items || []).map(x => `<li>${esc(typeof x === 'string' ? x : (x.text || x.label || x.name || ''))}</li>`).join('')}</ul></div>`);
-          else if (b.text) out.push(`<div class="fg-text">${b.title ? `<b class="fg-label">${esc(b.title)}</b>` : ''}<p>${esc(b.text)}</p></div>`);
+          else if (b.text) out.push(`<div class="fg-text">${b.title ? `<b class="fg-label">${esc(b.title)}</b>` : ''}${estruturado(b.text) ? rico(b.text) : `<p>${esc(b.text)}</p>`}</div>`);
         }
       } else if (a.tiers) {
         out.push(faixas([{ min: 0, max: 15, label: '0–15', text: a.tiers.low }, { min: 16, max: 29, label: '16–29', text: a.tiers.mid }, { min: 30, max: null, label: '30+', text: a.tiers.high }], est));
       }
-      if (a.extra && !pecas.length) out.push(`<p class="fg-note">${esc(a.extra)}</p>`);
+      if (a.extra && !pecas.length) out.push(estruturado(a.extra) ? `<div class="fg-text fg-text--rico">${rico(a.extra)}</div>` : `<p class="fg-note">${esc(a.extra)}</p>`);
       return out.join('');
     }
     function faixas(itens, est, titulo) {
@@ -230,8 +233,16 @@
       tmp.innerHTML = blocos(M, a, est);
       tmp.querySelectorAll('.fg-tier:not(.is-now)').forEach(n => n.remove());
       tmp.querySelectorAll('.fg-tier.is-now small, .fg-tier.is-now br').forEach(n => n.remove());
-      const linhas = [a.summary || '', ...[...tmp.querySelectorAll('p, li, .fg-tier')].map(n => n.classList.contains('fg-tier')
-        ? [...n.children].map(x => x.textContent.trim()).filter(Boolean).join(': ') : (n.tagName === 'LI' ? '• ' : '') + n.textContent.trim())]
+      // Texto em blocos (texto.js): título em maiúsculas, item "Rótulo: efeito", gatilho "texto (+1 ponto)".
+      const linha = n => {
+        if (n.classList.contains('fg-tier')) return [...n.children].map(x => x.textContent.trim()).filter(Boolean).join(': ');
+        if (n.matches('.fx-h')) return n.textContent.trim().toUpperCase();
+        if (n.matches('.fx-itens li')) return `• ${n.querySelector('.fx-rot')?.textContent.trim()}: ${n.querySelector('.fx-txt')?.textContent.trim()}`;
+        if (n.matches('.fx-ganhos li')) return `• ${n.querySelector('span')?.textContent.trim()} (${n.querySelector('.fx-valor')?.textContent.trim()})`;
+        if (n.matches('.fx-avisos li')) return `⚠ ${n.textContent.trim()}`;
+        return (n.tagName === 'LI' ? '• ' : '') + n.textContent.trim();
+      };
+      const linhas = [a.summary || '', ...[...tmp.querySelectorAll('p, li, .fg-tier, .fx-h')].map(linha)]
         .map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
       const temEstacas = a.tiers || (a.coreBlocks || []).some(b => b.type === 'tiers');
       const img = arte(M, a);

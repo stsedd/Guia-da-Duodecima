@@ -274,3 +274,107 @@ button.pt-ini-valor:focus-visible{outline:2px solid var(--os-focus)}
 .pt-ct--ok{color:var(--os-win-ink)}
 .pt-ct-bts{display:inline-flex;flex-wrap:wrap;gap:4px;margin-left:auto}
 .pt-ct-bts .os-btn{height:26px;padding:0 9px;font-size:12px}
+
+/* ---------- Layout da mesa: Acta na lateral inteira e iniciativa flutuante ---------- */
+.pt-body:has(>.pt.is-mesa){overflow:hidden}
+.pt.is-mesa{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,30%,390px);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"topo topo" "esq acta";height:100%;min-height:0}
+.pt.is-mesa>.pt-topo{grid-area:topo;position:relative}
+.pt-esq{grid-area:esq;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:14px 16px 28px;scrollbar-width:thin;scrollbar-color:var(--os-win-line) transparent}
+.pt-esq>.pt-painel,.pt-esq>.pt-cena{margin:0}
+.pt-esq .pt-cena{padding:10px 14px}
+.pt-esq .pt-cena p{font-size:14px}
+.pt.is-mesa>.pt-acta{grid-area:acta;min-height:0;max-height:none;border-radius:0;border:0;border-left:1px solid var(--os-win-line)}
+.pt.is-mesa .pt-acta-lista{padding:10px 12px}
+.pt.is-mesa .pt-mc{align-self:flex-start;max-width:100%}
+.pt.is-mesa .pt-cartas{grid-template-columns:repeat(auto-fill,minmax(216px,1fr))}
+
+/* Painel flutuante */
+.pt.is-mesa>.pt-ini{position:absolute;z-index:4;left:auto;top:auto;margin:0;width:304px;max-height:calc(100% - 96px);overflow:auto;display:flex;flex-direction:column;gap:8px;padding:10px 10px 12px;border-radius:16px;background:var(--os-win-bg);border:1px solid var(--os-win-line);box-shadow:0 18px 44px rgba(0,0,0,.28),0 2px 6px rgba(0,0,0,.12);scrollbar-width:thin}
+.pt.is-mesa>.pt-ini.is-coleta{border-color:var(--os-gold)}
+.pt-ini.is-arrastando{box-shadow:0 26px 64px rgba(0,0,0,.38);user-select:none}
+.pt.is-mesa .pt-ini-head{display:grid;gap:6px;margin:0}
+.pt-ini-barra{display:flex;align-items:center;gap:8px;min-height:28px;cursor:grab;touch-action:none;border-radius:8px}
+.pt-ini-barra:focus-visible{outline:2px solid var(--os-focus);outline-offset:2px}
+.pt-ini.is-arrastando .pt-ini-barra{cursor:grabbing}
+.pt-ini-barra h3{margin:0;font:700 14px/1 var(--os-font-roman);letter-spacing:.08em}
+.pt-ini-grip{flex:none;width:10px;height:16px;background:radial-gradient(circle,var(--os-win-muted) 1.2px,transparent 1.7px) 0 0/5px 5px;opacity:.75}
+.pt-ini-min{all:unset;cursor:pointer;box-sizing:border-box;flex:none;width:26px;height:26px;display:grid;place-items:center;border-radius:8px;color:var(--os-win-muted);font:700 15px/1 var(--os-font-ui)}
+.pt-ini-min:hover{background:var(--os-win-soft);color:var(--os-win-ink)}
+.pt-ini-min:focus-visible{outline:2px solid var(--os-focus)}
+.pt-ini-info{display:grid;gap:2px;padding:0 2px}
+.pt-ini-ctrl{display:flex;flex-wrap:wrap;gap:6px}
+.pt-ini-ctrl .os-btn{height:30px;padding:0 10px;font-size:12px}
+.pt-ini-ctrl [data-pt="ini-avancar"],.pt-ini-ctrl [data-pt="ini-iniciar"]{flex:1 1 auto}
+.pt.is-mesa .pt-ini-pedido{margin:0;padding:8px 10px;border-radius:10px;background:var(--os-win-soft)}
+.pt.is-mesa .pt-ini-lista{flex-direction:column;overflow:visible;padding:0;gap:6px}
+.pt.is-mesa .pt-ini-item{width:auto;padding:8px 9px;gap:5px}
+.pt.is-mesa .pt-ini-acoes{margin-top:0}
+.pt.is-mesa .pt-ini-vazio{margin:2px 2px 0}
+.pt.is-mesa .pt-ini-forms{margin-top:2px;padding-top:8px;border-top:1px dashed var(--os-win-line)}
+.pt.is-mesa .pt-ini-forms form{flex-wrap:wrap}
+.pt.is-mesa .pt-ini-forms input,.pt.is-mesa .pt-ini-forms select{flex:1 1 110px;height:32px}
+.pt.is-mesa .pt-ini-forms .os-btn{height:32px}
+.pt.is-mesa .pt-cond{grid-template-columns:1fr 1fr;margin-top:0;padding:10px}
+.pt.is-mesa .pt-cond select[name="cond"],.pt.is-mesa .pt-cond input[name="livre"]{grid-column:1/-1}
+/* Minimizado: só a barra, a vez e os controles. */
+.pt.ini-min>.pt-ini>:not(.pt-ini-head){display:none}
+.pt.ini-min>.pt-ini{width:auto;min-width:250px;max-width:340px}
+
+/* Telas estreitas: tudo em uma coluna, iniciativa fixa no topo (sem arrastar). */
+@container (max-width: 760px){
+  /* O corpo da janela é o próprio container: quem rola no celular é a mesa. */
+  .pt.is-mesa{display:flex;flex-direction:column;height:100%;overflow-y:auto;overflow-x:hidden}
+  .pt.is-mesa>*{flex:none}
+  .pt.is-mesa>.pt-topo{position:sticky;top:0}
+  .pt.is-mesa>.pt-ini{position:static;order:1;width:auto;max-width:none;max-height:none;margin:12px 12px 0;box-shadow:none}
+  .pt.ini-min>.pt-ini{min-width:0}
+  .pt-ini-barra{cursor:default;touch-action:auto}
+  .pt-ini-grip,.pt-ini-barra [data-pt="ini-encaixar"]{display:none}
+  .pt-esq{order:2;overflow:visible;padding:12px}
+  .pt.is-mesa>.pt-acta{order:3;height:72vh;min-height:420px;border-left:0;border-top:1px solid var(--os-win-line)}
+}
+.pt-mira{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.6;vertical-align:-2px}
+.pt-ini-acoes button[data-pt="alvo"]{display:inline-flex;align-items:center;gap:4px}
+/* Controles do painel: ◀ · Próximo turno · Encerrar numa linha; a coleta vai para a linha de baixo. */
+.pt-ini-ctrl:has([data-pt="ini-voltar"]) [data-pt="ini-abrir"],.pt-ini-ctrl:has([data-pt="ini-voltar"]) [data-pt="ini-fechar"]{order:5;flex:1 1 100%}
+
+/* Iniciativa encaixada (padrão): coluna própria entre os personagens e a Acta. */
+.pt.is-mesa.ini-encaixada{grid-template-columns:minmax(0,1fr) 312px clamp(300px,28%,380px);grid-template-areas:"topo topo topo" "esq ini acta"}
+.pt.is-mesa.ini-encaixada>.pt-ini{grid-area:ini;position:relative;align-self:stretch;width:auto;max-height:none;margin:0;border-radius:0;border:0;border-left:1px solid var(--os-win-line);box-shadow:none;background:var(--os-win-side)}
+.pt.is-mesa.ini-encaixada>.pt-ini.is-coleta{box-shadow:inset 3px 0 0 var(--os-gold)}
+.pt.ini-min.ini-encaixada>.pt-ini{min-width:0;max-width:none}
+
+/* Cena + cartas mostradas na mesma faixa. */
+.pt-cabeca{display:flex;flex-wrap:wrap;align-items:stretch;gap:12px}
+.pt-cabeca>.pt-cena{flex:1 1 380px;margin:0}
+.pt-cabeca>.pt-mc{flex:0 1 auto;min-width:0;padding:8px 10px}
+.pt-cabeca .pt-mc-head{margin-bottom:6px}
+.pt-cabeca .pt-mc-abrir{width:96px;height:118px;padding:7px}
+.pt-cabeca .pt-mc-tit{font-size:12px}
+
+/* Rolador da Acta sem estourar a lateral. */
+.pt-rolar-alvo{display:flex;align-items:center;gap:6px;margin:0;font-size:12px;color:var(--os-win-muted)}
+.pt-rolar-alvo b{color:var(--os-gold)}
+.pt.is-mesa .pt-rapidos{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:4px}
+.pt.is-mesa .pt-rapidos .pt-d{width:auto;min-width:0}
+.pt.is-mesa .pt-rapidos .pt-d--v,.pt.is-mesa .pt-rapidos .pt-d--d{grid-column:span 2}
+.pt.is-mesa .pt-rolar-linha{flex-wrap:wrap}
+.pt.is-mesa .pt-rolar-linha>*{flex:1 1 90px;min-width:0}
+.pt.is-mesa .pt-rolar-linha .os-btn{flex:0 0 auto}
+
+@container (max-width: 1000px){
+  .pt.is-mesa.ini-encaixada{grid-template-columns:minmax(0,1fr) clamp(280px,36%,360px);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"topo topo" "ini acta" "esq acta"}
+  .pt.is-mesa.ini-encaixada>.pt-ini{border-left:0;border-bottom:1px solid var(--os-win-line);max-height:42vh;overflow:auto}
+}
+@container (max-width: 760px){
+  .pt.is-mesa.ini-encaixada>.pt-ini{border:1px solid var(--os-win-line);border-radius:14px;margin:12px 12px 0;background:var(--os-win-bg)}
+  .pt-cabeca>.pt-mc{flex:1 1 100%}
+}
+@container (max-width: 520px){
+  .pt.is-mesa .pt-cartas{grid-template-columns:1fr 1fr;gap:8px}
+  .pt.is-mesa .pt-mc-abrir{width:96px;height:120px}
+}
+/* Carta estreita: o estado desce quando a carta também mostra "Na vez"/"Próximo". */
+@container (max-width: 520px){
+  .pt-retrato:has(.pt-vez) .pt-carta-estado{top:36px}
+}

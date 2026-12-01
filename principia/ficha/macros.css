@@ -1,8 +1,8 @@
 /* GUIA DA DUODÉCIMA · Ficha · Modificadores (macros) e conta aberta das rolagens. */
 .fg-macros{display:grid;gap:8px;margin:6px 0 4px}
 .fg-macros .fg-sec-head{margin:0}
-.fg-macro-lista{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scroll-snap-type:x proximity}
-.fg-macro{flex:0 0 auto;width:158px;scroll-snap-align:start;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start;padding:9px 10px;border-radius:12px;border:1px solid var(--os-win-line);background:var(--os-win-soft);transition:border-color .2s,background .2s}
+.fg-macro-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.fg-macro{min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start;padding:9px 10px;border-radius:12px;border:1px solid var(--os-win-line);background:var(--os-win-soft);transition:border-color .2s,background .2s}
 .fg-macro.is-on{border-color:var(--fg-accent);background:color-mix(in srgb,var(--fg-accent) 10%,var(--os-win-soft))}
 .fg-macro.is-erro{border-style:dashed}
 .fg-macro-sw{all:unset;cursor:pointer;box-sizing:border-box;position:relative;width:30px;height:18px;margin-top:1px;border-radius:999px;background:var(--os-win-line);transition:background .2s}

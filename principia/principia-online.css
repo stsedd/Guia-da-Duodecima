@@ -206,3 +206,22 @@ html[data-theme="light"] .on-badge--odiado{background:#3a2f33}
 .on-link{all:unset;cursor:pointer;color:var(--os-red-hi,#e0283f);font-weight:700;text-decoration:underline;text-underline-offset:2px}
 .on-link:focus-visible{outline:2px solid var(--os-focus,#e0283f);outline-offset:2px;border-radius:3px}
 .on-login .on-hint{max-width:440px;font-size:12.5px;line-height:1.45}
+
+/* Praetorium › Fama: número | lançamento | ações. A linha usava a grade da lista de
+   personagens, em que a 1ª coluna é a larga, e o número empurrava tudo para a direita. */
+.on-tr--fama{grid-template-columns:64px minmax(0,1fr) auto}
+.on-tr--fama .on-td--num{justify-items:end}
+.on-form--fama.on-form--adm{grid-template-columns:minmax(0,1fr) 140px}
+@container (max-width:720px){
+  .on-tr--fama{grid-template-columns:52px minmax(0,1fr)}
+  .on-tr--fama .on-td--act{grid-column:1/-1}
+  .on-form--fama.on-form--adm{grid-template-columns:minmax(0,1fr) 100px}
+}
+/* Praetorium › Personagens: selo, fama e ações em colunas alinhadas entre as linhas. */
+.on-tr--pers{grid-template-columns:minmax(0,1fr) 168px 64px 224px}
+.on-tr--pers>.on-td:nth-child(2){justify-items:end;text-align:right}
+.on-tr--pers .on-td--num{justify-items:end}
+@container (max-width:720px){
+  .on-tr--pers{grid-template-columns:minmax(0,1fr) auto}
+  .on-tr--pers>.on-td:nth-child(2){justify-items:start;text-align:left}
+}
