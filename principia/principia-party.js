@@ -294,15 +294,44 @@
     }
     async function registrarRolagem(pid, lr) {
       const modo = fichaModo();
-      if (modo === 'nao' || !Number.isFinite(Number(lr.die))) return;
-      const extra = Array.isArray(lr.advantageDice) ? { vantagem: lr.advantageDice } : {};
+      if (modo === 'nao') return;
       try {
-        await rpc('party_registrar_rolagem', { personagem: pid, rotulo: lr.label || 'Rolagem', dado: Number(lr.die), modificador: Math.round(Number(lr.modifier) || 0), total: Math.round(Number(lr.total) || 0), modo, extra });
-        for (const m of T.pids.get(pid) || []) avisarMesa(m, { tipo: 'acta' });
+        if (lr.card) {
+          // Rolagem com a conta aberta (macros.js): vai como cartão, com o alvo marcado na mesa.
+          const { alvo, ...cartao } = lr.card;
+          if (Array.isArray(lr.advantageDice)) cartao.vantagem = lr.advantageDice;
+          await rpc('party_registrar_cartao', { personagem: pid, rotulo: lr.label || 'Rolagem', total: Math.round(Number(lr.total) || 0), modo, cartao, alvo: alvo?.entrada || null });
+        } else {
+          if (!Number.isFinite(Number(lr.die))) return;
+          const extra = Array.isArray(lr.advantageDice) ? { vantagem: lr.advantageDice } : {};
+          await rpc('party_registrar_rolagem', { personagem: pid, rotulo: lr.label || 'Rolagem', dado: Number(lr.die), modificador: Math.round(Number(lr.modifier) || 0), total: Math.round(Number(lr.total) || 0), modo, extra });
+        }
+        for (const m of T.pids.get(pid) || []) avisarMesa(m, { tipo: lr.card?.tipo === 'iniciativa' ? 'turno' : 'acta' });
         if (WM.isOpen('contubernium')) agendar(false);
       } catch (e) { console.warn('[Contubernium] rolagem', e); }
     }
+    /* Alvo: cada pessoa marca o seu, por mesa (fica neste aparelho). */
+    const CHAVE_ALVO = 'party_alvo_';
+    function alvoDaMesa() {
+      if (!T.mesa) return null;
+      let a = null;
+      try { a = JSON.parse(lerLocal(CHAVE_ALVO + T.mesa, 'null')); } catch {}
+      if (!a?.entrada) return null;
+      // Some se o alvo saiu da iniciativa (ou o combate acabou).
+      const e = (T.est?.id === T.mesa ? T.est.iniciativa || [] : null)?.find(x => x.id === a.entrada);
+      if (T.est?.id === T.mesa && !e) { gravarLocal(CHAVE_ALVO + T.mesa, null); return null; }
+      return e ? { entrada: e.id, nome: e.nome } : a;
+    }
+    function marcarAlvo(e) {
+      if (!T.mesa) return;
+      const atual = alvoDaMesa();
+      gravarLocal(CHAVE_ALVO + T.mesa, e && atual?.entrada !== e.id ? JSON.stringify({ entrada: e.id, nome: e.nome }) : null);
+      window.FichaGuia?.render?.();
+    }
     const HOOKS = {
+      // Alvo marcado na mesa aberta no Contubernium (a ficha leva no cartão da rolagem).
+      alvo() { const f = fichaAberta(); return f && (T.pids.get(f.pid) || []).includes(T.mesa) ? alvoDaMesa() : null; },
+      limparAlvo() { if (T.mesa) gravarLocal(CHAVE_ALVO + T.mesa, null); if (WM.isOpen('contubernium')) render(); },
       // A ficha aberta está em alguma mesa? (mostra o botão "Mostrar na mesa")
       naMesa() { const f = fichaAberta(); return !!(f && T.pids.has(f.pid)); },
       async mostrarCarta(c) {
@@ -467,11 +496,12 @@
       const { atual, prox } = vezes();
       const minhaVez = emCombate && atual?.meu;
       const podeMexer = e => mestre || e.meu;
+      const alvo = alvoDaMesa();
       const itens = ini.map(e => {
         const agora = emCombate && atual?.id === e.id, depois = emCombate && prox?.id === e.id;
         const hp = e.inimigo && e.hp_pct != null ? `<span class="pt-ini-hp" title="${'hp' in e ? `${e.hp}/${e.hp_max} HP` : estadoHp(e.hp_pct)}"><i style="width:${e.hp_pct}%"></i></span>` : '';
         const durs = marcas(e);
-        return `<li class="pt-ini-item${agora ? ' is-agora' : ''}${depois ? ' is-prox' : ''}${e.inimigo ? ' is-inimigo' : ''}${e.oculto ? ' is-oculto' : ''}${e.meu ? ' is-meu' : ''}" data-ini="${e.id}">
+        return `<li class="pt-ini-item${agora ? ' is-agora' : ''}${depois ? ' is-prox' : ''}${e.inimigo ? ' is-inimigo' : ''}${e.oculto ? ' is-oculto' : ''}${e.meu ? ' is-meu' : ''}${alvo?.entrada === e.id ? ' is-alvo' : ''}" data-ini="${e.id}">
           <div class="pt-ini-top">
             ${podeMexer(e) ? `<button class="pt-ini-valor" type="button" data-pt="ini-valor" title="Mudar a iniciativa">${e.valor ?? '—'}</button>` : `<span class="pt-ini-valor">${e.valor ?? '—'}</span>`}
             <b title="${esc(e.nome)}">${esc(e.nome)}</b>
@@ -481,6 +511,7 @@
           ${hp}
           ${durs ? `<div class="pt-durs">${durs}</div>` : ''}
           <div class="pt-ini-acoes">
+              <button type="button" data-pt="alvo" title="Marcar como alvo das suas rolagens" aria-label="Alvo: ${esc(e.nome)}"${alvo?.entrada === e.id ? ' aria-pressed="true" class="is-on"' : ''}>${alvo?.entrada === e.id ? '◎ alvo' : '◎'}</button>
               <button type="button" data-pt="cond-add" title="Marcar condição ou efeito com duração"${T.condPara === e.id ? ' aria-pressed="true" class="is-on"' : ''}>+ condição</button>
               ${mestre && e.inimigo ? `${'hp' in e && e.hp_max ? '<button type="button" data-pt="ini-hp">HP</button>' : ''}<button type="button" data-pt="ini-oculto">${e.oculto ? 'Revelar' : 'Ocultar'}</button>` : ''}
               ${podeMexer(e) ? '<button type="button" data-pt="ini-tirar" aria-label="Tirar da ordem">×</button>' : ''}
@@ -519,6 +550,7 @@
           <h3>Iniciativa</h3>
           <span class="pt-rodada${emCombate ? ' is-on' : aberta ? ' is-coleta' : ''}">${emCombate ? `Rodada ${est.rodada}` : aberta ? 'Coletando' : 'Fora de combate'}</span>
           ${vezTxt ? `<span class="pt-ini-vez">${vezTxt}</span>` : ''}
+          ${alvo ? `<span class="pt-ini-vez">Seu alvo: <b>${esc(alvo.nome)}</b></span>` : ''}
           <span class="pt-topo-esp"></span>${controles}
         </div>
         ${aviso}
@@ -576,6 +608,41 @@
       const vant = Array.isArray(d.extra?.vantagem) ? ` <small>(vantagem: ${d.extra.vantagem.join(' e ')})</small>` : '';
       return `${partes}${mod}${vant}`;
     }
+    // Conta aberta do cartão da ficha: d20 13 + 4 base + 3 Efeitos recebidos + 1 Herança.
+    function contaTxt(d) {
+      return d.partes.slice(0, 16).map((p, i) => {
+        const v = Number(p.valor) || 0;
+        const nat = p.d20 && !d.vantagem ? (v === 20 || d.critico ? ' is-nat20' : d.falha ? ' is-nat1' : '') : '';
+        return `<span class="pt-conta-p${nat}"${p.titulo || p.nota ? ` title="${esc(p.titulo || p.nota)}"` : ''}>${i ? (v < 0 ? '− ' : '+ ') : ''}<b>${i ? Math.abs(v) : v}</b> ${esc(p.rotulo || '')}${p.dados ? ` <small>${esc(p.dados)}</small>` : ''}</span>`;
+      }).join('');
+    }
+    // Marcas (crítico, alvo) e botões do cartão: rolar o dano e aplicar no alvo.
+    function cartaoExtras(a) {
+      const d = a.dados || {};
+      const tags = [
+        d.critico ? '<span class="pt-ct pt-ct--crit">Crítico</span>' : '',
+        d.falha ? '<span class="pt-ct pt-ct--falha">1 natural</span>' : '',
+        d.alvo?.nome ? `<span class="pt-ct pt-ct--alvo">→ ${esc(d.alvo.nome)}</span>` : ''
+      ].join('');
+      const bts = [];
+      const f = fichaAberta();
+      if (d.tipo === 'ataque' && d.arma?.id && a.meu && f && f.pid === a.personagem_id && window.FichaGuia?.rolarDano) {
+        bts.push(`<button class="os-btn" type="button" data-pt="ct-dano">Rolar dano${d.critico ? ' (crítico)' : ''}</button>`);
+      }
+      const aplicavel = d.alvo?.entrada && typeof d.total === 'number' && d.tipo !== 'ataque' && d.tipo !== 'iniciativa' && d.tipo !== 'defesa';
+      if (aplicavel) {
+        if ('aplicado' in d) bts.push(`<span class="pt-ct pt-ct--ok">Aplicado: ${d.aplicado < 0 ? '−' : '+'}${Math.abs(d.aplicado)} HP</span>`);
+        else {
+          const alvoE = (T.est?.iniciativa || []).find(e => e.id === d.alvo.entrada);
+          if (ehMestre() || alvoE?.meu) bts.push(
+            `<button class="os-btn os-btn--primary" type="button" data-pt="ct-aplicar" data-f="1" title="Tira ${d.total} HP de ${esc(d.alvo.nome)}">Aplicar −${d.total}</button>`,
+            `<button class="os-btn" type="button" data-pt="ct-aplicar" data-f="0.5" title="Metade (arredonda para baixo)">½</button>`,
+            `<button class="os-btn" type="button" data-pt="ct-aplicar" data-f="2" title="Dobro">×2</button>`,
+            `<button class="os-btn" type="button" data-pt="ct-aplicar" data-f="-1" title="Cura ${d.total} HP">Curar</button>`);
+        }
+      }
+      return tags || bts.length ? `<div class="pt-ct-linha">${tags}${bts.length ? `<span class="pt-ct-bts">${bts.join('')}</span>` : ''}</div>` : '';
+    }
     // 1d20+5 → 2d20kh1+5 (vantagem) ou 2d20kl1+5 (desvantagem).
     function comVantagem(expr, k) {
       const e = String(expr || '').replace(/\s/g, '').replace(/^\d{1,2}#/, '');
@@ -591,7 +658,8 @@
         return `<li class="pt-ent pt-ent--rolagem" data-ent="${a.id}">
           <div class="pt-ent-top"><b>${esc(quem)}</b>${a.texto ? `<span>· ${esc(a.texto)}</span>` : ''}${a.origem === 'ficha' ? '<span class="pt-tag">da ficha</span>' : ''}${modo}<time>${hora(a.criado_em)}</time></div>
           ${a.oculto ? '<div class="pt-ent-res is-oculto">Rolagem cega · só o Mestre vê o resultado.</div>'
-            : `<div class="pt-ent-res"><span class="pt-total">${esc(String(a.dados?.total ?? '?'))}</span><span class="pt-ent-dados">${dadosTxt(a.dados)}</span></div>`}
+            : `<div class="pt-ent-res"><span class="pt-total">${esc(String(a.dados?.total ?? '?'))}</span><span class="pt-ent-dados">${Array.isArray(a.dados?.partes) ? contaTxt(a.dados) : dadosTxt(a.dados)}</span></div>
+               ${cartaoExtras(a)}`}
           ${revelar ? '<button class="pt-link" type="button" data-pt="revelar">Revelar para a mesa</button>' : ''}
         </li>`;
       }
@@ -665,7 +733,7 @@
               <div class="pt-rolar-linha">
                 <select name="pid" aria-label="Quem rola">${opcoes(quemRola, T.rolar.pid)}</select>
                 <select name="modo" aria-label="Quem vê">${opcoes(MODOS, T.rolar.modo)}</select>
-                <button class="os-btn os-btn--primary" type="submit"${T.ocupado ? ' disabled' : ''}>Rolar</button>
+                <button class="os-btn os-btn--primary" type="submit"${T.ocupado ? ' disabled' : ''}>Rolar${alvoDaMesa() ? ` → ${esc(alvoDaMesa().nome)}` : ''}</button>
               </div>
             </form>` : ''}
             ${ehMestre() ? `<form class="pt-aviso" data-pt-form="aviso"><input name="texto" maxlength="500" placeholder="Aviso para a mesa" aria-label="Aviso para a mesa" required><button class="os-btn" type="submit">Publicar</button></form>` : ''}
@@ -775,6 +843,26 @@
       }
       const ini = Number(b.closest('[data-ini]')?.dataset.ini) || null;
       const turno = { tipo: 'turno' };
+      if (act === 'alvo') { marcarAlvo((T.est?.iniciativa || []).find(e => e.id === ini)); return render(); }
+      if (act === 'ct-dano' || act === 'ct-aplicar') {
+        const ent = T.acta.find(a => a.id === Number(b.closest('[data-ent]')?.dataset.ent));
+        const d = ent?.dados || {};
+        if (act === 'ct-dano') {
+          const f = fichaAberta();
+          if (!f || f.pid !== ent?.personagem_id) { toast('Abra a ficha deste personagem para rolar o dano.'); return; }
+          window.FichaGuia.rolarDano(d.arma.id, { critico: !!d.critico, alvo: d.alvo || null });
+          return;
+        }
+        const fator = Number(b.dataset.f);
+        const alvoE = (T.est?.iniciativa || []).find(e => e.id === d.alvo?.entrada);
+        try {
+          await rpc('party_cartao_aplicar', { acta: ent.id, fator });
+          avisarMesa(T.mesa, { tipo: alvoE?.personagem_id ? 'ajuste' : 'turno', pid: alvoE?.personagem_id || null });
+          if (alvoE?.meu) verificarPendentes();
+          await recarregar(true);
+        } catch (e) { toast(msgErro(e)); }
+        return;
+      }
       if (act === 'ini-ver') { T.iniVer = !T.iniVer; return render(); }
       if (act === 'ini-abrir' || act === 'ini-fechar') {
         const abrir = act === 'ini-abrir';
@@ -894,7 +982,7 @@
         Object.assign(T.rolar, { expr: v('expr').trim() || '1d20', rotulo: v('rotulo').trim(), modo: v('modo'), pid: v('pid') });
         T.ocupado = true;
         try {
-          await rpc('party_rolar', { mesa: T.mesa, expressao: T.rolar.expr, rotulo: T.rolar.rotulo, modo: T.rolar.modo, personagem: T.rolar.pid || null });
+          await rpc('party_rolar', { mesa: T.mesa, expressao: T.rolar.expr, rotulo: T.rolar.rotulo, modo: T.rolar.modo, personagem: T.rolar.pid || null, alvo: alvoDaMesa()?.entrada || null });
           avisarMesa(T.mesa, { tipo: 'acta' });
           T.rolar.rotulo = '';
         } catch (e) { toast(msgErro(e)); }

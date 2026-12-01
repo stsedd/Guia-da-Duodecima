@@ -257,3 +257,20 @@ button.pt-ini-valor:focus-visible{outline:2px solid var(--os-focus)}
   .pt-cond{grid-template-columns:1fr 1fr}
   .pt-cond select[name="cond"],.pt-cond input[name="livre"]{grid-column:1/-1}
 }
+
+/* ---------- 11.4: cartão de rolagem, alvo e aplicar ---------- */
+.pt-ini-item.is-alvo{outline:2px dashed var(--os-gold);outline-offset:2px}
+.pt-conta-p{white-space:nowrap}
+.pt-conta-p b{color:var(--os-win-ink);font-weight:700}
+.pt-conta-p small{opacity:.8;font-size:11px}
+.pt-conta-p.is-nat20 b{color:#3f9d57}
+.pt-conta-p.is-nat1 b{color:var(--os-red-hi)}
+.pt-ent-dados{display:flex;flex-wrap:wrap;gap:2px 8px}
+.pt-ct-linha{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
+.pt-ct{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;border:1px solid var(--os-win-line);font:700 11px/1 var(--os-font-ui);color:var(--os-win-muted)}
+.pt-ct--crit{color:#fff;background:#2f8a4a;border-color:transparent;letter-spacing:.06em;text-transform:uppercase}
+.pt-ct--falha{color:#fff;background:var(--os-red);border-color:transparent;letter-spacing:.06em;text-transform:uppercase}
+.pt-ct--alvo{color:var(--os-gold);border-color:rgba(201,164,92,.5)}
+.pt-ct--ok{color:var(--os-win-ink)}
+.pt-ct-bts{display:inline-flex;flex-wrap:wrap;gap:4px;margin-left:auto}
+.pt-ct-bts .os-btn{height:26px;padding:0 9px;font-size:12px}

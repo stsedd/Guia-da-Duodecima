@@ -37,9 +37,13 @@
       const { M, s } = c;
       const lista = [['init', 'Iniciativa', '1d20 ' + sinal(M.initiativeBonus())], ['def', 'Defesa', '1d20 ' + sinal(M.defenseBonus())]];
       if (M.hasSheetCasting()) lista.push(['conj', 'Conjuração', '1d20 ' + sinal(M.castAttack()) + M.fortuneSuffix()]);
-      (s.weapons || []).filter(w => w.equipped).forEach(w => lista.push(['arma:' + w.id, 'Ataque · ' + (w.name || 'Arma'), `${sinal(M.weaponAttack(w))}${M.fortuneSuffix()} · ${M.weaponDamageFormula(w)}`]));
+      (s.weapons || []).filter(w => w.equipped).forEach(w => {
+        lista.push(['arma:' + w.id, 'Ataque · ' + (w.name || 'Arma'), `${sinal(M.weaponAttack(w))}${M.fortuneSuffix()} · ${M.weaponDamageFormula(w)}`]);
+        if (FG.rolarDano) lista.push(['dano:' + w.id, 'Dano · ' + (w.name || 'Arma'), M.weaponDamageFormula(w)]);
+      });
       lista.push(['d20', 'd20 livre', '1d20' + (M.receivedBonuses().d20 ? ' ' + sinal(M.receivedBonuses().d20) : '')]);
-      const ultima = s.lastRoll ? `<div class="fg-last-roll" role="status"><b>${s.lastRoll.total}</b><div><span class="fg-label">${esc(s.lastRoll.label)}</span><div class="fg-muted" style="font-size:12.5px">${s.lastRoll.advantageDice?.length===2 ? esc(s.lastRoll.advantageDice.join(' / '))+' · vantagem → ' : ''}${s.lastRoll.die} no d20 ${sinal(s.lastRoll.modifier)}${s.lastRoll.extra ? ' · Fortuna ' + sinal(Number(s.lastRoll.extra)) : ''}${s.lastRoll.die === 20 ? ' · 20 natural' : s.lastRoll.die === 1 ? ' · 1 natural' : ''}</div></div><button class="fg-btn fg-btn--sm fg-btn--ghost" type="button" data-a="rolagem-copiar" title="Copiar o resultado para colar no Discord" style="margin-left:auto">Copiar</button></div>` : '';
+      // Rolagem feita pelos modificadores (macros.js) mostra a conta aberta.
+      const ultima = s.lastRoll?.card && FG.ultimaRolagem ? FG.ultimaRolagem(s) : s.lastRoll ? `<div class="fg-last-roll" role="status"><b>${s.lastRoll.total}</b><div><span class="fg-label">${esc(s.lastRoll.label)}</span><div class="fg-muted" style="font-size:12.5px">${s.lastRoll.advantageDice?.length===2 ? esc(s.lastRoll.advantageDice.join(' / '))+' · vantagem → ' : ''}${s.lastRoll.die} no d20 ${sinal(s.lastRoll.modifier)}${s.lastRoll.extra ? ' · Fortuna ' + sinal(Number(s.lastRoll.extra)) : ''}${s.lastRoll.die === 20 ? ' · 20 natural' : s.lastRoll.die === 1 ? ' · 1 natural' : ''}</div></div><button class="fg-btn fg-btn--sm fg-btn--ghost" type="button" data-a="rolagem-copiar" title="Copiar o resultado para colar no Discord" style="margin-left:auto">Copiar</button></div>` : '';
       return `${ultima}<div class="fg-rolls">${lista.map(([id, n, v]) => `<button class="fg-roll" type="button" data-a="rolar" data-r="${esc(id)}">${ICO.d20}<span>${esc(n)}</span><b>${esc(v)}</b></button>`).join('')}</div>`;
     }
 
@@ -339,6 +343,7 @@
           <div class="fg-sec">
             <div class="fg-sec-head"><h3 class="fg-h">Atributos</h3><button class="fg-btn fg-btn--sm fg-btn--ghost" type="button" data-a="regra" data-p="personagem" data-anc="criacao">Regras</button></div>
             ${avisosDeRolagem(c)}<div class="fg-attrs">${attrsLista.map(([k, ab, n]) => atributo(c, k, ab, n)).join('')}</div>
+            ${FG.macrosFaixa ? FG.macrosFaixa(c) : ''}
             <div class="fg-sec-head" style="margin-top:6px"><h3 class="fg-h">Rolagens</h3></div>
             ${rolagens(c)}
           </div>

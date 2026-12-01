@@ -1,0 +1,305 @@
+/* GUIA DA DUODÉCIMA · Ficha · Modificadores (macros) e rolagens com a conta aberta.
+   - Modificadores manuais: bônus ou penalidade (número ou dados) em ataque, dano, Defesa,
+     iniciativa, perícias, resistências, todo d20 ou margem de crítico. Ficam ligados até
+     desligar, ou valem "uma vez" e desligam sozinhos depois da rolagem que os usou.
+   - Todas as rolagens de d20 da ficha passam por aqui e guardam a conta em lastRoll.card,
+     que o Contubernium leva para a Acta como cartão.
+   - Dano de arma: dados da arma + atributo + bônus extra + modificadores de dano.
+     Crítico (Core): 20 natural, margem reduzida em 1 por Campeão; dano crítico dobra os dados. */
+(() => {
+  'use strict';
+  function iniciar() {
+    const FG = window.FichaGuia;
+    if (!FG || FG.rolarD20) return;
+    const { esc, sinal } = FG;
+    const acoes = FG.acoes;
+    const toast = t => window.PRINCIPIA?.api?.toast?.(t);
+
+    const ONDE = [['ataque', 'Ataque'], ['dano', 'Dano'], ['defesa', 'Defesa'], ['iniciativa', 'Iniciativa'], ['pericia', 'Perícias'], ['resistencia', 'Resistências'], ['d20', 'Todo d20'], ['critico', 'Margem de crítico']];
+    const ROTULO = Object.fromEntries(ONDE);
+    const D20 = new Set(['ataque', 'defesa', 'iniciativa', 'pericia', 'resistencia', 'd20']);
+    const MAX_MACROS = 30;
+
+    const lista = M => {
+      if (!Array.isArray(M.state.macros)) M.state.macros = [];
+      return M.state.macros;
+    };
+    const dado = f => 1 + Math.floor(Math.random() * f);
+
+    // "+2", "-1", "1d6", "2d6+1", "1d4-1" → termos. Inválido → null.
+    function termosDe(txt) {
+      const s = String(txt || '').replace(/\s/g, '').replace(/[−–]/g, '-').toLowerCase();
+      if (!s || s.length > 30 || !/^[+-]?(\d{1,3}d\d{1,3}|\d{1,3})([+-](\d{1,3}d\d{1,3}|\d{1,3}))*$/.test(s)) return null;
+      const out = [];
+      s.replace(/([+-]?)(\d+)(?:d(\d+))?/g, (_, sg, a, b) => {
+        const sinalT = sg === '-' ? -1 : 1;
+        out.push(b ? { sinal: sinalT, qtd: Number(a), faces: Number(b) } : { sinal: sinalT, num: Number(a) });
+        return '';
+      });
+      if (out.some(t => t.qtd !== undefined && (t.qtd < 1 || t.qtd > 20 || t.faces < 2 || t.faces > 100))) return null;
+      return out;
+    }
+    // Rola os termos. Crítico dobra a quantidade de dados.
+    function rolarTermos(termos, critico) {
+      let valor = 0;
+      const dados = [], rot = [];
+      for (const t of termos) {
+        if (t.num !== undefined) { valor += t.sinal * t.num; rot.push((t.sinal < 0 ? '−' : '+') + t.num); continue; }
+        const qtd = t.qtd * (critico ? 2 : 1);
+        const r = Array.from({ length: qtd }, () => dado(t.faces));
+        valor += t.sinal * r.reduce((a, b) => a + b, 0);
+        dados.push(...r);
+        rot.push(`${t.sinal < 0 ? '−' : '+'}${qtd}d${t.faces} [${r.join(', ')}]`);
+      }
+      return { valor, dados, texto: rot.join(' ').replace(/^\+/, '') };
+    }
+    const valeEm = (m, tipo) => m.ativa && Array.isArray(m.onde) && (m.onde.includes(tipo) || (tipo !== 'dano' && tipo !== 'critico' && D20.has(tipo) && m.onde.includes('d20')));
+    const macrosDe = (M, tipo) => lista(M).filter(m => valeEm(m, tipo) && termosDe(m.valor));
+    // Margem de crítico: 20, menos 1 por Campeão, menos os modificadores de margem.
+    function margemCritico(M) {
+      const mods = macrosDe(M, 'critico').reduce((t, m) => t + (termosDe(m.valor) || []).reduce((a, x) => a + (x.num !== undefined ? x.sinal * x.num : 0), 0), 0);
+      return Math.max(2, Math.min(20, 20 - (M.talentCount?.('campeao') || 0) - mods));
+    }
+    function nomesEfeitos(M) {
+      const FE = window.FichaEfeitos;
+      return (M.state.receivedEffects || []).map(e => FE?.find?.(e.id)?.name || e.id).join(', ');
+    }
+    // Desliga os modificadores "uma vez" que entraram na rolagem.
+    function consumir(M, usados) {
+      let n = 0;
+      for (const m of usados) if (m.modo === 'uma' && m.ativa) { m.ativa = false; n++; }
+      return n;
+    }
+    const alvoAtual = () => { try { return FG.party?.alvo?.() || null; } catch { return null; } };
+
+    /* ------------------------------------------------------------ rolagem de d20 */
+    // tipo: ataque | defesa | iniciativa | pericia | resistencia | d20
+    FG.rolarD20 = ({ label, tipo, base, fortune = 0, advantage = false, arma = null }) => {
+      const M = FG.S.M;
+      if (!M) return;
+      const rb = M.receivedBonuses();
+      const efeitos = Number(rb.d20) || 0;
+      const usados = macrosDe(M, tipo);
+      const primeiro = dado(20), segundo = advantage ? dado(20) : null;
+      let die = advantage ? Math.max(primeiro, segundo) : primeiro;
+      const partes = [{ rotulo: advantage ? `d20 (vantagem: ${primeiro} / ${segundo})` : 'd20', valor: die, d20: true }];
+      let beijo = false;
+      if (die === 1 && M.hasTalent?.('beijo-fortuna')) { beijo = true; partes[0].nota = 'Beijo de Fortuna: o 1 conta como 2'; }
+      const natural = die;
+      const valorDado = beijo ? 2 : die;
+      partes[0].valor = valorDado;
+      // "Ajustes temporários" da ficha: Defesa já vem somada na base; Rolagens não era somada em lugar nenhum.
+      const tmpDef = tipo === 'defesa' ? Number(M.state.tempMods?.defense) || 0 : 0;
+      const tmpRol = Number(M.state.tempMods?.rolls) || 0;
+      const baseSem = Math.round(Number(base) || 0) - efeitos - tmpDef;
+      partes.push({ rotulo: 'base', valor: baseSem });
+      if (efeitos) partes.push({ rotulo: 'Efeitos recebidos', valor: efeitos, titulo: nomesEfeitos(M) });
+      if (tmpDef + tmpRol) partes.push({ rotulo: 'ajuste temporário', valor: tmpDef + tmpRol });
+      let soma = tmpRol;
+      for (const m of usados) {
+        const r = rolarTermos(termosDe(m.valor), false);
+        partes.push({ rotulo: m.nome || 'Modificador', valor: r.valor, dados: r.dados.length ? r.texto : '' });
+        soma += r.valor;
+      }
+      const extra = fortune ? fortune * (1 + Math.floor(Math.random() * 4)) : 0;
+      if (extra) partes.push({ rotulo: 'Fortuna', valor: extra });
+      const total = valorDado + baseSem + efeitos + tmpDef + soma + extra;
+      const margem = tipo === 'ataque' ? margemCritico(M) : 20;
+      const critico = tipo === 'ataque' && natural >= margem;
+      const falha = natural === 1 && !beijo;
+      const card = {
+        tipo, partes, total, critico, falha, margem,
+        termos: [{ sinal: 1, qtd: 1, faces: 20, dados: [valorDado] }], mod: total - valorDado,
+        ...(arma ? { arma } : {}), ...(alvoAtual() ? { alvo: alvoAtual() } : {})
+      };
+      M.state.lastRoll = { label, die: valorDado, modifier: total - valorDado, total, extra, ...(advantage ? { advantageDice: [primeiro, segundo] } : {}), card };
+      const gastos = consumir(M, usados);
+      FG.salvar(); FG.render();
+      toast(`${label}: ${total}${critico ? ' · crítico!' : falha ? ' · 1 natural' : ''}${gastos ? ` · ${gastos === 1 ? 'modificador usado' : gastos + ' modificadores usados'}` : ''}.`);
+    };
+
+    /* ------------------------------------------------------------ dano de arma */
+    FG.rolarDano = (armaId, opts = {}) => {
+      const M = FG.S.M;
+      if (!M) return;
+      const w = (M.state.weapons || []).find(x => x.id === armaId);
+      if (!w) { toast('Arma não encontrada na ficha.'); return; }
+      const ult = M.state.lastRoll?.card;
+      const critico = opts.critico ?? !!(ult && ult.tipo === 'ataque' && ult.arma?.id === armaId && ult.critico);
+      const qtd = M.weaponDiceCount(), faces = M.weaponType(w.type).die;
+      const usados = macrosDe(M, 'dano');
+      const partes = [];
+      const arma = rolarTermos([{ sinal: 1, qtd, faces }], critico);
+      partes.push({ rotulo: `${w.name || 'Arma'} (${arma.dados.length}d${faces})`, valor: arma.valor, dados: arma.texto });
+      const attr = M.effectiveAttr(w.attr || 'for');
+      if (attr) partes.push({ rotulo: M.attrAbbr?.(w.attr || 'for') || 'atributo', valor: attr });
+      if (Number(w.damageExtra)) partes.push({ rotulo: 'bônus da arma', valor: Number(w.damageExtra) });
+      for (const m of usados) {
+        const r = rolarTermos(termosDe(m.valor), critico);
+        partes.push({ rotulo: m.nome || 'Modificador', valor: r.valor, dados: r.dados.length ? r.texto : '' });
+      }
+      const total = Math.max(0, partes.reduce((t, p) => t + p.valor, 0));
+      const alvo = opts.alvo || alvoAtual();
+      const card = {
+        tipo: 'dano', partes, total, critico, arma: { id: w.id, nome: w.name || 'Arma' },
+        termos: [{ sinal: 1, qtd: arma.dados.length, faces, dados: arma.dados }], mod: total - arma.valor,
+        ...(alvo ? { alvo } : {})
+      };
+      const label = `Dano · ${w.name || 'Arma'}${critico ? ' (crítico)' : ''}`;
+      M.state.lastRoll = { label, die: '—', modifier: 0, total, extra: 0, card };
+      const gastos = consumir(M, usados);
+      FG.salvar(); FG.render();
+      toast(`${label}: ${total}${gastos ? ` · ${gastos === 1 ? 'modificador usado' : gastos + ' modificadores usados'}` : ''}.`);
+    };
+
+    /* ------------------------------------------------------------ ações de rolagem */
+    acoes.rolar = el => {
+      const M = FG.S.M, r = el.dataset.r, rb = M.receivedBonuses();
+      if (r === 'init') return FG.rolarD20({ label: 'Iniciativa', tipo: 'iniciativa', base: M.initiativeBonus() });
+      if (r === 'def') {
+        if (M.fixedDefense() !== null) return M.rollDefense();
+        return FG.rolarD20({ label: 'Defesa', tipo: 'defesa', base: M.defenseBonus() });
+      }
+      if (r === 'conj') return FG.rolarD20({ label: 'Conjuração', tipo: 'ataque', base: M.castAttack(), fortune: rb.fortune });
+      if (r === 'd20') return FG.rolarD20({ label: 'd20', tipo: 'd20', base: rb.d20 });
+      if (r.startsWith('arma:')) {
+        const w = (M.state.weapons || []).find(x => x.id === r.slice(5));
+        if (w) FG.rolarD20({ label: 'Ataque · ' + (w.name || 'Arma'), tipo: 'ataque', base: M.weaponAttack(w), fortune: rb.fortune, arma: { id: w.id, nome: w.name || 'Arma' } });
+        return;
+      }
+      if (r.startsWith('dano:')) return FG.rolarDano(r.slice(5));
+    };
+    acoes['pericia-rolar'] = el => { const M = FG.S.M; FG.rolarD20({ label: el.dataset.nome, tipo: 'pericia', base: M.skillValue(el.dataset.nome) }); };
+    acoes.resistir = el => {
+      const M = FG.S.M, k = el.dataset.k, attr = FG.attrsLista.find(([id]) => id === k);
+      if (attr) FG.rolarD20({ label: 'Resistência · ' + attr[2], tipo: 'resistencia', base: M.resistanceBonus(k), fortune: M.receivedBonuses().fortune, advantage: M.receivedBonuses().advantage });
+    };
+    // Texto para colar no Discord, já com a conta.
+    acoes['rolagem-copiar'] = async () => {
+      const s = FG.S.M.state, r = s.lastRoll;
+      if (!r) return;
+      const c = r.card;
+      const conta = c ? c.partes.map((p, i) => `${i ? (p.valor < 0 ? ' − ' : ' + ') : ''}${i ? Math.abs(p.valor) : p.valor} ${p.d20 ? 'no d20' : p.rotulo}`).join('') : `d20 ${r.die} ${sinal(r.modifier)}`;
+      const marca = c?.critico ? ' · **crítico**' : c?.falha ? ' · 1 natural' : '';
+      const texto = `**${s.name || 'Personagem'}** · ${r.label}: **${r.total}** (${conta})${marca}${c?.alvo?.nome ? ` → ${c.alvo.nome}` : ''}`;
+      try { await navigator.clipboard.writeText(texto); toast('Rolagem copiada. Cole no Discord.'); }
+      catch { window.prompt('Copie o texto da rolagem:', texto); }
+    };
+
+    /* ------------------------------------------------------------ última rolagem (conta aberta) */
+    FG.ultimaRolagem = s => {
+      const r = s.lastRoll;
+      if (!r) return '';
+      const c = r.card;
+      if (!c) return '';
+      const partes = c.partes.map((p, i) => `<span class="fg-conta-p${p.d20 ? ' is-d20' : ''}"${p.titulo || p.nota ? ` title="${esc(p.titulo || p.nota)}"` : ''}>${i ? (p.valor < 0 ? '− ' : '+ ') : ''}<b>${i ? Math.abs(p.valor) : p.valor}</b> ${esc(p.rotulo)}${p.dados ? ` <small>${esc(p.dados)}</small>` : ''}</span>`).join('');
+      const marca = c.critico ? '<span class="fg-tag fg-tag--red">Crítico</span>' : c.falha ? '<span class="fg-tag">1 natural</span>' : '';
+      const dano = c.tipo === 'ataque' && c.arma && (FG.S.M.state.weapons || []).some(w => w.id === c.arma.id)
+        ? `<button class="fg-btn fg-btn--sm" type="button" data-a="rolar" data-r="dano:${esc(c.arma.id)}">Rolar dano${c.critico ? ' (crítico)' : ''}</button>` : '';
+      return `<div class="fg-last-roll fg-conta" role="status"><b>${r.total}</b><div class="fg-conta-corpo">
+          <span class="fg-label">${esc(r.label)}${c.alvo?.nome ? ` → ${esc(c.alvo.nome)}` : ''} ${marca}</span>
+          <div class="fg-conta-linha">${partes}</div>
+        </div>
+        <div class="fg-conta-bts">${dano}<button class="fg-btn fg-btn--sm fg-btn--ghost" type="button" data-a="rolagem-copiar" title="Copiar o resultado para colar no Discord">Copiar</button></div></div>`;
+    };
+
+    /* ------------------------------------------------------------ faixa na Visão geral */
+    const resumoOnde = m => (m.onde || []).map(o => ROTULO[o]).filter(Boolean).join(', ') || 'nenhum lugar';
+    FG.macrosFaixa = ({ M }) => {
+      const ms = lista(M);
+      const alvo = alvoAtual();
+      const efx = (M.state.receivedEffects || []).map(e => window.FichaEfeitos?.find?.(e.id)?.name || e.id);
+      const cartoes = ms.map(m => {
+        const ok = !!termosDe(m.valor);
+        return `<div class="fg-macro${m.ativa ? ' is-on' : ''}${ok ? '' : ' is-erro'}">
+            <button class="fg-macro-sw" type="button" data-a="macro-ligar" data-id="${esc(m.id)}" role="switch" aria-checked="${m.ativa ? 'true' : 'false'}" aria-label="${m.ativa ? 'Desligar' : 'Ligar'} ${esc(m.nome)}"><i></i></button>
+            <button class="fg-macro-corpo" type="button" data-a="macro-editar" data-id="${esc(m.id)}" title="Editar">
+              <b>${esc(m.nome || 'Modificador')}</b>
+              <span class="fg-macro-v">${esc(m.valor || '?')}</span>
+              <small>${esc(resumoOnde(m))}${m.modo === 'uma' ? ' · uma vez' : ''}${ok ? '' : ' · valor inválido'}</small>
+            </button>
+          </div>`;
+      }).join('');
+      return `<div class="fg-macros">
+          <div class="fg-sec-head"><h3 class="fg-h">Modificadores</h3><button class="fg-btn fg-btn--sm" type="button" data-a="macro-nova">+ Novo</button></div>
+          ${alvo ? `<p class="fg-macro-alvo">Alvo na mesa: <b>${esc(alvo.nome)}</b> <button class="fg-btn fg-btn--sm fg-btn--ghost" type="button" data-a="macro-alvo-limpar">Tirar alvo</button></p>` : ''}
+          ${ms.length ? `<div class="fg-macro-lista">${cartoes}</div>` : '<p class="fg-muted fg-macro-vazio">Crie modificadores para bônus que a ficha não calcula sozinha: +1 de uma herança, +3d6 de uma investida, −2 de uma maldição. Ligue antes de rolar; os de "uma vez" desligam sozinhos.</p>'}
+          ${efx.length ? `<p class="fg-muted fg-macro-auto">Já contam sozinhos (Efeitos recebidos): ${esc(efx.join(', '))}.</p>` : ''}
+        </div>`;
+    };
+
+    /* ------------------------------------------------------------ gaveta de edição */
+    FG.gavetas.macro = ({ M }, { id }) => {
+      const m = lista(M).find(x => x.id === id);
+      if (!m) return '<div class="fg-drawer-body"><p>Modificador não encontrado.</p></div>';
+      const ok = !!termosDe(m.valor);
+      return `<div class="fg-drawer-body">
+          <div class="fg-sec-head"><h3>${esc(m.nome || 'Modificador')}</h3><button type="button" class="fg-btn" data-a="fechar-gaveta">Fechar</button></div>
+          <div class="fg-form">
+            <label class="fg-field"><span>Nome</span><input data-a="macro-campo" data-id="${esc(m.id)}" data-k="nome" maxlength="40" value="${esc(m.nome || '')}" placeholder="Ex.: Herança marcial"></label>
+            <label class="fg-field"><span>Valor</span><input data-a="macro-campo" data-id="${esc(m.id)}" data-k="valor" maxlength="30" value="${esc(m.valor || '')}" placeholder="+1, −2, 1d6, 3d6, 1d4+1" aria-invalid="${ok ? 'false' : 'true'}"></label>
+          </div>
+          ${ok ? '' : '<p class="fg-note">Use um número (+2, −1) ou dados (1d6, 2d8+1).</p>'}
+          <p class="fg-label" style="margin:14px 0 6px">Vale em</p>
+          <div class="fg-macro-onde">${ONDE.map(([k, r]) => `<label class="fg-check"><input type="checkbox" data-a="macro-onde" data-id="${esc(m.id)}" data-k="${k}"${(m.onde || []).includes(k) ? ' checked' : ''}>${r}</label>`).join('')}</div>
+          <p class="fg-muted" style="margin:6px 0 0;font-size:12.5px">"Todo d20" vale em ataque, Defesa, iniciativa, perícias, resistências e d20 livre. "Margem de crítico" usa só números: −1 faz o crítico sair no 19.</p>
+          <div class="fg-form" style="margin-top:12px">
+            <label class="fg-field"><span>Duração</span><select data-a="macro-campo" data-id="${esc(m.id)}" data-k="modo">
+              <option value="fixa"${m.modo !== 'uma' ? ' selected' : ''}>Fica ligado até desligar</option>
+              <option value="uma"${m.modo === 'uma' ? ' selected' : ''}>Uma vez (desliga depois de rolar)</option>
+            </select></label>
+            <label class="fg-check" style="align-self:end;padding-bottom:8px"><input type="checkbox" data-a="macro-ligar" data-id="${esc(m.id)}"${m.ativa ? ' checked' : ''}>Ligado</label>
+          </div>
+          <div class="fg-actions" style="margin-top:16px"><button class="fg-btn fg-btn--danger" type="button" data-a="macro-excluir" data-id="${esc(m.id)}">Excluir</button></div>
+        </div>`;
+    };
+    const achar = id => lista(FG.S.M).find(x => x.id === id);
+    acoes['macro-nova'] = () => {
+      const M = FG.S.M, ms = lista(M);
+      if (ms.length >= MAX_MACROS) { toast(`Limite de ${MAX_MACROS} modificadores.`); return; }
+      const m = { id: FG.uid ? FG.uid('macro') : 'macro-' + Date.now().toString(36), nome: 'Novo modificador', valor: '+1', onde: ['ataque'], modo: 'fixa', ativa: false };
+      ms.push(m);
+      FG.salvar(); FG.abrirGaveta('macro', { id: m.id }); FG.render();
+    };
+    acoes['macro-editar'] = el => FG.abrirGaveta('macro', { id: el.dataset.id });
+    acoes['macro-ligar'] = (el, ev) => {
+      if (el.type === 'checkbox' && ev.type !== 'change') return;
+      const m = achar(el.dataset.id);
+      if (!m) return;
+      m.ativa = el.type === 'checkbox' ? el.checked : !m.ativa;
+      FG.salvar(); FG.render();
+    };
+    acoes['macro-campo'] = (el, ev) => {
+      if (ev.type !== 'change') return;
+      const m = achar(el.dataset.id);
+      if (!m) return;
+      const k = el.dataset.k;
+      if (k === 'nome') m.nome = el.value.trim().slice(0, 40) || 'Modificador';
+      else if (k === 'valor') m.valor = el.value.trim().replace(/[−–]/g, '-').slice(0, 30);
+      else if (k === 'modo') m.modo = el.value === 'uma' ? 'uma' : 'fixa';
+      FG.salvar(); FG.render();
+    };
+    acoes['macro-onde'] = (el, ev) => {
+      if (ev.type !== 'change') return;
+      const m = achar(el.dataset.id);
+      if (!m) return;
+      const set = new Set(m.onde || []);
+      if (el.checked) set.add(el.dataset.k); else set.delete(el.dataset.k);
+      m.onde = ONDE.map(([k]) => k).filter(k => set.has(k));
+      FG.salvar(); FG.render();
+    };
+    acoes['macro-excluir'] = async el => {
+      const M = FG.S.M, m = achar(el.dataset.id);
+      if (!m) return;
+      const ok = FG.confirmar ? await FG.confirmar('Excluir modificador', `Excluir "${m.nome}"?`, 'Excluir') : confirm(`Excluir "${m.nome}"?`);
+      if (!ok) return;
+      M.state.macros = lista(M).filter(x => x.id !== m.id);
+      FG.salvar(); FG.fecharGaveta?.(); FG.render();
+    };
+    acoes['macro-alvo-limpar'] = () => { FG.party?.limparAlvo?.(); FG.render(); };
+
+    FG.macros = { termosDe, margemCritico, ONDE };
+  }
+  if (window.FichaGuia) iniciar();
+  else window.addEventListener('fichaguia:pronta', iniciar, { once: true });
+})();

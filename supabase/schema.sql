@@ -3124,3 +3124,120 @@ begin
        where pe.jogador_id = auth.uid() and pe.excluido_em is null
          and not exists (select 1 from public.imsg_perfis ip where ip.personagem_id = pe.id)), '[]'::jsonb));
 end $$;
+
+
+-- ---------------------------------------------------------------------------
+-- 11.4 Contubernium: cartão de rolagem, alvo e "aplicar dano".
+-- A ficha manda a conta da rolagem (partes, crítico, arma, alvo) como cartão.
+-- Rolagem com alvo vira botão de aplicar (Mestre ou dono do alvo), uma vez só.
+-- ---------------------------------------------------------------------------
+
+-- Alvo de uma rolagem: entrada da iniciativa nesta mesa (inimigo oculto, só o Mestre).
+create or replace function public.party_alvo_json(mesa uuid, entrada bigint) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare e record; papel text := public.party_papel(mesa);
+begin
+  if entrada is null then return null; end if;
+  select i.id, i.oculto, i.inimigo, i.personagem_id, coalesce(p.nome, i.nome) as nome into e
+  from public.party_iniciativa i left join public.personagens p on p.id = i.personagem_id
+  where i.id = entrada and i.mesa_id = mesa;
+  if not found then return null; end if;
+  if e.oculto and papel is distinct from 'mestre' then return null; end if;
+  return jsonb_build_object('entrada', e.id, 'nome', e.nome, 'inimigo', e.inimigo);
+end $$;
+
+create or replace function public.party_registrar_cartao(personagem uuid, rotulo text, total int, modo text default 'publica', cartao jsonb default '{}'::jsonb, alvo bigint default null) returns int
+language plpgsql security definer set search_path = '' as $$
+declare n int := 0; mesa uuid; c jsonb; a jsonb;
+begin
+  if not exists (select 1 from public.personagens p where p.id = personagem and p.jogador_id = auth.uid() and p.excluido_em is null) then
+    raise exception 'Só o dono da ficha registra rolagens dela.';
+  end if;
+  if modo not in ('publica', 'mestre', 'cega', 'propria') then raise exception 'Modo inválido.'; end if;
+  if total is null or total not between -1000 and 100000 then raise exception 'Total inválido.'; end if;
+  if jsonb_typeof(cartao) is distinct from 'object' or char_length(cartao::text) > 6000 then raise exception 'Cartão inválido.'; end if;
+  c := (cartao - 'alvo' - 'total') || jsonb_build_object('total', total);
+  for mesa in select pm.mesa_id from public.party_membros pm join public.party_mesas m on m.id = pm.mesa_id
+              where pm.personagem_id = personagem and m.arquivada_em is null loop
+    if public.party_papel(mesa) is null then continue; end if;
+    a := public.party_alvo_json(mesa, alvo);
+    insert into public.party_acta (mesa_id, autor_id, personagem_id, tipo, modo, origem, texto, dados)
+    values (mesa, auth.uid(), personagem, 'rolagem', modo, 'ficha', left(btrim(coalesce(rotulo, '')), 80),
+            case when a is null then c else c || jsonb_build_object('alvo', a) end);
+    if (c->>'tipo' = 'iniciativa' or btrim(coalesce(rotulo, '')) ~* '^iniciativa')
+       and (select m.ini_aberta from public.party_mesas m where m.id = mesa) and total between -99 and 999 then
+      insert into public.party_iniciativa (mesa_id, personagem_id, valor) values (mesa, personagem, total)
+      on conflict (mesa_id, personagem_id) where personagem_id is not null do update set valor = excluded.valor;
+    end if;
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+
+-- Rolador da mesa: agora com alvo opcional.
+drop function if exists public.party_rolar(uuid, text, text, text, uuid);
+create or replace function public.party_rolar(mesa uuid, expressao text, rotulo text default '', modo text default 'publica', personagem uuid default null, alvo bigint default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare papel text := public.party_papel(mesa); res jsonb; a jsonb;
+begin
+  if papel is null then raise exception 'Você não está nesta mesa.'; end if;
+  if modo not in ('publica', 'mestre', 'cega', 'propria') then raise exception 'Modo inválido.'; end if;
+  if personagem is not null and not exists (select 1 from public.party_membros pm join public.personagens p on p.id = pm.personagem_id
+      where pm.mesa_id = mesa and pm.personagem_id = personagem and (p.jogador_id = auth.uid() or papel = 'mestre')) then
+    raise exception 'Personagem fora da mesa.';
+  end if;
+  res := public.party_sortear(expressao);
+  a := public.party_alvo_json(mesa, alvo);
+  if a is not null then res := res || jsonb_build_object('alvo', a); end if;
+  insert into public.party_acta (mesa_id, autor_id, personagem_id, tipo, modo, texto, dados)
+  values (mesa, auth.uid(), personagem, 'rolagem', modo, left(btrim(coalesce(rotulo, '')), 80), res);
+  return res;
+end $$;
+
+-- Aplica o total da rolagem no alvo: fator 1 (dano), 0.5 (metade), 2 (dobro) ou -1 (cura).
+-- Só uma vez por rolagem. Personagem de jogador: vai pela fila de ajustes; inimigo: muda o HP dele.
+create or replace function public.party_cartao_aplicar(acta bigint, fator numeric default 1) returns int
+language plpgsql security definer set search_path = '' as $$
+declare a record; e record; papel text; total int; v int; delta int; nomep text; rot text;
+begin
+  select * into a from public.party_acta x where x.id = acta and x.tipo = 'rolagem' for update;
+  if not found then raise exception 'Rolagem não encontrada.'; end if;
+  papel := public.party_papel(a.mesa_id);
+  if papel is null then raise exception 'Você não está nesta mesa.'; end if;
+  if a.dados ? 'aplicado' then raise exception 'Esta rolagem já foi aplicada.'; end if;
+  if fator not in (1, 0.5, 2, -1) then raise exception 'Fator inválido.'; end if;
+  if jsonb_typeof(a.dados->'total') is distinct from 'number' then raise exception 'Rolagem com repetições: aplique à mão.'; end if;
+  select i.*, coalesce(p.nome, i.nome) as rotulo, p.jogador_id into e
+  from public.party_iniciativa i left join public.personagens p on p.id = i.personagem_id
+  where i.id = (a.dados->'alvo'->>'entrada')::bigint and i.mesa_id = a.mesa_id;
+  if not found then raise exception 'O alvo não está mais na iniciativa.'; end if;
+  if papel <> 'mestre' and e.jogador_id is distinct from auth.uid() then raise exception 'Só o Mestre ou o dono do alvo aplicam.'; end if;
+  total := (a.dados->>'total')::int;
+  v := floor(greatest(total, 0) * abs(fator))::int;
+  if v <= 0 then raise exception 'Nada para aplicar.'; end if;
+  delta := case when fator < 0 then v else -v end;
+  rot := coalesce(nullif(a.texto, ''), 'rolagem');
+  if e.personagem_id is not null then
+    if not exists (select 1 from public.party_resumos r where r.personagem_id = e.personagem_id) then raise exception 'A ficha do alvo ainda não foi sincronizada.'; end if;
+    insert into public.party_ajustes (mesa_id, personagem_id, campo, delta, autor_id) values (a.mesa_id, e.personagem_id, 'hp', delta, auth.uid());
+    insert into public.party_acta (mesa_id, autor_id, personagem_id, tipo, texto, dados)
+    values (a.mesa_id, auth.uid(), e.personagem_id, 'ajuste', e.rotulo || case when delta < 0 then ' sofreu dano.' else ' recuperou HP.' end,
+            jsonb_build_object('campo', 'hp', 'delta', delta, 'motivo', left(rot, 120)));
+  else
+    if e.hp_max is null then raise exception 'Este inimigo não tem HP marcado.'; end if;
+    update public.party_iniciativa x set hp = greatest(0, least(x.hp_max, coalesce(x.hp, x.hp_max) + delta)) where x.id = e.id;
+    if not e.oculto then
+      insert into public.party_acta (mesa_id, autor_id, tipo, texto, dados)
+      values (a.mesa_id, auth.uid(), 'ajuste', e.rotulo || case when delta < 0 then ' sofreu dano.' else ' recuperou HP.' end,
+              jsonb_build_object('campo', 'hp', 'delta', delta, 'motivo', left(rot, 120)));
+    end if;
+  end if;
+  update public.party_acta x set dados = x.dados || jsonb_build_object('aplicado', delta) where x.id = acta;
+  return delta;
+end $$;
+
+revoke execute on function public.party_alvo_json(uuid, bigint) from public, anon, authenticated;
+revoke execute on function public.party_registrar_cartao(uuid, text, int, text, jsonb, bigint), public.party_rolar(uuid, text, text, text, uuid, bigint),
+  public.party_cartao_aplicar(bigint, numeric) from public, anon;
+grant execute on function public.party_registrar_cartao(uuid, text, int, text, jsonb, bigint), public.party_rolar(uuid, text, text, text, uuid, bigint),
+  public.party_cartao_aplicar(bigint, numeric) to authenticated;
