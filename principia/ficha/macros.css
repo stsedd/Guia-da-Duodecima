@@ -1,22 +1,60 @@
 /* GUIA DA DUODÉCIMA · Ficha · Modificadores (macros) e conta aberta das rolagens. */
-.fg-macros{display:grid;gap:8px;margin:6px 0 4px}
-.fg-macros .fg-sec-head{margin:0}
-.fg-macro-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
-.fg-macro{min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start;padding:9px 10px;border-radius:12px;border:1px solid var(--os-win-line);background:var(--os-win-soft);transition:border-color .2s,background .2s}
-.fg-macro.is-on{border-color:var(--fg-accent);background:color-mix(in srgb,var(--fg-accent) 10%,var(--os-win-soft))}
+/* ---------- Faixa de modificadores (topo da Visão geral) ---------- */
+.fg-macros{display:grid;gap:12px;margin:0 0 22px;padding:16px;border-radius:16px;border:1px solid var(--os-win-line);background:linear-gradient(120deg,color-mix(in srgb,var(--fg-accent) 7%,transparent),transparent 55%),var(--os-win-soft)}
+.fg-macros-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 16px}
+.fg-macros-tit{display:grid;gap:4px;min-width:0}
+.fg-macros-tit .fg-h{margin:0}
+.fg-macros-tit p{margin:0;font-size:12.5px}
+.fg-macros-acoes{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.fg-macro-alvo{display:inline-flex;align-items:center;gap:6px;padding:0 4px 0 10px;min-height:30px;border-radius:999px;border:1px dashed var(--fg-gold,#c99a2e);font-size:12.5px}
+.fg-macro-alvo b{color:var(--fg-gold,#c99a2e)}
+
+/* Somando agora: o total dos ligados, por tipo de rolagem */
+.fg-macros-soma{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:8px 10px;border-radius:12px;background:var(--os-win-bg);border:1px solid var(--os-win-line)}
+.fg-macros-soma .fg-label{margin-right:4px}
+.fg-soma{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 4px 0 10px;border-radius:999px;background:var(--os-win-soft);border:1px solid var(--os-win-line);font:600 12px/1 Inter,sans-serif}
+.fg-soma b{display:inline-grid;place-items:center;min-width:28px;height:20px;padding:0 7px;border-radius:999px;background:var(--fg-accent);color:var(--fg-accent-ink,#fff);font:700 12px/1 Inter,sans-serif}
+
+/* Cartões: o cartão inteiro liga/desliga; o lápis edita */
+.fg-macro-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.fg-macro{position:relative;min-width:0;border-radius:14px;border:1px solid var(--os-win-line);background:var(--os-win-bg);transition:border-color .2s,background .2s,box-shadow .2s}
+.fg-macro:hover{border-color:color-mix(in srgb,var(--fg-accent) 45%,var(--os-win-line))}
+.fg-macro.is-on{border-color:var(--fg-accent);background:color-mix(in srgb,var(--fg-accent) 11%,var(--os-win-bg));box-shadow:0 0 0 1px var(--fg-accent)}
 .fg-macro.is-erro{border-style:dashed}
-.fg-macro-sw{all:unset;cursor:pointer;box-sizing:border-box;position:relative;width:30px;height:18px;margin-top:1px;border-radius:999px;background:var(--os-win-line);transition:background .2s}
-.fg-macro-sw i{position:absolute;top:3px;left:3px;width:12px;height:12px;border-radius:50%;background:#fff;transition:transform .2s}
+.fg-macro-corpo{all:unset;cursor:pointer;box-sizing:border-box;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"topo topo" "valor tags";align-items:center;gap:10px 10px;width:100%;min-height:84px;padding:12px 40px 12px 12px;border-radius:inherit}
+.fg-macro-corpo:focus-visible,.fg-macro-edit:focus-visible{outline:2px solid var(--os-focus);outline-offset:2px}
+.fg-macro-topo{grid-area:topo;display:flex;align-items:center;gap:9px;min-width:0}
+.fg-macro-topo b{font:700 14px/1.25 Inter,sans-serif;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:break-word}
+.fg-macro-sw{flex:none;position:relative;width:32px;height:19px;border-radius:999px;background:var(--os-win-line);transition:background .2s}
+.fg-macro-sw::after{content:"";position:absolute;top:3px;left:3px;width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .2s}
 .fg-macro.is-on .fg-macro-sw{background:var(--fg-accent)}
-.fg-macro.is-on .fg-macro-sw i{transform:translateX(12px)}
-.fg-macro-sw:focus-visible,.fg-macro-corpo:focus-visible{outline:2px solid var(--os-focus);outline-offset:2px}
-.fg-macro-corpo{all:unset;cursor:pointer;box-sizing:border-box;display:grid;gap:3px;min-width:0}
-.fg-macro-corpo b{font:700 13px/1.2 Inter,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fg-macro-v{font:700 14px/1 var(--os-font-mono,ui-monospace,monospace);color:var(--fg-accent)}
-.fg-macro-corpo small{font-size:11px;line-height:1.3;color:var(--os-win-muted)}
+.fg-macro.is-on .fg-macro-sw::after{transform:translateX(13px)}
+.fg-macro-v{grid-area:valor;justify-self:start;padding:4px 10px;border-radius:10px;background:var(--os-win-soft);font:400 20px/1 Anton,Impact,sans-serif;letter-spacing:.02em;color:var(--os-win-muted)}
+.fg-macro.is-on .fg-macro-v{background:var(--fg-accent);color:var(--fg-accent-ink,#fff)}
+.fg-macro-tags{grid-area:tags;display:flex;flex-wrap:wrap;gap:4px}
+.fg-macro-tags em{font:600 11px/1 Inter,sans-serif;font-style:normal;padding:4px 7px;border-radius:999px;background:var(--os-win-soft);color:var(--os-win-muted)}
+.fg-macro.is-on .fg-macro-tags em{background:color-mix(in srgb,var(--fg-accent) 14%,var(--os-win-bg));color:var(--os-win-ink)}
+.fg-macro-tags em.is-uma{background:color-mix(in srgb,var(--fg-gold,#c99a2e) 22%,transparent)!important;color:var(--os-win-ink)}
+.fg-macro-tags em.is-erro{background:color-mix(in srgb,var(--fg-accent) 20%,transparent)!important;color:var(--fg-accent)}
+.fg-macro-edit{all:unset;cursor:pointer;box-sizing:border-box;position:absolute;top:8px;right:8px;width:28px;height:28px;display:grid;place-items:center;border-radius:8px;color:var(--os-win-muted)}
+.fg-macro-edit:hover{background:var(--os-win-soft);color:var(--os-win-ink)}
+.fg-macro-edit svg{width:15px;height:15px}
 .fg-macro-vazio,.fg-macro-auto{margin:0;font-size:12.5px;line-height:1.5}
-.fg-macro-alvo{display:flex;align-items:center;gap:8px;margin:0;font-size:12.5px}
 .fg-macro-onde{display:flex;flex-wrap:wrap;gap:8px 14px}
+
+@container (max-width: 760px){
+  .fg-macros{padding:12px;margin-bottom:16px}
+  .fg-macro-lista{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+  .fg-macro-corpo{grid-template-areas:"topo topo" "valor valor" "tags tags";min-height:0;padding:10px 36px 10px 10px;gap:6px}
+  .fg-macro-v{justify-self:start;font-size:18px}
+  /* Celular: o interruptor vai para o canto de baixo e o nome usa a largura toda. */
+  .fg-macro-sw{position:absolute;right:10px;bottom:12px}
+  .fg-macro-topo b{font-size:13.5px}
+  .fg-macro-tags{padding-right:40px}
+  .fg-macros-acoes{width:100%}
+  .fg-macros-acoes .fg-btn--pri{flex:1}
+}
+@media (prefers-reduced-motion: reduce){.fg-macro,.fg-macro-sw,.fg-macro-sw::after{transition:none}}
 .fg-conta{align-items:flex-start;flex-wrap:wrap}
 .fg-conta-corpo{display:grid;gap:4px;min-width:0;flex:1 1 220px}
 .fg-conta-linha{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12.5px;color:var(--os-win-muted)}

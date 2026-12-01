@@ -339,11 +339,11 @@
 
     FG.abas.geral = {
       render(c) {
-        return `<div class="fg-cols">
+        // Modificadores numa faixa própria, no topo, à vista (antes ficavam espremidos na 1ª coluna).
+        return `${FG.macrosFaixa ? FG.macrosFaixa(c) : ''}<div class="fg-cols">
           <div class="fg-sec">
             <div class="fg-sec-head"><h3 class="fg-h">Atributos</h3><button class="fg-btn fg-btn--sm fg-btn--ghost" type="button" data-a="regra" data-p="personagem" data-anc="criacao">Regras</button></div>
             ${avisosDeRolagem(c)}<div class="fg-attrs">${attrsLista.map(([k, ab, n]) => atributo(c, k, ab, n)).join('')}</div>
-            ${FG.macrosFaixa ? FG.macrosFaixa(c) : ''}
             <div class="fg-sec-head" style="margin-top:6px"><h3 class="fg-h">Rolagens</h3></div>
             ${rolagens(c)}
           </div>

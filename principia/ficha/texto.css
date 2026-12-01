@@ -51,3 +51,11 @@
   .fg-edit-stat{min-width:32px;min-height:32px}
   .fg-stat-adj button{min-height:30px;min-width:32px}
 }
+/* Perícias mais leves: o nome deixa de parecer um botão com borda, as linhas ficam
+   mais baixas e os valores se alinham à direita. Continua clicável (abre a perícia). */
+.fg-skill{min-height:27px;gap:6px;padding:0 4px}
+.fg-skill [data-a="editar-pericia"]{flex:1 1 auto;min-width:0;min-height:24px!important;padding:0 4px!important;border-color:transparent!important;background:none!important;box-shadow:none!important;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fg-skill.is-prof [data-a="editar-pericia"]{font-weight:700}
+.fg-skill [data-a="editar-pericia"]:hover{text-decoration:underline;text-underline-offset:3px}
+.fg-skill>b{min-width:30px;text-align:right}
+.fg-skill-group{margin-bottom:8px}

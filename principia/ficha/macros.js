@@ -204,28 +204,62 @@
     };
 
     /* ------------------------------------------------------------ faixa na Visão geral */
-    const resumoOnde = m => (m.onde || []).map(o => ROTULO[o]).filter(Boolean).join(', ') || 'nenhum lugar';
+    // "Todo d20" vale em todas as rolagens de d20 (para o resumo, abre nos tipos).
+    const ONDE_RESUMO = [['ataque', 'Ataque'], ['dano', 'Dano'], ['defesa', 'Defesa'], ['iniciativa', 'Iniciativa'], ['pericia', 'Perícias'], ['resistencia', 'Resistências']];
+    const abreOnde = onde => new Set((onde || []).flatMap(o => o === 'd20' ? ['ataque', 'defesa', 'iniciativa', 'pericia', 'resistencia'] : [o]));
+    // Quanto os modificadores ligados somam agora, por tipo de rolagem.
+    function somaLigados(M) {
+      const soma = {};
+      for (const m of lista(M)) {
+        const t = m.ativa && termosDe(m.valor);
+        if (!t) continue;
+        for (const o of abreOnde(m.onde)) {
+          if (o === 'critico') continue;
+          const s = soma[o] || (soma[o] = { num: 0, dados: [] });
+          for (const x of t) if (x.num !== undefined) s.num += x.sinal * x.num; else s.dados.push(`${x.sinal < 0 ? '−' : '+'}${x.qtd}d${x.faces}`);
+        }
+      }
+      const chips = ONDE_RESUMO.filter(([k]) => soma[k] && (soma[k].num || soma[k].dados.length)).map(([k, r]) => {
+        const s = soma[k];
+        const v = [s.num ? (s.num > 0 ? '+' : '−') + Math.abs(s.num) : '', ...s.dados].filter(Boolean).join(' ');
+        return `<span class="fg-soma"><span>${r}</span><b>${esc(v)}</b></span>`;
+      });
+      const margem = margemCritico(M);
+      if (margem < 20) chips.push(`<span class="fg-soma"><span>Crítico</span><b>${margem}–20</b></span>`);
+      return chips.join('');
+    }
     FG.macrosFaixa = ({ M }) => {
       const ms = lista(M);
       const alvo = alvoAtual();
       const efx = (M.state.receivedEffects || []).map(e => window.FichaEfeitos?.find?.(e.id)?.name || e.id);
       const cartoes = ms.map(m => {
         const ok = !!termosDe(m.valor);
+        const onde = abreOnde(m.onde).size >= 5 && (m.onde || []).includes('d20')
+          ? ['Todo d20', ...(m.onde.includes('dano') ? ['Dano'] : []), ...(m.onde.includes('critico') ? ['Crítico'] : [])]
+          : (m.onde || []).map(o => ROTULO[o]).filter(Boolean);
+        // O cartão inteiro liga e desliga; o lápis abre a edição.
         return `<div class="fg-macro${m.ativa ? ' is-on' : ''}${ok ? '' : ' is-erro'}">
-            <button class="fg-macro-sw" type="button" data-a="macro-ligar" data-id="${esc(m.id)}" role="switch" aria-checked="${m.ativa ? 'true' : 'false'}" aria-label="${m.ativa ? 'Desligar' : 'Ligar'} ${esc(m.nome)}"><i></i></button>
-            <button class="fg-macro-corpo" type="button" data-a="macro-editar" data-id="${esc(m.id)}" title="Editar">
-              <b>${esc(m.nome || 'Modificador')}</b>
+            <button class="fg-macro-corpo" type="button" data-a="macro-ligar" data-id="${esc(m.id)}" role="switch" aria-checked="${m.ativa ? 'true' : 'false'}" aria-label="${esc(m.nome || 'Modificador')}: ${m.ativa ? 'ligado' : 'desligado'}">
+              <span class="fg-macro-topo"><i class="fg-macro-sw" aria-hidden="true"></i><b>${esc(m.nome || 'Modificador')}</b></span>
               <span class="fg-macro-v">${esc(m.valor || '?')}</span>
-              <small>${esc(resumoOnde(m))}${m.modo === 'uma' ? ' · uma vez' : ''}${ok ? '' : ' · valor inválido'}</small>
+              <span class="fg-macro-tags">${onde.length ? onde.map(o => `<em>${esc(o)}</em>`).join('') : '<em class="is-vazio">em nenhum lugar</em>'}${m.modo === 'uma' ? '<em class="is-uma">uma vez</em>' : ''}${ok ? '' : '<em class="is-erro">valor inválido</em>'}</span>
             </button>
+            <button class="fg-macro-edit" type="button" data-a="macro-editar" data-id="${esc(m.id)}" aria-label="Editar ${esc(m.nome || 'modificador')}" title="Editar">${FG.ICO?.edit || '✎'}</button>
           </div>`;
       }).join('');
-      return `<div class="fg-macros">
-          <div class="fg-sec-head"><h3 class="fg-h">Modificadores</h3><button class="fg-btn fg-btn--sm" type="button" data-a="macro-nova">+ Novo</button></div>
-          ${alvo ? `<p class="fg-macro-alvo">Alvo na mesa: <b>${esc(alvo.nome)}</b> <button class="fg-btn fg-btn--sm fg-btn--ghost" type="button" data-a="macro-alvo-limpar">Tirar alvo</button></p>` : ''}
+      const soma = somaLigados(M);
+      return `<section class="fg-macros" aria-label="Modificadores">
+          <div class="fg-macros-head">
+            <div class="fg-macros-tit"><h3 class="fg-h">Modificadores</h3><p class="fg-muted">Toque no cartão para ligar ou desligar. Os ligados entram na conta das rolagens.</p></div>
+            <div class="fg-macros-acoes">
+              ${alvo ? `<span class="fg-macro-alvo">Alvo na mesa: <b>${esc(alvo.nome)}</b><button class="fg-btn fg-btn--sm fg-btn--ghost" type="button" data-a="macro-alvo-limpar">Tirar</button></span>` : ''}
+              <button class="fg-btn fg-btn--sm fg-btn--pri" type="button" data-a="macro-nova">+ Novo modificador</button>
+            </div>
+          </div>
+          ${soma ? `<div class="fg-macros-soma"><span class="fg-label">Somando agora</span>${soma}</div>` : ''}
           ${ms.length ? `<div class="fg-macro-lista">${cartoes}</div>` : '<p class="fg-muted fg-macro-vazio">Crie modificadores para bônus que a ficha não calcula sozinha: +1 de uma herança, +3d6 de uma investida, −2 de uma maldição. Ligue antes de rolar; os de "uma vez" desligam sozinhos.</p>'}
           ${efx.length ? `<p class="fg-muted fg-macro-auto">Já contam sozinhos (Efeitos recebidos): ${esc(efx.join(', '))}.</p>` : ''}
-        </div>`;
+        </section>`;
     };
 
     /* ------------------------------------------------------------ gaveta de edição */
