@@ -613,7 +613,7 @@ html[data-boot="short"] .os-boot-meter{justify-items:center}
   .os-home-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 4px;align-content:start}
   .os-home-grid .os-ico,.os-dock .os-ico{width:auto;padding:6px 0 4px;gap:7px}
   .os-home-grid .os-ico-art{width:62px;height:62px;border-radius:17px}
-  .os-home-grid .os-ico-label{font-size:11.5px;padding:2px 6px;-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(28,6,9,.55)}
+  .os-home-grid .os-ico-label{font-size:11.5px;padding:2px 4px;margin-inline:-6px;max-width:calc(100% + 12px);-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(28,6,9,.55)}
   .os-dock{position:fixed;z-index:20;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:10px 6px;border-radius:28px;background:rgba(255,255,255,.17);-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);border:1px solid rgba(255,255,255,.22);box-shadow:0 16px 40px rgba(0,0,0,.35)}
   .os-dock .os-ico-art{width:58px;height:58px;border-radius:16px}
   .os-dock .os-ico-label{display:none}
@@ -763,7 +763,7 @@ html[data-motion="reduce"] .os-reader .content .os-reveal{opacity:1;transform:no
    - Ícones de símbolo (Leia-me, Notae, Ajustes…) no mesmo vermelho texturizado dos banners, como os demais. */
 .os-icons{grid-template-rows:repeat(auto-fill,110px)}
 .os-icons .os-ico{height:110px;padding:4px 4px 2px;gap:5px;justify-content:flex-start}
-.os-icons .os-ico-label{padding:2px 7px;line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+.os-icons .os-ico-label{padding:2px 5px;margin-inline:-4px;max-width:calc(100% + 8px);line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
 .os-ico-art--glyph,.os-ico-art--phone{background:#8f0b17 url('../assets/principia/icons/fundo-vermelho.webp?v=2') center/cover no-repeat;color:#fffaf5}
 .os-ico-art--glyph .os-svg{filter:drop-shadow(0 1.5px 1.5px rgba(30,0,4,.6))}
 .os-phone-bubble path{fill:#fffaf5}
