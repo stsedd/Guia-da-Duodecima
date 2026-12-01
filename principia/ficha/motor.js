@@ -71,6 +71,10 @@ window.FichaMotor = function criarMotor(DADOS, ganchos) {
     {id:'weapon-melee-uro',group:'Forja · Armas',kind:'weapon',name:'Arma corpo a corpo',type:'corpo-a-corpo',attr:'for',material:'uro',equipped:true},
     {id:'weapon-melee-ouro-imperial',group:'Forja · Armas',kind:'weapon',name:'Arma corpo a corpo',type:'corpo-a-corpo',attr:'for',material:'ouro-imperial',equipped:true},
     {id:'weapon-melee-ferro-estigio',group:'Forja · Armas',kind:'weapon',name:'Arma corpo a corpo',type:'corpo-a-corpo',attr:'for',material:'ferro-estigio',equipped:true},
+    // À distância: mesmo modelo, dano escalável em d6 (tipo "distancia" do Core). Atributo padrão DES, editável na arma.
+    {id:'weapon-ranged-mithril',group:'Forja · Armas',kind:'weapon',name:'Arma à distância',type:'distancia',attr:'des',material:'mithril',equipped:true},
+    {id:'weapon-ranged-bronze-celestial',group:'Forja · Armas',kind:'weapon',name:'Arma à distância',type:'distancia',attr:'des',material:'bronze-celestial',equipped:true},
+    {id:'weapon-ranged-uro',group:'Forja · Armas',kind:'weapon',name:'Arma à distância',type:'distancia',attr:'des',material:'uro',equipped:true},
 
     {id:'ammo-ferro-aco',group:'Forja · Munições',kind:'inventory',category:'municao',name:'Munição de Ferro / Aço',material:'Ferro / Aço',effect:'Bônus de material: +0 em ataques à distância',notes:'Template padrão de munição de Ferro / Aço. Ao usar esta munição, aplique o bônus de material correspondente ao ataque à distância.',qty:1,showInDeck:false},
     {id:'ammo-mithril',group:'Forja · Munições',kind:'inventory',category:'municao',name:'Munição de Mithril',material:'Mithril',effect:'Bônus de material: +1 em ataques à distância',notes:'Template padrão de munição de Mithril. Ao usar esta munição, aplique o bônus de material correspondente ao ataque à distância.',qty:1,showInDeck:false},
