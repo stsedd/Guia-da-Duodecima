@@ -3383,3 +3383,17 @@ end $$;
 
 revoke execute on function public.party_falar(uuid, text, uuid), public.party_publicar_resumo(uuid, int, int, int, int, int, jsonb, jsonb) from public, anon;
 grant execute on function public.party_falar(uuid, text, uuid), public.party_publicar_resumo(uuid, int, int, int, int, int, jsonb, jsonb) to authenticated;
+
+
+-- ---------------------------------------------------------------------------
+-- 11.6 Mesa: apagar a mesa de vez (o Mestre dela ou um Dono). Leva junto membros,
+-- Acta, iniciativa, condições, cartas e ajustes ainda não aplicados. As fichas não mudam.
+-- ---------------------------------------------------------------------------
+create or replace function public.party_apagar_mesa(mesa uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if public.party_papel(mesa) is distinct from 'mestre' then raise exception 'Só o Mestre da mesa (ou um Dono) apaga a mesa.'; end if;
+  delete from public.party_mesas m where m.id = mesa;
+end $$;
+revoke execute on function public.party_apagar_mesa(uuid) from public, anon;
+grant execute on function public.party_apagar_mesa(uuid) to authenticated;

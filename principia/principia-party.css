@@ -407,3 +407,36 @@ button.pt-ini-valor:focus-visible{outline:2px solid var(--os-focus)}
 .pt-cavisos li::before{content:"⚠";position:absolute;left:10px;top:7px;color:var(--os-gold)}
 /* Condição marcada na própria ficha (vem no resumo): borda tracejada */
 .pt-dur.is-ficha{border-style:dashed}
+
+/* ---------- 11.6: campo único (conversa + rolagem), cartas como na ficha ---------- */
+.pt-entrada{display:grid;gap:6px;padding:10px;border-top:1px solid var(--os-win-line);background:var(--os-win-chrome)}
+.pt-entrada-opcoes{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.pt-entrada-opcoes select{flex:1 1 120px;min-width:0;height:32px;font-size:12.5px}
+.pt-entrada-linha{display:flex;gap:6px}
+.pt-entrada-linha input{flex:1;min-width:0}
+.pt-entrada-linha .os-btn{flex:none}
+/* "Na mesa": a carta com o mesmo visual da ficha (variáveis da ficha valem aqui também). */
+.pt-mc-lista{--fg-accent:#d3112a;--fg-accent-ink:#fff;--fg-gold:#d9b45a;--fg-card:#150f11;--fg-card-ink:#f4ede6;--fg-card-muted:#c4b6b9;gap:10px}
+.pt-mc-carta{width:150px}
+.pt-mc-lista .fg-card.pt-mcf{position:relative;width:150px;animation:none;transform:none}
+.pt-mc-lista .fg-card.pt-mcf:hover{transform:translateY(-3px)}
+.pt-mc-lista .fg-card.pt-mcf:focus-visible{outline:2px solid var(--os-focus);outline-offset:2px}
+.pt-mc-lista .fg-card-body small{-webkit-line-clamp:3}
+.pt-mc-dono{position:absolute;left:11px;right:11px;bottom:8px;font:600 10.5px/1.2 var(--os-font-ui);color:var(--fg-card-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pt-mc-semarte{background:linear-gradient(160deg,#5c0008,#1d0c0f)}
+.pt-cabeca .pt-mc-carta,.pt-cabeca .pt-mc-lista .fg-card.pt-mcf{width:132px}
+/* Carta aberta: a imagem aparece inteira, sem corte. */
+.pt-modal-arte{height:auto;display:grid;place-items:center;background:#0d090a}
+.pt-modal-arte img{display:block;max-width:100%;max-height:min(340px,45vh);width:auto;height:auto;object-fit:contain}
+.pt-mc-x{z-index:3}
+/* Ajustes: o texto da carta aberta rola por dentro (o "Fechar" fica sempre à vista);
+   o × de tirar a carta fica embaixo (em cima ficava sobre o custo); resumo em 2 linhas. */
+.pt-modal-corpo{min-height:0}
+.pt-modal-arte{flex:none}
+.pt-modal-arte img{max-height:min(300px,38vh)}
+.pt-mc-lista .pt-mc-x{top:auto;bottom:5px;right:5px}
+.pt-mc-lista .fg-card-body small{-webkit-line-clamp:2}
+.pt-mc-dono{right:30px}
+/* A carta aberta cabe na janela da Mesa (antes o limite usava a altura da tela inteira). */
+.pt.is-mesa .pt-modal{display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:hidden}
+.pt.is-mesa .pt-modal-carta{position:relative;top:0;margin:0;max-height:100%}
