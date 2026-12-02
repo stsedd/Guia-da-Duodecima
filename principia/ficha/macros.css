@@ -63,3 +63,5 @@
 .fg-last-roll .fg-conta-p.is-d20 b{color:var(--fg-accent)}
 .fg-conta-bts{display:flex;gap:6px;margin-left:auto;align-self:center}
 @media (prefers-reduced-motion: reduce){.fg-macro,.fg-macro-sw,.fg-macro-sw i{transition:none}}
+/* Dados extras da perícia (ajuste manual) ao lado do valor */
+.fg-dados-extra{font:700 11px/1 Inter,sans-serif;color:var(--fg-accent);margin-left:2px}

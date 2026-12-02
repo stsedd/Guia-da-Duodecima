@@ -3241,3 +3241,145 @@ revoke execute on function public.party_registrar_cartao(uuid, text, int, text, 
   public.party_cartao_aplicar(bigint, numeric) from public, anon;
 grant execute on function public.party_registrar_cartao(uuid, text, int, text, jsonb, bigint), public.party_rolar(uuid, text, text, text, uuid, bigint),
   public.party_cartao_aplicar(bigint, numeric) to authenticated;
+
+
+-- ---------------------------------------------------------------------------
+-- 11.5 Mesa: conversa na Acta, carta inteira com a imagem do jogador e
+-- condições da ficha aparecendo (e saindo) na mesa.
+-- ---------------------------------------------------------------------------
+
+-- Conversa: qualquer um da mesa fala na Acta, como um personagem seu ou como si mesmo.
+alter table public.party_acta drop constraint if exists party_acta_tipo_check;
+alter table public.party_acta add constraint party_acta_tipo_check check (tipo in ('rolagem', 'ajuste', 'aviso', 'entrada', 'fala'));
+
+create or replace function public.party_falar(mesa uuid, texto text, personagem uuid default null) returns void
+language plpgsql security definer set search_path = '' as $$
+declare papel text := public.party_papel(mesa);
+begin
+  if papel is null then raise exception 'Você não está nesta mesa.'; end if;
+  if char_length(btrim(coalesce(texto, ''))) = 0 then raise exception 'Mensagem vazia.'; end if;
+  if personagem is not null and not exists (select 1 from public.party_membros pm join public.personagens p on p.id = pm.personagem_id
+      where pm.mesa_id = mesa and pm.personagem_id = personagem and (p.jogador_id = auth.uid() or papel = 'mestre')) then
+    raise exception 'Personagem fora da mesa.';
+  end if;
+  if (select count(*) from public.party_acta a where a.mesa_id = mesa and a.autor_id = auth.uid() and a.tipo = 'fala'
+      and a.criado_em > now() - interval '1 minute') >= 20 then
+    raise exception 'Muitas mensagens em pouco tempo. Espere um pouco.';
+  end if;
+  insert into public.party_acta (mesa_id, autor_id, personagem_id, tipo, texto) values (mesa, auth.uid(), personagem, 'fala', left(btrim(texto), 500));
+end $$;
+
+-- Cartas: texto maior (todas as estacas) e a imagem que o jogador pôs na habilidade (reduzida).
+alter table public.party_cartas drop constraint if exists party_cartas_arte_check;
+alter table public.party_cartas drop constraint if exists party_cartas_texto_check;
+alter table public.party_cartas add constraint party_cartas_arte_check
+  check (arte = '' or (char_length(arte) <= 300 and arte ~ '^(https://|assets/)') or (char_length(arte) <= 48000 and arte ~ '^data:image/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$'));
+alter table public.party_cartas add constraint party_cartas_texto_check check (char_length(texto) <= 8000);
+
+create or replace function public.party_mostrar_carta(personagem uuid, titulo text, subtitulo text default '', texto text default '', custo text default '', arte text default '') returns int
+language plpgsql security definer set search_path = '' as $$
+declare n int := 0; mesa uuid; a text := coalesce(arte, '');
+begin
+  if not exists (select 1 from public.personagens p where p.id = personagem and p.jogador_id = auth.uid() and p.excluido_em is null) then
+    raise exception 'Só o dono da ficha mostra cartas dela.';
+  end if;
+  if char_length(btrim(coalesce(titulo, ''))) = 0 then raise exception 'Carta sem nome.'; end if;
+  a := case when char_length(a) <= 300 and a ~ '^(https://|assets/)' then a
+            when char_length(a) <= 48000 and a ~ '^data:image/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$' then a
+            else '' end;
+  for mesa in select pm.mesa_id from public.party_membros pm join public.party_mesas m on m.id = pm.mesa_id
+              where pm.personagem_id = personagem and m.arquivada_em is null loop
+    if public.party_papel(mesa) is null then continue; end if;
+    insert into public.party_cartas (mesa_id, personagem_id, autor_id, titulo, subtitulo, texto, custo, arte)
+    values (mesa, personagem, auth.uid(), left(btrim(titulo), 80), left(coalesce(subtitulo, ''), 120), left(coalesce(texto, ''), 8000), left(coalesce(custo, ''), 40), a);
+    delete from public.party_cartas x where x.mesa_id = mesa and x.id not in (select y.id from public.party_cartas y where y.mesa_id = mesa order by y.id desc limit 30);
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+
+-- Condições da ficha: o resumo publicado pela ficha passa a levar a lista de condições.
+-- A ficha é a fonte: condição do Core que ela não tem mais sai da mesa — mas só quando
+-- não há nada da mesa ainda a caminho da ficha (para não apagar o que acabou de ser marcado).
+alter table public.party_resumos add column if not exists condicoes jsonb not null default '[]'::jsonb;
+alter table public.party_resumos drop constraint if exists party_resumos_condicoes_check;
+alter table public.party_resumos add constraint party_resumos_condicoes_check check (jsonb_typeof(condicoes) = 'array' and pg_column_size(condicoes) < 4000);
+
+drop function if exists public.party_publicar_resumo(uuid, int, int, int, int, int, jsonb);
+create or replace function public.party_publicar_resumo(personagem uuid, hp int, hp_max int, en int, en_max int, san int,
+  efeitos jsonb default '[]'::jsonb, condicoes jsonb default null) returns void
+language plpgsql security definer set search_path = '' as $$
+declare conds jsonb; d record; ent record;
+begin
+  if not exists (select 1 from public.personagens p where p.id = personagem and p.jogador_id = auth.uid() and p.excluido_em is null) then
+    raise exception 'Só o dono da ficha publica o resumo.';
+  end if;
+  -- null = ficha antiga (sem a lista): mantém o que havia e não mexe nas marcas da mesa.
+  if jsonb_typeof(condicoes) = 'array' then
+    select coalesce(jsonb_agg(left(x #>> '{}', 40)), '[]'::jsonb) into conds
+    from (select x from jsonb_array_elements(condicoes) x where jsonb_typeof(x) = 'string' limit 20) s;
+  end if;
+  insert into public.party_resumos as r (personagem_id, hp, hp_max, en, en_max, san, efeitos, condicoes, atualizado_em)
+  values (personagem, greatest(0, least(hp, 100000)), greatest(0, least(hp_max, 100000)), greatest(0, least(en, 100000)), greatest(0, least(en_max, 100000)),
+          greatest(0, least(san, 100)), case when jsonb_typeof(efeitos) = 'array' then efeitos else '[]'::jsonb end, coalesce(conds, '[]'::jsonb), now())
+  on conflict (personagem_id) do update set hp = excluded.hp, hp_max = excluded.hp_max, en = excluded.en, en_max = excluded.en_max,
+    san = excluded.san, efeitos = excluded.efeitos, condicoes = coalesce(conds, r.condicoes), atualizado_em = now();
+  if conds is not null and not exists (select 1 from public.party_ajustes a where a.personagem_id = personagem and a.campo = 'cond' and a.aplicado_em is null) then
+    for d in delete from public.party_duracoes x where x.personagem_id = personagem and x.condicao is not null and not (conds ? x.nome)
+             returning x.mesa_id, x.entrada_id, x.nome loop
+      select i.oculto, coalesce(p.nome, i.nome) as rotulo into ent from public.party_iniciativa i left join public.personagens p on p.id = i.personagem_id where i.id = d.entrada_id;
+      if found and not ent.oculto then
+        insert into public.party_acta (mesa_id, autor_id, personagem_id, tipo, texto)
+        values (d.mesa_id, auth.uid(), personagem, 'entrada', d.nome || ' terminou (' || ent.rotulo || ', pela ficha).');
+      end if;
+    end loop;
+  end if;
+end $$;
+create or replace function public.party_estado(mesa uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare papel text := public.party_papel(mesa); m record; cartas jsonb; ini jsonb; mesa_cartas jsonb;
+begin
+  if papel is null then raise exception 'Você não está nesta mesa.'; end if;
+  select * into m from public.party_mesas x where x.id = mesa;
+  select coalesce(jsonb_agg(c order by c->>'nome'), '[]'::jsonb) into cartas from (
+    select jsonb_build_object(
+      'id', p.id, 'nome', p.nome, 'divindade', p.divindade, 'linhagem', p.linhagem,
+      'jogador', coalesce(pf.discord_usuario, ''), 'meu', p.jogador_id = auth.uid(),
+      'sincronizada', r.personagem_id is not null, 'atualizado_em', r.atualizado_em,
+      'nivel', r.nivel, 'foto', r.foto,
+      'efeitos', coalesce(r.efeitos, '[]'::jsonb), 'condicoes', coalesce(r.condicoes, '[]'::jsonb),
+      'pendentes', (select count(*) from public.party_ajustes a where a.personagem_id = p.id and a.aplicado_em is null),
+      'hp_pct', public.party_degrau(public.party_atual(p.id, 'hp'), r.hp_max),
+      'en_pct', public.party_degrau(public.party_atual(p.id, 'en'), r.en_max),
+      'san_pct', case when r.personagem_id is null then null else public.party_degrau(public.party_atual(p.id, 'san'), 100) end
+    ) || case when papel = 'mestre' or p.jogador_id = auth.uid() then jsonb_build_object(
+      'hp', public.party_atual(p.id, 'hp'), 'hp_max', r.hp_max,
+      'en', public.party_atual(p.id, 'en'), 'en_max', r.en_max,
+      'san', public.party_atual(p.id, 'san')) else '{}'::jsonb end as c
+    from public.party_membros pm
+    join public.personagens p on p.id = pm.personagem_id and p.excluido_em is null
+    left join public.perfis pf on pf.id = p.jogador_id
+    left join public.party_resumos r on r.personagem_id = p.id
+    where pm.mesa_id = mesa) x;
+  select coalesce(jsonb_agg(e order by (e->>'pos')::int), '[]'::jsonb) into ini from (
+    select jsonb_build_object(
+      'id', i.id, 'pos', array_position(public.party_ini_ordem(mesa), i.id), 'personagem_id', i.personagem_id,
+      'nome', coalesce(p.nome, i.nome), 'valor', i.valor, 'inimigo', i.inimigo, 'oculto', i.oculto,
+      'meu', p.jogador_id = auth.uid(),
+      'hp_pct', case when i.inimigo then public.party_degrau(i.hp, i.hp_max) end,
+      'duracoes', (select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'nome', d.nome, 'rodadas', d.rodadas, 'condicao', d.condicao, 'fim', d.fim, 'minha', d.autor_id = auth.uid()) order by d.id), '[]'::jsonb) from public.party_duracoes d where d.entrada_id = i.id)
+    ) || case when papel = 'mestre' and i.inimigo then jsonb_build_object('hp', i.hp, 'hp_max', i.hp_max) else '{}'::jsonb end as e
+    from public.party_iniciativa i left join public.personagens p on p.id = i.personagem_id
+    where i.mesa_id = mesa and (papel = 'mestre' or not i.oculto)) y;
+  select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'personagem_id', c.personagem_id, 'personagem', coalesce(p.nome, ''), 'titulo', c.titulo,
+           'subtitulo', c.subtitulo, 'texto', c.texto, 'custo', c.custo, 'arte', c.arte, 'criado_em', c.criado_em,
+           'meu', p.jogador_id = auth.uid()) order by c.id desc), '[]'::jsonb) into mesa_cartas
+    from (select * from public.party_cartas x where x.mesa_id = mesa order by x.id desc limit 12) c left join public.personagens p on p.id = c.personagem_id;
+  return jsonb_build_object('id', m.id, 'nome', m.nome, 'cena', m.cena, 'papel', papel, 'eu', auth.uid(), 'cartas', cartas,
+    'rodada', m.rodada, 'ini_aberta', m.ini_aberta,
+    'turno', case when m.turno is null then null when papel = 'mestre' or not coalesce((select i.oculto from public.party_iniciativa i where i.id = m.turno), false) then m.turno else -1 end,
+    'iniciativa', ini, 'mesa_cartas', mesa_cartas);
+end $$;
+
+revoke execute on function public.party_falar(uuid, text, uuid), public.party_publicar_resumo(uuid, int, int, int, int, int, jsonb, jsonb) from public, anon;
+grant execute on function public.party_falar(uuid, text, uuid), public.party_publicar_resumo(uuid, int, int, int, int, int, jsonb, jsonb) to authenticated;

@@ -70,7 +70,7 @@
           <button class="fg-pe${prof ? ' on' : ''}${auto.length ? ' is-auto' : ''}" type="button" data-a="pericia-p" data-nome="${esc(sk.name)}" aria-pressed="${prof}" aria-label="Proficiência em ${esc(sk.name)}"${auto.length ? ' aria-disabled="true"' : ''}>P</button>
           <button class="fg-pe is-e${exp ? ' on' : ''}${autoE ? ' is-auto' : ''}" type="button" data-a="pericia-e" data-nome="${esc(sk.name)}" aria-pressed="${exp}" aria-label="Expertise em ${esc(sk.name)}"${prof && !autoE ? '' : ' aria-disabled="true"'}>E</button>
           <button class="fg-btn fg-btn--ghost fg-btn--sm" style="text-align:left;justify-content:flex-start" type="button" data-a="editar-pericia" data-nome="${esc(sk.name)}" aria-label="Editar ${esc(sk.name)}">${esc(sk.name)}</button>
-          <b>${sinal(M.skillValue(sk.name))}</b>
+          <b>${sinal(M.skillValue(sk.name))}${M.skillMetaFor(sk.name).bonusDados ? ` <small class="fg-dados-extra">${esc(M.skillMetaFor(sk.name).bonusDados)}</small>` : ''}</b>
           <button class="fg-btn fg-btn--sm fg-btn--ghost fg-btn--icon" type="button" data-a="pericia-rolar" data-nome="${esc(sk.name)}" aria-label="Rolar ${esc(sk.name)}" style="min-height:26px;width:26px">${ICO.d20}</button>
         </div>`;
       }).join('')}</div>`).join('')}</div>`;
@@ -85,6 +85,7 @@
       return `<div class="fg-drawer-body"><div class="fg-sec-head"><h3>${esc(nome)}</h3><button type="button" class="fg-btn" data-a="fechar-gaveta">Fechar</button></div>
         <div class="fg-form"><label class="fg-field"><span>Origem da proficiência manual</span><select data-a="origem-pericia" data-nome="${esc(nome)}">${opcoes.map(([id,label]) => `<option value="${id}" ${origem===id?'selected':''} ${id.startsWith('nivel-') && Number(id.slice(6))>s.level && origem!==id?'disabled':''}>${label}</option>`).join('')}</select></label>
         <label class="fg-field"><span>Bônus manual da perícia</span><input type="number" step="1" data-a="campo" data-calc data-tipo="int" data-path="skillMeta.${esc(nome)}.bonus" value="${Number(m.bonus)||0}"></label>
+        <label class="fg-field"><span>Dados extras na rolagem</span><input data-a="pericia-dados" data-nome="${esc(nome)}" maxlength="20" value="${esc(m.bonusDados || '')}" placeholder="Ex.: +1d4" autocomplete="off"></label>
         <label class="fg-field"><span>Fonte do bônus</span><input data-a="campo" data-path="skillMeta.${esc(nome)}.bonusSource" value="${esc(m.bonusSource||'')}" placeholder="Herança ou habilidade"></label></div></div>`;
     };
     acoes['origem-pericia'] = el => {

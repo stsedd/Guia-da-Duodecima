@@ -68,7 +68,8 @@
       iniVer: false,            // o Mestre abriu o painel da iniciativa (sem coleta nem combate)
       cartaAberta: null,        // carta da mesa aberta em tela cheia
       todos: null, busca: '',
-      rolar: { expr: '1d20', rotulo: '', modo: 'publica', pid: '' },
+      rolar: { expr: '', rotulo: '', modo: 'publica', pid: '' },   // o campo de dados começa vazio
+      fala: { texto: '', pid: '' },
       ocupado: false
     };
     const papel = () => T.est?.papel || null;
@@ -119,7 +120,7 @@
         const coletava = T.est?.id === est?.id ? !!T.est.ini_aberta : undefined;
         T.est = est;
         if (coletava === false && est.ini_aberta && est.papel !== 'mestre') toast('O Mestre pediu iniciativa: role Iniciativa na ficha.');
-        if (!T.conds && (est.iniciativa || []).some(e => (e.duracoes || []).some(d => d.condicao))) carregarCondicoes();
+        if (!T.conds && ((est.iniciativa || []).some(e => (e.duracoes || []).some(d => d.condicao)) || (est.cartas || []).some(c => (c.condicoes || []).length))) carregarCondicoes();
         // Avisa quando chega a vez de um personagem meu.
         if (antes !== undefined && est.rodada > 0 && est.turno !== antes) {
           const vez = (est.iniciativa || []).find(e => e.id === est.turno);
@@ -135,11 +136,14 @@
       } catch (e) { T.erro = msgErro(e); }
     }
     // Rolagens reveladas e ajustes mudam linhas antigas: a cada tanto recarrega tudo.
+    // Se já há uma atualização em andamento, a próxima entra na fila (antes era descartada,
+    // e uma carta mostrada ou uma rolagem só apareciam na atualização seguinte, 20 s depois).
     async function recarregar(completa = true) {
-      if (T.carregando) return;
+      if (T.carregando) { T.deNovo = T.deNovo || completa || 'parcial'; return; }
       T.carregando = true;
       try { await carregarMesa(completa); } finally { T.carregando = false; }
       if (WM.isOpen('contubernium')) render();
+      if (T.deNovo) { const c = T.deNovo === true; T.deNovo = null; return recarregar(c); }
     }
 
     /* ---------------------------------------------------------------- tempo real */
@@ -195,7 +199,9 @@
         hp: Math.round(Number(st.currentHp ?? hpMax) || 0), hp_max: Math.round(hpMax),
         en: Math.round(Number(st.currentEnergy) || 0), en_max: Math.round(enMax),
         san: Math.round(Number(st.currentSanity ?? 100) || 0),
-        efeitos: (st.receivedEffects || []).slice(0, 12).map(e => ({ nome: FE?.find?.(e.id)?.name || e.id, turnos: Number(e.rounds) || 0, de: e.caster || '' }))
+        efeitos: (st.receivedEffects || []).slice(0, 12).map(e => ({ nome: FE?.find?.(e.id)?.name || e.id, turnos: Number(e.rounds) || 0, de: e.caster || '' })),
+        // Condições marcadas na ficha: aparecem na mesa; as que saírem da ficha saem também da mesa.
+        condicoes: (Array.isArray(st.conditions) ? st.conditions : []).map(String).slice(0, 20)
       };
     }
     async function publicar(pid, M, forcar) {
@@ -212,7 +218,8 @@
     }
     // Retrato (miniatura leve) e nível: só quando mudam.
     const extras = new Map();
-    function miniatura(url) {
+    // Reduz uma imagem para webp. Padrão: retrato (300×400, até 150 mil caracteres).
+    function miniatura(url, { w = 300, h = 400, max = 150000 } = {}) {
       return new Promise(res => {
         const u = String(url || '');
         if (!/^data:image\//.test(u) && !/^https:\/\//.test(u)) return res(null);
@@ -228,9 +235,9 @@
               cx.drawImage(img, (w - dw) / 2, (h - dh) / 2.6, dw, dh);
               return cv.toDataURL('image/webp', q);
             };
-            let d = gerar(300, 400, .82);
-            if (!d.startsWith('data:image/webp') || d.length > 150000) d = gerar(240, 320, .6);
-            res(d.length < 150000 ? d : null);
+            let d = gerar(w, h, .82);
+            if (!d.startsWith('data:image/webp') || d.length > max) d = gerar(Math.round(w * .8), Math.round(h * .8), .6);
+            res(d.length < max ? d : null);
           } catch { res(null); }
         };
         img.onerror = () => res(null);
@@ -412,7 +419,11 @@
         const f = fichaAberta();
         if (!f || !T.pids.has(f.pid)) { toast('Esta ficha não está em nenhuma mesa.'); return; }
         try {
-          await rpc('party_mostrar_carta', { personagem: f.pid, titulo: c.titulo || 'Habilidade', subtitulo: c.subtitulo || '', texto: String(c.texto || '').slice(0, 4000), custo: c.custo || '', arte: /^(https:\/\/|assets\/)/.test(c.arte || '') ? c.arte : '' });
+          // Imagem que o jogador pôs na habilidade (fica na ficha como imagem embutida): vai reduzida.
+          let arte = String(c.arte || '');
+          if (arte.startsWith('data:image/')) arte = (await miniatura(arte, { w: 320, h: 320, max: 48000 })) || '';
+          else if (!/^(https:\/\/|assets\/)/.test(arte) || arte.length > 300) arte = '';
+          await rpc('party_mostrar_carta', { personagem: f.pid, titulo: c.titulo || 'Habilidade', subtitulo: c.subtitulo || '', texto: String(c.texto || '').slice(0, 8000), custo: c.custo || '', arte });
           for (const m of T.pids.get(f.pid) || []) avisarMesa(m, { tipo: 'carta' });
           toast('Carta mostrada na mesa.');
           if (WM.isOpen('contubernium')) agendar(false);
@@ -478,7 +489,7 @@
       const ed = sinc && nums && (ehMestre() || c.meu) ? c.id : '';
       // Condições marcadas na iniciativa aparecem também na carta (só leitura).
       const entIni = (T.est?.iniciativa || []).find(e => e.personagem_id === c.id);
-      const condsCarta = entIni ? marcas(entIni, true) : '';
+      const condsCarta = marcas(entIni || { personagem_id: c.id, duracoes: [] }, true);
       const { atual, prox } = vezes();
       const vez = atual?.personagem_id === c.id ? 'Na vez' : prox?.personagem_id === c.id ? 'Próximo' : '';
       const foto = c.foto || arte(c.divindade);
@@ -528,6 +539,15 @@
         const info = condDe(d.condicao)?.texto;
         const selo = d.fim === 'inicio' ? '<b aria-hidden="true">↻</b>' : d.fim === 'rodadas' ? `<b>${d.rodadas}</b>` : '';
         return `<span class="pt-dur${d.condicao ? ' is-cond' : ''}" title="${esc((info ? info + '\n\n' : '') + quando[0].toUpperCase() + quando.slice(1))}">${esc(d.nome)} ${selo}${tira(d) ? `<button type="button" data-pt="dur-tirar" data-id="${d.id}" aria-label="Tirar ${esc(d.nome)}">×</button>` : ''}</span>`;
+      }).join('') + daFicha(e);
+    }
+    // Condições marcadas na própria ficha do personagem (vêm no resumo): aparecem junto, sem duplicar.
+    function daFicha(e) {
+      const carta = e.personagem_id && (T.est?.cartas || []).find(c => c.id === e.personagem_id);
+      const ja = new Set((e.duracoes || []).map(d => d.nome));
+      return (carta?.condicoes || []).filter(n => !ja.has(n)).map(n => {
+        const info = (T.conds || []).find(c => c.nome === n)?.texto;
+        return `<span class="pt-dur is-cond is-ficha" title="${esc((info ? info + '\n\n' : '') + 'Marcada na ficha. Para tirar, desmarque na ficha.')}">${esc(n)}</span>`;
       }).join('');
     }
     function guardarCond(f) {
@@ -665,11 +685,44 @@
             <small>${esc(c.personagem)} · ${hora(c.criado_em)}</small>
             <h3>${esc(c.titulo)}</h3>
             ${c.subtitulo || c.custo ? `<p class="pt-modal-sub">${esc([c.subtitulo, c.custo].filter(Boolean).join(' · '))}</p>` : ''}
-            <div class="pt-modal-texto">${esc(c.texto || 'Sem texto.').split(/\n+/).map(p => `<p>${p}</p>`).join('')}</div>
+            <div class="pt-modal-texto">${textoCarta(c.texto)}</div>
           </div>
           <button class="os-btn" type="button" data-pt="mc-fechar">Fechar</button>
         </article>
       </div>`;
+    }
+    // Texto da carta: faixas de estaca ("▸ 30+ (atual): …"), itens ("• Rótulo: …"), avisos (⚠),
+    // títulos em maiúsculas e parágrafos. Linhas seguidas do mesmo tipo ficam juntas.
+    function textoCarta(t) {
+      const linhas = String(t || 'Sem texto.').split(/\n+/).map(l => l.trim()).filter(Boolean);
+      const out = [];
+      let grupo = null, itens = [];
+      const fechar = () => {
+        if (!grupo) return;
+        out.push(grupo === 'faixa' ? `<div class="pt-faixas">${itens.join('')}</div>` : grupo === 'aviso' ? `<ul class="pt-cavisos">${itens.join('')}</ul>` : `<ul class="pt-citens">${itens.join('')}</ul>`);
+        grupo = null; itens = [];
+      };
+      const abrir = g => { if (grupo !== g) { fechar(); grupo = g; } };
+      for (const l of linhas) {
+        let m;
+        if ((m = l.match(/^▸\s*(.+?)(\s\(atual\))?:\s*(.*)$/))) {
+          abrir('faixa');
+          itens.push(`<div class="pt-faixa${m[2] ? ' is-atual' : ''}"><b>${esc(m[1])}${m[2] ? '<small>atual</small>' : ''}</b><span>${esc(m[3])}</span></div>`);
+        } else if ((m = l.match(/^•\s*(.*)$/))) {
+          abrir('item');
+          const r = m[1].match(/^([^:]{1,60}):\s+(.+)$/);
+          itens.push(r ? `<li><b>${esc(r[1])}</b> ${esc(r[2])}</li>` : `<li>${esc(m[1])}</li>`);
+        } else if ((m = l.match(/^⚠\s*(.*)$/))) {
+          abrir('aviso');
+          itens.push(`<li>${esc(m[1])}</li>`);
+        } else if (l.length <= 48 && l === l.toUpperCase() && /[A-ZÁÉÍÓÚÂÊÔÃÕÇ]/.test(l)) {
+          fechar(); out.push(`<h4 class="pt-ch">${esc(l)}</h4>`);
+        } else {
+          fechar(); out.push(`<p>${esc(l)}</p>`);
+        }
+      }
+      fechar();
+      return out.join('');
     }
 
     function termoTxt(t, i) {
@@ -723,6 +776,23 @@
       }
       return tags || bts.length ? `<div class="pt-ct-linha">${tags}${bts.length ? `<span class="pt-ct-bts">${bts.join('')}</span>` : ''}</div>` : '';
     }
+    // Conversa da mesa: todos falam na Acta, como um personagem seu (o Mestre, como qualquer um) ou fora do personagem.
+    function formFala(cartas, meus) {
+      const mestre = ehMestre();
+      const quem = mestre ? [['', 'Mestre'], ...cartas.map(c => [c.id, c.nome])] : [...meus.map(c => [c.id, c.nome]), ['', 'Fora do personagem']];
+      if (T.fala.pid === undefined || !quem.some(([id]) => id === T.fala.pid)) T.fala.pid = quem[0]?.[0] ?? '';
+      return `<form class="pt-fala" data-pt-form="fala">
+          ${quem.length > 1 ? `<select name="pid" aria-label="Falar como">${opcoes(quem, T.fala.pid)}</select>` : ''}
+          <input name="texto" value="${esc(T.fala.texto)}" maxlength="500" placeholder="Mensagem para a mesa" aria-label="Mensagem para a mesa" autocomplete="off" enterkeyhint="send">
+          ${mestre ? '<label class="pt-check" title="Destaca a mensagem como aviso do Mestre"><input type="checkbox" name="aviso"> aviso</label>' : ''}
+          <button class="os-btn os-btn--primary" type="submit">Enviar</button>
+        </form>`;
+    }
+    // Escritas comuns viram o formato do rolador: "D20 + 5" → "1d20+5", "−2" → "-2", "2 d6" → "2d6".
+    function normalizarExpr(s) {
+      return String(s || '').replace(/\s+/g, '').replace(/[−–—]/g, '-').toLowerCase()
+        .replace(/(^|[+\-#])d(\d)/g, (_, a, b) => `${a}1d${b}`);
+    }
     // 1d20+5 → 2d20kh1+5 (vantagem) ou 2d20kl1+5 (desvantagem).
     function comVantagem(expr, k) {
       const e = String(expr || '').replace(/\s/g, '').replace(/^\d{1,2}#/, '');
@@ -749,6 +819,10 @@
         const valor = typeof d.delta === 'number' ? `<span class="pt-delta ${d.delta < 0 ? 'is-neg' : 'is-pos'}">${d.delta < 0 ? '−' : '+'}${Math.abs(d.delta)} ${campo}</span>` : '';
         return `<li class="pt-ent pt-ent--ajuste"><div class="pt-ent-top"><span>${esc(a.texto)}</span>${valor}<time>${hora(a.criado_em)}</time></div>${d.motivo ? `<small class="pt-ent-mot">${esc(d.motivo)}</small>` : ''}</li>`;
       }
+      if (a.tipo === 'fala') {
+        const quemFala = a.personagem || (a.autor ? '@' + a.autor : 'Mestre');
+        return `<li class="pt-ent pt-ent--fala${a.meu ? ' is-minha' : ''}"><div class="pt-ent-top"><b>${esc(quemFala)}</b>${a.personagem && a.autor ? `<small>@${esc(a.autor)}</small>` : ''}<time>${hora(a.criado_em)}</time></div><p>${esc(a.texto)}</p></li>`;
+      }
       if (a.tipo === 'aviso') return `<li class="pt-ent pt-ent--aviso"><div class="pt-ent-top"><b>Mestre</b><time>${hora(a.criado_em)}</time></div><p>${esc(a.texto)}</p></li>`;
       return `<li class="pt-ent pt-ent--entrada"><span>${esc(a.texto)}</span><time>${hora(a.criado_em)}</time></li>`;
     }
@@ -758,15 +832,15 @@
       return `<div class="on-empty pt-vazio"><span class="on-empty-seal" aria-hidden="true"></span><h2>${titulo}</h2><p>${texto}</p>${extra}</div>`;
     }
     function render() {
-      if (!uid() || !membro()) { body.innerHTML = telaVazia('Contubernium', 'Entre com o Discord em <b>Minha Conta</b> para ver a sua mesa.', '<button class="os-btn os-btn--primary" type="button" data-app="conta">Abrir Minha Conta</button>'); return; }
+      if (!uid() || !membro()) { body.innerHTML = telaVazia('Mesa', 'Entre com o Discord em <b>Minha Conta</b> para ver a sua mesa.', '<button class="os-btn os-btn--primary" type="button" data-app="conta">Abrir Minha Conta</button>'); return; }
       if (!T.info) { body.innerHTML = T.erro ? telaVazia('Não consegui abrir', esc(T.erro), '<button class="os-btn" type="button" data-pt="recarregar">Tentar de novo</button>') : '<div class="on-loading"><span class="on-spin"></span>Carregando o contubernium…</div>'; return; }
-      if (!T.info.liberada) { body.innerHTML = telaVazia('Em preparação', 'O Contubernium ainda está em teste e vai ser liberado em breve.'); return; }
+      if (!T.info.liberada) { body.innerHTML = telaVazia('Em preparação', 'A Mesa ainda está em teste e vai ser liberado em breve.'); return; }
       const mesas = T.info.mesas || [];
       const foco = document.activeElement && body.contains(document.activeElement) ? document.activeElement.getAttribute('name') || document.activeElement.dataset.ptFoco : null;
       const topo = `<header class="pt-topo">
           ${mesas.length ? `<label class="pt-mesa-sel"><select data-pt-mesa aria-label="Mesa">${mesas.map(m => `<option value="${m.id}"${m.id === T.mesa ? ' selected' : ''}>${esc(m.nome)}</option>`).join('')}</select></label>` : '<b class="pt-mesa-nome">Nenhuma mesa</b>'}
           <span class="pt-topo-esp"></span>
-          ${T.info.eh_dono ? `<label class="pt-nivel" title="Quem vê o Contubernium"><span>Visível para</span><select data-pt-nivel>${opcoes(NIVEIS, T.info.nivel)}</select></label>` : ''}
+          ${T.info.eh_dono ? `<label class="pt-nivel" title="Quem vê a Mesa"><span>Visível para</span><select data-pt-nivel>${opcoes(NIVEIS, T.info.nivel)}</select></label>` : ''}
           ${T.info.pode_criar ? `<button class="os-btn os-btn--ghost" type="button" data-pt="painel" data-p="nova">Nova mesa</button>` : ''}
           <button class="os-btn os-btn--ghost pt-icon-btn" type="button" data-pt="recarregar" aria-label="Atualizar" title="Atualizar"><svg class="os-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.05-4.95"/><path d="M19 4.5V8h-3.5"/></svg></button>
         </header>`;
@@ -819,7 +893,7 @@
               ${alvoDaMesa() ? `<p class="pt-rolar-alvo">${MIRA} Alvo: <b>${esc(alvoDaMesa().nome)}</b></p>` : ''}
               <div class="pt-rapidos">${DADOS.map(f => `<button class="pt-d" type="button" data-pt="d" data-f="${f}">d${f}</button>`).join('')}<button class="pt-d pt-d--v" type="button" data-pt="vant" data-k="kh" title="Vantagem: 2d20kh1 + o bônus da expressão">Vant.</button><button class="pt-d pt-d--d" type="button" data-pt="vant" data-k="kl" title="Desvantagem: 2d20kl1 + o bônus da expressão">Desv.</button></div>
               <div class="pt-rolar-linha">
-                <input name="expr" value="${esc(T.rolar.expr)}" maxlength="60" placeholder="1d20+5 · 2d20kh1+5 · 2#d20" aria-label="Dados (formato do Rollem)" title="Formato do Rollem: 1d20+5, 2d20kh1+5 (vantagem), 2d20kl1 (desvantagem), 4d6k3, 4d6dl1, 2#1d20+5 (duas rolagens)" autocomplete="off" required>
+                <input name="expr" value="${esc(T.rolar.expr)}" maxlength="60" placeholder="Dados (vazio = 1d20)" aria-label="Dados (formato do Rollem)" title="Formato do Rollem: 1d20+5, 2d20kh1+5 (vantagem), 2d20kl1 (desvantagem), 4d6k3, 4d6dl1, 2#1d20+5 (duas rolagens)" autocomplete="off">
                 <input name="rotulo" value="${esc(T.rolar.rotulo)}" maxlength="80" placeholder="O quê (opcional)" aria-label="Rótulo">
               </div>
               <div class="pt-rolar-linha">
@@ -828,7 +902,7 @@
                 <button class="os-btn os-btn--primary" type="submit"${T.ocupado ? ' disabled' : ''}>Rolar</button>
               </div>
             </form>` : ''}
-            ${ehMestre() ? `<form class="pt-aviso" data-pt-form="aviso"><input name="texto" maxlength="500" placeholder="Aviso para a mesa" aria-label="Aviso para a mesa" required><button class="os-btn" type="submit">Publicar</button></form>` : ''}
+            ${formFala(cartas, meus)}
           </aside>
         ${trilhoHtml}
         ${modalCarta()}
@@ -996,7 +1070,11 @@
         if (T.condPara) $('.pt-cond [name="cond"]', body)?.focus();
         return;
       }
-      if (act === 'dur-tirar') return feito(() => rpc('party_duracao_remover', { duracao: Number(b.dataset.id) }), null, turno);
+      if (act === 'dur-tirar') {
+        // Condição em personagem de jogador: avisa a ficha dele na hora.
+        const dono = (T.est?.iniciativa || []).find(e => (e.duracoes || []).some(d => d.id === Number(b.dataset.id)));
+        return feito(() => rpc('party_duracao_remover', { duracao: Number(b.dataset.id) }), null, dono?.personagem_id ? { tipo: 'ajuste', pid: dono.personagem_id } : turno).then(() => { if (dono?.meu) verificarPendentes(); });
+      }
       const mc = Number(b.closest('[data-mc]')?.dataset.mc) || null;
       if (act === 'mc-abrir') { T.cartaAberta = mc; return render(); }
       if (act === 'mc-fechar') { if (b.classList.contains('pt-modal') && ev.target !== b) return; T.cartaAberta = null; return render(); }
@@ -1005,7 +1083,7 @@
       if (act === 'vant') {
         const f = $('[data-pt-form="rolar"]', body);
         if (!f) return;
-        f.expr.value = comVantagem(f.expr.value, b.dataset.k);
+        f.expr.value = comVantagem(normalizarExpr(f.expr.value), b.dataset.k);
         f.rotulo.value = f.rotulo.value || (b.dataset.k === 'kh' ? 'Com vantagem' : 'Com desvantagem');
         f.requestSubmit();
         return;
@@ -1039,6 +1117,15 @@
         return feito(() => rpc('party_ini_inimigo', { mesa: T.mesa, nome: v('nome').trim(), valor: num('valor'), hp_max: num('hp'), oculto: !!f.elements.oculto?.checked }), null, { tipo: 'turno' });
       }
       if (tipo === 'aviso') return feito(() => rpc('party_avisar', { mesa: T.mesa, texto: v('texto') }), null, { tipo: 'acta' });
+      if (tipo === 'fala') {
+        const texto = v('texto').trim();
+        if (!texto) return;
+        T.fala.pid = v('pid');
+        T.fala.texto = '';
+        const aviso = !!f.elements.aviso?.checked;
+        return feito(() => aviso ? rpc('party_avisar', { mesa: T.mesa, texto }) : rpc('party_falar', { mesa: T.mesa, texto, personagem: T.fala.pid || null }), null, { tipo: 'acta' })
+          .then(() => { const lista = $('.pt-acta-lista', body); if (lista) lista.scrollTop = lista.scrollHeight; $('.pt-fala [name="texto"]', body)?.focus(); });
+      }
       if (tipo === 'cond') {
         const entrada = Number(f.dataset.ini);
         const livre = v('livre').trim();
@@ -1048,7 +1135,8 @@
         const rodadas = Math.round(Number(v('rodadas')));
         if (fim === 'rodadas' && !(rodadas >= 1 && rodadas <= 99)) { toast('Informe de 1 a 99 rodadas.'); f.elements.rodadas?.focus(); return; }
         T.condPara = null; T.condRasc = null;
-        return feito(() => rpc('party_condicao_adicionar', { entrada, nome: livre || c.nome, condicao: c?.id || null, fim, rodadas: fim === 'rodadas' ? rodadas : null }), null, { tipo: 'turno' });
+        const alvoCond = (T.est?.iniciativa || []).find(e => e.id === entrada);
+        return feito(() => rpc('party_condicao_adicionar', { entrada, nome: livre || c.nome, condicao: c?.id || null, fim, rodadas: fim === 'rodadas' ? rodadas : null }), null, alvoCond?.personagem_id ? { tipo: 'ajuste', pid: alvoCond.personagem_id } : { tipo: 'turno' }).then(() => { if (alvoCond?.meu) verificarPendentes(); });
       }
       // Campo da barra, igual ao da ficha: −7 tira, +3 (ou 3) soma, =20 define.
       if (tipo === 'aj') {
@@ -1079,12 +1167,14 @@
         return HOOKS.mostrarCarta(dados).then(() => recarregar(false));
       }
       if (tipo === 'rolar') {
-        Object.assign(T.rolar, { expr: v('expr').trim() || '1d20', rotulo: v('rotulo').trim(), modo: v('modo'), pid: v('pid') });
+        // Campo vazio rola 1d20; aceita "d20+5", "1D20 + 5" e o sinal "−".
+        const expr = normalizarExpr(v('expr')) || '1d20';
+        Object.assign(T.rolar, { expr: v('expr'), rotulo: v('rotulo').trim(), modo: v('modo'), pid: v('pid') });
         T.ocupado = true;
         try {
-          await rpc('party_rolar', { mesa: T.mesa, expressao: T.rolar.expr, rotulo: T.rolar.rotulo, modo: T.rolar.modo, personagem: T.rolar.pid || null, alvo: alvoDaMesa()?.entrada || null });
+          await rpc('party_rolar', { mesa: T.mesa, expressao: expr, rotulo: T.rolar.rotulo, modo: T.rolar.modo, personagem: T.rolar.pid || null, alvo: alvoDaMesa()?.entrada || null });
           avisarMesa(T.mesa, { tipo: 'acta' });
-          T.rolar.rotulo = '';
+          T.rolar.rotulo = ''; T.rolar.expr = '';
         } catch (e) { toast(msgErro(e)); }
         T.ocupado = false;
         await recarregar(false);
@@ -1096,7 +1186,7 @@
       if (el.matches('[data-pt-fichamodo]')) { gravarLocal(CHAVE_FICHA, el.value); toast(el.value === 'nao' ? 'As rolagens da ficha não vão mais para a Acta.' : `Rolagens da ficha: ${el.value === 'mestre' ? 'só o Mestre vê' : 'públicas'}.`); return; }
       if (el.matches('[data-pt-nivel]')) {
         const nivel = el.value;
-        const txt = { dono: 'Só os Donos veem o Contubernium.', mestre: 'Mestres e Donos já veem o Contubernium.', todos: 'Todos os membros já veem o Contubernium.' }[nivel];
+        const txt = { dono: 'Só os Donos veem a Mesa.', mestre: 'Mestres e Donos já veem a Mesa.', todos: 'Todos os membros já veem a Mesa.' }[nivel];
         if (nivel !== 'dono' && !confirm(`${txt}\n\nConfirmar a liberação?`)) { el.value = T.info.nivel; return; }
         try { await rpc('party_definir_nivel', { novo: nivel }); toast(txt); await carregarMesas(); render(); } catch (e) { toast(msgErro(e)); el.value = T.info.nivel; }
         return;
@@ -1115,6 +1205,9 @@
     });
     body.addEventListener('input', ev => {
       if (ev.target.matches('[data-pt-aj]')) { T.rascunhos[ev.target.name] = ev.target.value; return; }
+      // O que está digitado no rolador e na conversa sobrevive às atualizações da tela.
+      if (ev.target.closest('[data-pt-form="rolar"]') && (ev.target.name === 'expr' || ev.target.name === 'rotulo')) { T.rolar[ev.target.name] = ev.target.value; return; }
+      if (ev.target.closest('[data-pt-form="fala"]') && ev.target.name === 'texto') { T.fala.texto = ev.target.value; return; }
       if (ev.target.closest('[data-pt-form="cond"]')) { guardarCond(ev.target.form); return; }
       if (ev.target.matches('[data-pt-busca]')) {
         T.busca = ev.target.value;

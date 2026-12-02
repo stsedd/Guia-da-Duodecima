@@ -74,7 +74,7 @@
 
     /* ------------------------------------------------------------ rolagem de d20 */
     // tipo: ataque | defesa | iniciativa | pericia | resistencia | d20
-    FG.rolarD20 = ({ label, tipo, base, fortune = 0, advantage = false, arma = null }) => {
+    FG.rolarD20 = ({ label, tipo, base, fortune = 0, advantage = false, arma = null, extras = [] }) => {
       const M = FG.S.M;
       if (!M) return;
       const rb = M.receivedBonuses();
@@ -96,6 +96,14 @@
       if (efeitos) partes.push({ rotulo: 'Efeitos recebidos', valor: efeitos, titulo: nomesEfeitos(M) });
       if (tmpDef + tmpRol) partes.push({ rotulo: 'ajuste temporário', valor: tmpDef + tmpRol });
       let soma = tmpRol;
+      // Dados extras da perícia (ajuste manual, ex.: +1d4 de uma prole).
+      for (const x of extras) {
+        const t = termosDe(x.valor);
+        if (!t) continue;
+        const r = rolarTermos(t, false);
+        partes.push({ rotulo: x.rotulo || 'bônus da perícia', valor: r.valor, dados: r.dados.length ? r.texto : '' });
+        soma += r.valor;
+      }
       for (const m of usados) {
         const r = rolarTermos(termosDe(m.valor), false);
         partes.push({ rotulo: m.nome || 'Modificador', valor: r.valor, dados: r.dados.length ? r.texto : '' });
@@ -155,7 +163,7 @@
     /* ------------------------------------------------------------ ações de rolagem */
     acoes.rolar = el => {
       const M = FG.S.M, r = el.dataset.r, rb = M.receivedBonuses();
-      if (r === 'init') return FG.rolarD20({ label: 'Iniciativa', tipo: 'iniciativa', base: M.initiativeBonus() });
+      if (r === 'init') return FG.rolarD20({ label: 'Iniciativa', tipo: 'iniciativa', base: M.initiativeBonus(), extras: dadosDaPericia(M, 'Agilidade') });
       if (r === 'def') {
         if (M.fixedDefense() !== null) return M.rollDefense();
         return FG.rolarD20({ label: 'Defesa', tipo: 'defesa', base: M.defenseBonus() });
@@ -169,7 +177,18 @@
       }
       if (r.startsWith('dano:')) return FG.rolarDano(r.slice(5));
     };
-    acoes['pericia-rolar'] = el => { const M = FG.S.M; FG.rolarD20({ label: el.dataset.nome, tipo: 'pericia', base: M.skillValue(el.dataset.nome) }); };
+    // Dados extras escritos no ajuste manual da perícia (ex.: +1d4) entram na conta.
+    const dadosDaPericia = (M, nome) => { const m = M.skillMetaFor(nome); return m.bonusDados ? [{ rotulo: m.bonusSource ? m.bonusSource : `bônus de ${nome}`, valor: m.bonusDados }] : []; };
+    acoes['pericia-rolar'] = el => { const M = FG.S.M, nome = el.dataset.nome; FG.rolarD20({ label: nome, tipo: 'pericia', base: M.skillValue(nome), extras: dadosDaPericia(M, nome) }); };
+    acoes['pericia-dados'] = (el, ev) => {
+      if (ev.type !== 'change') return;
+      const m = FG.S.M.skillMetaFor(el.dataset.nome);
+      const t = el.value.trim().replace(/[−–]/g, '-').replace(/\s+/g, '').toLowerCase();
+      if (!t) delete m.bonusDados;
+      else if (!termosDe(t)) { toast('Use dados ou números, como +1d4 ou 1d6+1.'); el.focus(); return; }
+      else m.bonusDados = /^[+-]/.test(t) ? t : '+' + t;
+      FG.salvar(); FG.render();
+    };
     acoes.resistir = el => {
       const M = FG.S.M, k = el.dataset.k, attr = FG.attrsLista.find(([id]) => id === k);
       if (attr) FG.rolarD20({ label: 'Resistência · ' + attr[2], tipo: 'resistencia', base: M.resistanceBonus(k), fortune: M.receivedBonuses().fortune, advantage: M.receivedBonuses().advantage });

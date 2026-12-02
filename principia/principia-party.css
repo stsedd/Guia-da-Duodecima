@@ -378,3 +378,32 @@ button.pt-ini-valor:focus-visible{outline:2px solid var(--os-focus)}
 @container (max-width: 520px){
   .pt-retrato:has(.pt-vez) .pt-carta-estado{top:36px}
 }
+
+/* ---------- 11.5: conversa na Acta ---------- */
+.pt-ent--fala{background:var(--os-win-soft)}
+.pt-ent--fala.is-minha{border-color:color-mix(in srgb,var(--os-red-hi) 40%,var(--os-win-line))}
+.pt-ent--fala .pt-ent-top small{color:var(--os-win-muted);font-size:11px}
+.pt-ent--fala p{margin:4px 0 0;font-size:13.5px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.pt-fala{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px;border-top:1px solid var(--os-win-line);background:var(--os-win-chrome)}
+.pt-fala select{flex:0 1 150px;min-width:0}
+.pt-fala input[name="texto"]{flex:1 1 160px;min-width:0}
+.pt-fala .os-btn{flex:none}
+/* "Na mesa": as cartas quebram em linhas (antes escondiam-se numa rolagem lateral). */
+.pt.is-mesa .pt-mc-lista{flex-wrap:wrap;overflow:visible}
+.pt-cabeca>.pt-mc{flex:1 1 260px}
+/* Carta aberta na mesa: faixas de estaca, itens e avisos */
+.pt-modal-carta{width:min(520px,100%)}
+.pt-modal-texto h4.pt-ch{margin:12px 0 6px;font:800 10.5px/1.2 var(--os-font-ui);letter-spacing:.14em;color:var(--os-red-hi)}
+.pt-faixas{display:grid;gap:6px;margin:4px 0 10px}
+.pt-faixa{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;padding:9px 11px;border-radius:10px;border:1px solid var(--os-win-line);font-size:13px;line-height:1.5;opacity:.75}
+.pt-faixa b{display:grid;align-content:start;gap:2px;font:700 12.5px/1.25 var(--os-font-ui);color:var(--os-win-muted)}
+.pt-faixa b small{font:700 9.5px/1 var(--os-font-ui);letter-spacing:.1em;text-transform:uppercase;color:var(--os-red-hi)}
+.pt-faixa.is-atual{opacity:1;border-color:var(--os-red-hi);background:color-mix(in srgb,var(--os-red-hi) 9%,transparent)}
+.pt-faixa.is-atual b{color:var(--os-red-hi)}
+.pt-citens,.pt-cavisos{list-style:none;margin:4px 0 10px;padding:0;display:grid;gap:5px}
+.pt-citens li{padding:7px 10px;border-radius:9px;background:var(--os-win-soft);font-size:13px;line-height:1.5}
+.pt-citens li b{color:var(--os-win-ink)}
+.pt-cavisos li{padding:7px 10px 7px 28px;border-radius:9px;position:relative;font-size:13px;line-height:1.5;background:rgba(201,164,92,.12);border:1px solid rgba(201,164,92,.4)}
+.pt-cavisos li::before{content:"⚠";position:absolute;left:10px;top:7px;color:var(--os-gold)}
+/* Condição marcada na própria ficha (vem no resumo): borda tracejada */
+.pt-dur.is-ficha{border-style:dashed}

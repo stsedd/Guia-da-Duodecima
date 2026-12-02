@@ -155,7 +155,7 @@
         <div class="fg-drawer-foot">
           ${a._tipo === 'ativa' && !lock ? `<button class="fg-btn fg-btn--pri" type="button" data-a="usar" data-key="${esc(key)}" data-custo="${Number(a.cost) || 0}">Usar · −${Number(a.cost) || 0} EN</button>` : ''}
           <button class="fg-btn" type="button" data-a="mao" data-key="${esc(key)}">${naMao ? ICO.star + 'Tirar da mão' : ICO.starO + 'Pôr na mão'}</button>
-          ${FG.party?.naMesa?.() ? `<button class="fg-btn" type="button" data-a="mostrar-mesa" data-key="${esc(key)}" title="Mostra esta carta para todos no Contubernium">Mostrar na mesa</button>` : ''}
+          ${FG.party?.naMesa?.() ? `<button class="fg-btn" type="button" data-a="mostrar-mesa" data-key="${esc(key)}" title="Mostra esta carta para todos na Mesa">Mostrar na mesa</button>` : ''}
         </div>`;
     };
 
@@ -221,7 +221,7 @@
     acoes['mostrar-mesa'] = el => {
       const dados = FG.cartaDaMesa(el.dataset.key);
       if (dados && FG.party?.mostrarCarta) FG.party.mostrarCarta(dados);
-      else window.PRINCIPIA?.api?.toast?.('Abra o Contubernium uma vez para ligar a ficha à mesa.');
+      else window.PRINCIPIA?.api?.toast?.('Abra a Mesa uma vez para ligar a ficha a ela.');
     };
     FG.cartaDaMesa = key => {
       const M = S.M;
@@ -231,11 +231,16 @@
       const est = M.stakesOf(a);
       const tmp = document.createElement('div');
       tmp.innerHTML = blocos(M, a, est);
-      tmp.querySelectorAll('.fg-tier:not(.is-now)').forEach(n => n.remove());
-      tmp.querySelectorAll('.fg-tier.is-now small, .fg-tier.is-now br').forEach(n => n.remove());
+      // A carta vai inteira: todas as faixas de estaca, com a atual marcada ("▸ 30+ (atual): …").
+      const faixa = n => {
+        const b = n.querySelector('b');
+        const rot = (b?.childNodes[0]?.textContent || '').trim();
+        const txt = n.querySelector('span')?.textContent.trim() || '';
+        return `▸ ${rot}${n.classList.contains('is-now') ? ' (atual)' : ''}: ${txt}`;
+      };
       // Texto em blocos (texto.js): título em maiúsculas, item "Rótulo: efeito", gatilho "texto (+1 ponto)".
       const linha = n => {
-        if (n.classList.contains('fg-tier')) return [...n.children].map(x => x.textContent.trim()).filter(Boolean).join(': ');
+        if (n.classList.contains('fg-tier')) return faixa(n);
         if (n.matches('.fx-h')) return n.textContent.trim().toUpperCase();
         if (n.matches('.fx-itens li')) return `• ${n.querySelector('.fx-rot')?.textContent.trim()}: ${n.querySelector('.fx-txt')?.textContent.trim()}`;
         if (n.matches('.fx-ganhos li')) return `• ${n.querySelector('span')?.textContent.trim()} (${n.querySelector('.fx-valor')?.textContent.trim()})`;
@@ -251,8 +256,8 @@
         subtitulo: [a._tipo === 'ativa' ? 'Ativa' : 'Passiva', FG.godDe(a.sourceGodId || M.state.godId)?.name, temEstacas ? `${est} estacas` : ''].filter(Boolean).join(' · '),
         texto: [...new Set(linhas)].join('\n'),
         custo: a._tipo === 'ativa' ? `${Number(a.cost) || 0} EN` : '',
-        // Arte própria só vai se for um link (imagem embutida não cabe na mesa).
-        arte: /^(https:\/\/|assets\/)/.test(img.src || '') && String(img.src).length <= 300 ? img.src : ''
+        // Arte da carta, inclusive a que o jogador pôs (a Mesa reduz a imagem antes de mandar).
+        arte: img.src || ''
       };
     };
     acoes.mao = el => {

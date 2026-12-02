@@ -119,7 +119,7 @@
     conta: { kind: 'win', win: 'conta', title: 'Minha Conta', short: 'Conta', glyph: 'user', tilt: 2 },
     famae: { kind: 'win', win: 'famae', title: 'Tabula Famae', short: 'Famae', glyph: 'laurel', tilt: -2 },
     praetorium: { kind: 'win', win: 'praetorium', title: 'Praetorium', glyph: 'shield', tilt: 3 },
-    contubernium: { kind: 'win', win: 'contubernium', title: 'Contubernium', glyph: 'tenda', tilt: -2 },
+    contubernium: { kind: 'win', win: 'contubernium', title: 'Mesa', glyph: 'tenda', tilt: -2 },
     buscar: { kind: 'action', action: 'search', title: 'Buscar', glyph: 'search', tilt: 0 }
   };
   const pagesData = () => window.GUIA_CONTENT || {};
@@ -655,7 +655,7 @@
   }
 
   const minimizedPages = new Map();
-  const windowLabel = w => w.id === 'reader' ? (appTitle(currentKey || HOME)) : ({tabularium:'Tabularium', notes:'Notae', ficha:'Minhas Fichas', prefs:'Preferências', papel:'Papel de parede', leiame:'Leia-me', sobre:'Sobre', viewer:'Imagem', conta:'Minha Conta', famae:'Tabula Famae', praetorium:'Praetorium', imessage:'iMessage', contubernium:'Contubernium'}[w.id] || w.id);
+  const windowLabel = w => w.id === 'reader' ? (appTitle(currentKey || HOME)) : ({tabularium:'Tabularium', notes:'Notae', ficha:'Minhas Fichas', prefs:'Preferências', papel:'Papel de parede', leiame:'Leia-me', sobre:'Sobre', viewer:'Imagem', conta:'Minha Conta', famae:'Tabula Famae', praetorium:'Praetorium', imessage:'iMessage', contubernium:'Mesa'}[w.id] || w.id);
   // Minimizadas aparecem na barra de cima pelo nome e ícone, como uma barra de tarefas;
   // as que não cabem ficam no "+N", que abre a lista completa.
   const appDaJanela = id => Object.keys(APPS).find(k => APPS[k].kind === 'win' && APPS[k].win === id) || null;
