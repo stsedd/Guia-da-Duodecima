@@ -24,6 +24,13 @@
       return { src: FG.arteDe(a.sourceGodId || M.state.godId), propria: false };
     }
     FG.todasHabilidades = todas;
+    // Linhagem: botão para trocar as habilidades de legado (também depois da criação), com aviso se algo salvo não bate com o Core.
+    function barraLegado(M, s) {
+      if (M.isTriumvir(s.godId) || !FG.linhagem) return '';
+      const tipo = s.lineage?.type || 'normal', sub = M.secondaryGod();
+      const n = FG.linhagem.problemas(M).length;
+      return `<div class="fg-leg-barra">${tipo !== 'normal' && sub ? `<span class="fg-muted">${tipo === 'direct' ? 'Legado direto' : 'Legado composto'} · ${esc(sub.name)}</span>` : ''}<button class="fg-btn fg-btn--sm${n ? ' fg-btn--pri' : ''}" type="button" data-a="abrir-legado">${tipo === 'normal' ? 'Linhagem' : 'Mudar habilidades de legado'}${n ? ` <span class="fg-leg-n" title="Pontos para conferir na linhagem">${n}</span>` : ''}</button></div>`;
+    }
 
     /* Carta de habilidade (também usada na mão da Visão geral). */
     FG.carta = (c, a, opts = {}) => {
@@ -62,7 +69,7 @@
         const alvo = M.targetResources();
         return `<div class="fg-sec">
           <div class="fg-sec-head">
-            <div style="display:flex;flex-direction:column;gap:8px"><span class="fg-kicker">${esc(M.isTriumvir(s.godId) ? 'Kit dos Triúnviros' : (g?.group || 'Kit'))}</span><h2 class="fg-h fg-h--big">Baralho de ${esc((g?.name || '').split(' ')[0])}</h2></div>
+            <div style="display:flex;flex-direction:column;gap:8px"><span class="fg-kicker">${esc(M.isTriumvir(s.godId) ? 'Kit dos Triúnviros' : (g?.group || 'Kit'))}</span><h2 class="fg-h fg-h--big">Baralho de ${esc((g?.name || '').split(' ')[0])}</h2>${barraLegado(M, s)}</div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
               <div class="fg-pills" role="group" aria-label="Filtrar cartas">${[['todas', 'Todas'], ['passiva', 'Passivas'], ['ativa', 'Ativas'], ['livres', 'Liberadas'], ['mao', 'Na mão']].map(([k, n]) => `<button class="fg-pill" type="button" data-a="filtro-poder" data-k="${k}" aria-pressed="${f.tipo === k}">${n} <small>${contar(k)}</small></button>`).join('')}</div>
               <input class="fg-in" type="search" data-a="busca-poder" data-vivo value="${esc(f.q)}" placeholder="Buscar habilidade" aria-label="Buscar habilidade" style="width:200px">
@@ -131,6 +138,7 @@
         </div>
         <div class="fg-drawer-body">
           <h3>${esc(a.name)}</h3>
+          ${a.legacyFrom && FG.linhagem ? `<p class="fg-leg-hab">${esc(FG.linhagem.origemDe(M, a))} <button class="fg-btn fg-btn--sm fg-btn--ghost" type="button" data-a="abrir-legado">Trocar</button></p>` : ''}
           ${a.summary ? `<p style="color:var(--os-win-muted)">${esc(a.summary)}</p>` : ''}
           ${a.tiers || (a.coreBlocks || []).some(b => b.type === 'tiers') ? `<div class="fg-box" style="display:flex;flex-direction:column;gap:8px">
             <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="fg-label">Estacas desta habilidade</span><b class="fg-anton" style="font-size:24px">${est} <small class="fg-muted" style="font:600 13px Inter">/ ${maxEst}</small></b></div>

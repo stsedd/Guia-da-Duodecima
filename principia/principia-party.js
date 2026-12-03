@@ -32,6 +32,8 @@
     if (!A) return;
     const { esc, svg, WM, toast } = A;
     const $ = (s, r = document) => r.querySelector(s);
+    // Mesma tinta das passivas na ficha (poderes.js), para a carta na mesa sair igual à da ficha.
+    const TINTA_PASSIVA = 'linear-gradient(180deg,rgba(201,154,46,.55),rgba(60,30,0,.8))';
     const win = $('.os-win[data-win="contubernium"]');
     const body = win && $('#ptBody', win);
     if (!body) return;
@@ -684,7 +686,7 @@
       const propria = /^data:image\//.test(c.arte || '');
       const resumo = String(c.texto || '').split(/\n+/).map(l => l.trim()).find(l => l && !/^[▸•⚠]/.test(l) && !(l.length <= 48 && l === l.toUpperCase())) || '';
       return `<button type="button" class="fg-card pt-mcf${ativa ? ' is-active' : ''}" data-pt="mc-abrir" title="${esc(c.titulo)} · ${esc(c.personagem)}">
-          ${c.arte ? `<span class="fg-card-art${propria ? ' is-own' : ''}"><img src="${esc(c.arte)}" alt=""${propria ? ' class="is-own"' : ''}></span>` : '<span class="fg-card-art pt-mc-semarte"></span>'}
+          ${c.arte ? `<span class="fg-card-art${propria ? ' is-own' : ''}"${ativa ? '' : ` style="--fg-tint:${TINTA_PASSIVA}"`}><img src="${esc(c.arte)}" alt=""${propria ? ' class="is-own"' : ''}></span>` : '<span class="fg-card-art pt-mc-semarte"></span>'}
           <span class="fg-card-tag">${ativa ? 'ATIVA' : 'PASSIVA'}</span>
           ${ativa && custo ? `<span class="fg-card-cost" title="Custo em Energia">${custo}</span>` : ''}
           <span class="fg-card-body"><b>${esc(c.titulo)}</b><small>${esc(resumo)}</small></span>
@@ -694,9 +696,11 @@
     function modalCarta() {
       const c = (T.est?.mesa_cartas || []).find(x => x.id === T.cartaAberta);
       if (!c) return '';
+      // A imagem segue a carta da mesa: mesmo recorte e mesma tinta (ativa vermelha, passiva dourada; arte própria sem tinta).
+      const ativa = /^ativa\b/i.test(c.subtitulo || ''), propria = /^data:image\//.test(c.arte || '');
       return `<div class="pt-modal" data-pt="mc-fechar" role="presentation">
         <article class="pt-modal-carta" role="dialog" aria-modal="true" aria-label="${esc(c.titulo)}" tabindex="-1">
-          ${c.arte ? `<div class="pt-modal-arte"><img src="${esc(c.arte)}" alt=""></div>` : ''}
+          ${c.arte ? `<div class="pt-modal-arte${propria ? ' is-own' : ''}${ativa ? '' : ' is-passiva'}"><img src="${esc(c.arte)}" alt=""></div>` : ''}
           <div class="pt-modal-corpo">
             <small>${esc(c.personagem)} · ${hora(c.criado_em)}</small>
             <h3>${esc(c.titulo)}</h3>
@@ -869,11 +873,20 @@
       return `<div class="on-empty pt-vazio"><span class="on-empty-seal" aria-hidden="true"></span><h2>${titulo}</h2><p>${texto}</p>${extra}</div>`;
     }
     function render() {
+      // Com o corretor do celular no meio de uma palavra, refazer a tela quebra a palavra e joga o cursor
+      // para o começo: a atualização espera a palavra terminar (fimComposicao).
+      if (T.compondo) { T.renderAdiado = true; return; }
       if (!uid() || !membro()) { body.innerHTML = telaVazia('Mesa', 'Entre com o Discord em <b>Minha Conta</b> para ver a sua mesa.', '<button class="os-btn os-btn--primary" type="button" data-app="conta">Abrir Minha Conta</button>'); return; }
       if (!T.info) { body.innerHTML = T.erro ? telaVazia('Não consegui abrir', esc(T.erro), '<button class="os-btn" type="button" data-pt="recarregar">Tentar de novo</button>') : '<div class="on-loading"><span class="on-spin"></span>Carregando o contubernium…</div>'; return; }
       if (!T.info.liberada) { body.innerHTML = telaVazia('Em preparação', 'A Mesa ainda está em teste e vai ser liberado em breve.'); return; }
       const mesas = T.info.mesas || [];
       const foco = document.activeElement && body.contains(document.activeElement) ? document.activeElement.getAttribute('name') || document.activeElement.dataset.ptFoco : null;
+      // Cursor e seleção do campo em uso: o campo novo nasce com o cursor no começo.
+      const ativoEl = foco ? document.activeElement : null;
+      let selAntes = null;
+      try { if (ativoEl && typeof ativoEl.selectionStart === 'number') selAntes = [ativoEl.selectionStart, ativoEl.selectionEnd, ativoEl.selectionDirection || 'none', ativoEl.scrollLeft]; } catch {}
+      // O campo da Acta (conversa e rolagem) é o mesmo elemento entre as atualizações.
+      const entradaViva = $('[data-pt-form="entrada"] [name="texto"]', body);
       const topo = `<header class="pt-topo">
           ${mesas.length ? `<label class="pt-mesa-sel"><select data-pt-mesa aria-label="Mesa">${mesas.map(m => `<option value="${m.id}"${m.id === T.mesa ? ' selected' : ''}>${esc(m.nome)}</option>`).join('')}</select></label>` : '<b class="pt-mesa-nome">Nenhuma mesa</b>'}
           <span class="pt-topo-esp"></span>
@@ -940,7 +953,21 @@
       // Só desce para a última entrada se a pessoa já estava no fim (não atrapalha quem lê o histórico).
       if (lista) lista.scrollTop = actaNoFim ? lista.scrollHeight : actaAntes;
       posicionarIni();
-      if (foco) $(`[name="${foco}"]`, body)?.focus();
+      const entradaNova = $('[data-pt-form="entrada"] [name="texto"]', body);
+      if (entradaViva && entradaNova) {
+        if (entradaViva.value !== T.fala.texto) entradaViva.value = T.fala.texto;
+        entradaNova.replaceWith(entradaViva);
+      }
+      if (foco) {
+        const el = $(`[name="${foco}"]`, body);
+        if (el) {
+          el.focus({ preventScroll: true });
+          if (selAntes && typeof el.selectionStart === 'number') {
+            const fimTxt = String(el.value || '').length;
+            try { el.setSelectionRange(Math.min(selAntes[0], fimTxt), Math.min(selAntes[1], fimTxt), selAntes[2]); el.scrollLeft = selAntes[3]; } catch {}
+          }
+        }
+      }
       if (T.cartaAberta) $('.pt-modal-carta', body)?.focus();
     }
     // Escolher uma habilidade da ficha aberta e mostrar na mesa (sem sair do Contubernium).
@@ -1230,6 +1257,16 @@
     body.addEventListener('keydown', ev => {
       if (ev.key === 'Escape' && T.cartaAberta) { ev.stopPropagation(); T.cartaAberta = null; render(); }
     });
+    // Corretor/teclado do celular: enquanto compõe uma palavra no campo da Acta, a tela não é refeita.
+    const naEntrada = ev => !!ev.target.closest?.('[data-pt-form="entrada"]');
+    function fimComposicao() {
+      if (!T.compondo) return;
+      T.compondo = false;
+      if (T.renderAdiado) { T.renderAdiado = false; setTimeout(render, 0); }
+    }
+    body.addEventListener('compositionstart', ev => { if (naEntrada(ev)) T.compondo = true; });
+    body.addEventListener('compositionend', fimComposicao);
+    body.addEventListener('focusout', ev => { if (naEntrada(ev)) fimComposicao(); });
     body.addEventListener('input', ev => {
       if (ev.target.matches('[data-pt-aj]')) { T.rascunhos[ev.target.name] = ev.target.value; return; }
       // O que está digitado no rolador e na conversa sobrevive às atualizações da tela.

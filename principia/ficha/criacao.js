@@ -60,46 +60,10 @@
         linhagem = `<div class="fg-sec-head" style="margin-top:14px"><b class="fg-label">Linhagem</b></div>
           <div class="fg-pills">${[['normal', 'Prole de um deus'], ['direct', 'Legado direto (deus + legado)'], ['compound', 'Legado composto (legado + legado)']].map(([k, n]) => `<button class="fg-pill" type="button" data-a="cria-linhagem" data-v="${k}" aria-pressed="${tipo === k}">${n}</button>`).join('')}</div>
           ${tipo !== 'normal' ? `<label class="fg-field" style="max-width:360px;margin-top:8px"><span>${tipo === 'direct' ? 'Deus do legado' : 'Segunda origem'}</span><select data-a="cria-legado">${elegiveis.map(x => `<option value="${esc(x.id)}"${sub?.id === x.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : ''}
-          ${tipo === 'direct' && sub ? legadoDireto(c, g, sub) : ''}
-          ${tipo === 'compound' && sub ? legadoComposto(c, g, sub) : ''}`;
+          ${tipo !== 'normal' && sub && FG.linhagem ? `<div class="fg-box" style="margin-top:10px">${tipo === 'direct' ? FG.linhagem.direto(c.M) : FG.linhagem.composto(c.M)}</div>` : ''}`;
       } else linhagem = `<p class="fg-note" style="margin-top:12px">${esc(g.name)} é um Triúnviro. Triúnviros usam o kit próprio e não entram na mistura por Legado.</p>`;
       return `<div class="fg-box" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><span class="fg-kicker">${esc(NOME_GRUPO[g?.group] || g?.group || '')}</span><div class="fg-anton" style="font-size:34px;text-transform:uppercase">${esc(g?.name || '')}</div><small class="fg-muted">Conjuração: ${esc((g?.casting || '').toUpperCase())} · HP ${g?.hpBase} + CON · por 10 níveis: +${g?.hpPerDecade} + CON</small></div><div><span class="fg-label">Bônus divinos</span><div style="font:700 15px Inter;margin-top:6px">${esc(Object.entries(g?.bonuses || {}).filter(([, v]) => v).map(([k, v]) => `${sinal(v)} ${k.toUpperCase()}`).join(' · ') || '—')}</div></div></div>
         ${grade}${linhagem}`;
-    }
-
-    function legadoDireto(c, g, sub) {
-      const { M, s } = c;
-      const base = M.baseAbilitySet(g.id), leg = M.baseAbilitySet(sub.id);
-      if (!base || !leg) return '';
-      const pr = s.lineage.compoundPassiveReplacements || [], ar = s.lineage.compoundActiveReplacements || [];
-      const linhaP = i => { const r = pr[i] || {}; return `<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px"><select class="fg-in" data-a="cria-troca" data-t="p" data-i="${i}" data-c="primaryIndex" aria-label="Passiva trocada ${i + 1}"><option value="">Trocar a passiva…</option>${base.passives.map((a, j) => `<option value="${j}"${String(r.primaryIndex) === String(j) && r.secondaryId ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select><select class="fg-in" data-a="cria-troca" data-t="p" data-i="${i}" data-c="secondaryId" aria-label="Passiva do legado ${i + 1}"><option value="">…pela passiva do legado</option>${leg.passives.map(a => `<option value="${esc(a.id)}"${r.secondaryId === a.id ? ' selected' : ''}>${esc(a.name)}</option>`).join('')}</select></div>`; };
-      const linhaA = i => { const r = ar[i] || {}; const alvo = base.actives[Number(r.primaryIndex)]; return `<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px"><select class="fg-in" data-a="cria-troca" data-t="a" data-i="${i}" data-c="primaryIndex" aria-label="Ativa trocada ${i + 1}"><option value="">Trocar a ativa…</option>${base.actives.slice(0, 5).map((a, j) => `<option value="${j}"${String(r.primaryIndex) === String(j) && r.secondaryId ? ' selected' : ''}>${esc(a.name)} · nv ${a.level}</option>`).join('')}</select><select class="fg-in" data-a="cria-troca" data-t="a" data-i="${i}" data-c="secondaryId" aria-label="Ativa do legado ${i + 1}"><option value="">…pela ativa do legado</option>${leg.actives.filter(a => !alvo || Number(a.level) <= Number(alvo.level)).map(a => `<option value="${esc(a.id)}"${r.secondaryId === a.id ? ' selected' : ''}>${esc(a.name)} · nv ${a.level}</option>`).join('')}</select></div>`; };
-      return `<div class="fg-box" style="margin-top:10px;display:flex;flex-direction:column;gap:8px">
-        <b class="fg-label">Legado direto: HP, atributos e perícia do deus principal; até 3 passivas e 2 ativas (entre as cinco primeiras) podem vir de ${esc(sub.name)}.</b>
-        ${[0, 1, 2].map(linhaP).join('')}${[0, 1].map(linhaA).join('')}
-        <small class="fg-muted">A ativa herdada ocupa a vaga da ativa trocada (nível, custo e posição da vaga principal) e precisa ter nível igual ou menor.</small>
-      </div>`;
-    }
-
-    function legadoComposto(c, g, sub) {
-      const { M, s } = c;
-      const a = M.baseAbilitySet(g.id), b = M.baseAbilitySet(sub.id);
-      if (!a || !b) return '';
-      const pa = new Set(s.lineage.directPrimaryPassives || []), pb = new Set(s.lineage.directSecondaryPassives || []);
-      const op = window.FichaDados.opcoesLegadoComposto(S.dados, s);
-      const mesma = s.lineage.compoundChoiceOrigins === `${s.godId}|${s.lineage.secondaryGodId}`;
-      const pick = k => (mesma ? s.lineage[k] || '' : '');
-      const lista = (abs, set, lado, lim) => `<div class="fg-skillpick">${abs.passives.map(x => { const on = set.has(x.id); const off = !on && set.size >= lim; return `<label class="${off ? 'is-off' : ''}"><input type="checkbox" data-a="cria-passiva" data-lado="${lado}" data-id="${esc(x.id)}"${on ? ' checked' : ''}${off ? ' disabled' : ''}>${esc(x.name)}</label>`; }).join('')}</div>`;
-      return `<div class="fg-box" style="margin-top:10px;display:flex;flex-direction:column;gap:10px">
-        <b class="fg-label">Legado composto: 4 passivas de ${esc(g.name)} e 3 de ${esc(sub.name)}; as cinco primeiras ativas de cada um, sem as de nível 6+; menor HP inicial entre os dois.</b>
-        <div class="fg-sec-head"><b class="fg-label">Passivas de ${esc(g.name)}</b><span class="fg-label">${pa.size}/4</span></div>${lista(a, pa, 'a', 4)}
-        <div class="fg-sec-head"><b class="fg-label">Passivas de ${esc(sub.name)}</b><span class="fg-label">${pb.size}/3</span></div>${lista(b, pb, 'b', 3)}
-        <div class="fg-form">
-          <label class="fg-field"><span>Bônus +2</span><select data-a="cria-composto" data-k="compoundAttributePlus2"><option value="">Escolha…</option>${op.mais2.map(o => `<option value="${esc(o.value)}"${pick('compoundAttributePlus2') === o.value ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}</select></label>
-          <label class="fg-field"><span>Bônus +1</span><select data-a="cria-composto" data-k="compoundAttributePlus1"><option value="">Escolha…</option>${op.mais1.map(o => `<option value="${esc(o.value)}"${pick('compoundAttributePlus1') === o.value ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}</select></label>
-          <label class="fg-field fg-wide"><span>Perícia de origem</span><select data-a="cria-composto" data-k="compoundSkillChoice"><option value="">Escolha…</option>${op.pericias.map(o => `<option value="${esc(o.value)}"${pick('compoundSkillChoice') === o.value ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}</select></label>
-        </div>
-      </div>`;
     }
 
     function atributos(c) {
@@ -175,33 +139,6 @@
       s.lineage = { ...M().defaultLineage(), type: tipo, secondaryGodId: el.value };
       if (tipo === 'direct') s.lineage.structureGodId = s.godId;
       if (tipo === 'compound') M().initializeDirectSelections();
-      FG.recriarMotor(); M().syncCurrentCaps(); redesenhar();
-    };
-    acoes['cria-troca'] = el => {
-      const s = M().state, t = el.dataset.t, i = Number(el.dataset.i);
-      S.criando.trocas = S.criando.trocas || { p: [{}, {}, {}], a: [{}, {}] };
-      const atual = (t === 'p' ? s.lineage.compoundPassiveReplacements : s.lineage.compoundActiveReplacements) || [];
-      const rascunho = S.criando.trocas[t];
-      atual.forEach((r, j) => { if (r && !rascunho[j]?.secondaryId && !('primaryIndex' in (rascunho[j] || {}))) rascunho[j] = { ...r }; });
-      rascunho[i] = { ...(rascunho[i] || {}), [el.dataset.c]: el.dataset.c === 'primaryIndex' ? (el.value === '' ? '' : Number(el.value)) : el.value };
-      const completos = rascunho.filter(r => r && r.primaryIndex !== '' && r.primaryIndex != null && r.secondaryId);
-      const usados = new Set();
-      const validos = completos.filter(r => { if (usados.has(r.primaryIndex)) return false; usados.add(r.primaryIndex); return true; });
-      if (t === 'p') s.lineage.compoundPassiveReplacements = validos.slice(0, 3);
-      else s.lineage.compoundActiveReplacements = validos.slice(0, 2);
-      FG.recriarMotor(); M().syncCurrentCaps(); redesenhar();
-    };
-    acoes['cria-passiva'] = el => {
-      const s = M().state, lado = el.dataset.lado, campo = lado === 'a' ? 'directPrimaryPassives' : 'directSecondaryPassives', lim = lado === 'a' ? 4 : 3;
-      const set = new Set(s.lineage[campo] || []);
-      if (el.checked) { if (set.size < lim) set.add(el.dataset.id); } else set.delete(el.dataset.id);
-      s.lineage[campo] = [...set];
-      FG.recriarMotor(); redesenhar();
-    };
-    acoes['cria-composto'] = el => {
-      const s = M().state;
-      s.lineage.compoundChoiceOrigins = `${s.godId}|${s.lineage.secondaryGodId}`;
-      s.lineage[el.dataset.k] = el.value;
       FG.recriarMotor(); M().syncCurrentCaps(); redesenhar();
     };
     acoes['cria-attr'] = el => M().changeBase(el.dataset.k, Number(el.dataset.d));

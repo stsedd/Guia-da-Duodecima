@@ -425,18 +425,21 @@ button.pt-ini-valor:focus-visible{outline:2px solid var(--os-focus)}
 .pt-mc-dono{position:absolute;left:11px;right:11px;bottom:8px;font:600 10.5px/1.2 var(--os-font-ui);color:var(--fg-card-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pt-mc-semarte{background:linear-gradient(160deg,#5c0008,#1d0c0f)}
 .pt-cabeca .pt-mc-carta,.pt-cabeca .pt-mc-lista .fg-card.pt-mcf{width:132px}
-/* Carta aberta: a imagem aparece inteira, sem corte. */
-.pt-modal-arte{height:auto;display:grid;place-items:center;background:#0d090a}
-.pt-modal-arte img{display:block;max-width:100%;max-height:min(340px,45vh);width:auto;height:auto;object-fit:contain}
 .pt-mc-x{z-index:3}
 /* Ajustes: o texto da carta aberta rola por dentro (o "Fechar" fica sempre à vista);
    o × de tirar a carta fica embaixo (em cima ficava sobre o custo); resumo em 2 linhas. */
 .pt-modal-corpo{min-height:0}
-.pt-modal-arte{flex:none}
-.pt-modal-arte img{max-height:min(300px,38vh)}
 .pt-mc-lista .pt-mc-x{top:auto;bottom:5px;right:5px}
 .pt-mc-lista .fg-card-body small{-webkit-line-clamp:2}
 .pt-mc-dono{right:30px}
 /* A carta aberta cabe na janela da Mesa (antes o limite usava a altura da tela inteira). */
 .pt.is-mesa .pt-modal{display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:hidden}
 .pt.is-mesa .pt-modal-carta{position:relative;top:0;margin:0;max-height:100%}
+/* Carta aberta: a imagem é a mesma da carta na mesa (mesmo recorte, proporção e tinta), só que maior.
+   Antes ela vinha inteira dentro de uma caixa escura e ficava com faixas nas laterais. */
+.pt-modal-arte{position:relative;flex:none;display:block;width:100%;height:auto;aspect-ratio:172/117;max-height:46vh;overflow:hidden;background:#0d090a}
+.pt-modal-arte img{display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;filter:grayscale(1) contrast(1.15) brightness(.85)}
+.pt-modal-arte::after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;background:linear-gradient(180deg,rgba(211,17,42,.5),rgba(40,0,6,.85))}
+.pt-modal-arte.is-passiva::after{background:linear-gradient(180deg,rgba(201,154,46,.55),rgba(60,30,0,.8))}
+.pt-modal-arte.is-own img{filter:none}
+.pt-modal-arte.is-own::after{mix-blend-mode:normal;background:linear-gradient(180deg,rgba(0,0,0,.28),transparent 38%)}
