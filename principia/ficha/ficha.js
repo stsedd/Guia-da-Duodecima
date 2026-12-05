@@ -11,7 +11,7 @@
 (() => {
   'use strict';
 
-  const VERSAO = '1.1.0';
+  const VERSAO = '1.2.0';
   const DB_NOME = 'guia_fichas_v2';
   const DB_ANTIGO = 'principia_fichas_v1';
   const HQ = 'assets/principia/hq/';
@@ -44,7 +44,8 @@
     bolt: '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M13.5 2.5 5 13.5h6l-1 8 8.5-11h-6z"/></svg>',
     eye: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>',
     shield: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3.5 5 6v5.5c0 4.2 2.9 7.5 7 9 4.1-1.5 7-4.8 7-9V6z"/></svg>',
-    target: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/></svg>'
+    target: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/></svg>',
+    janelas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="12.5" height="12.5" rx="2"/><path d="M8.5 7V5.5a2 2 0 0 1 2-2H19a2 2 0 0 1 2 2V14a2 2 0 0 1-2 2h-3.5"/></svg>'
   };
 
   function start() {
@@ -53,12 +54,13 @@
     if (!A) return;
     const { esc, toast, WM, store } = A;
     const $ = (s, r = document) => r.querySelector(s);
-    const win = $('.os-ficha');
-    const body = $('#osFichaBody');
+    // Janela da ficha em uso (a principal ou uma das extras): trocam junto com a janela ativa.
+    let win = $('.os-ficha');
+    let body = $('#osFichaBody');
     const fileEl = $('#osFichaFile');
-    const subEl = $('#osFichaSub');
+    let subEl = $('#osFichaSub');
     if (!win || !body || !fileEl || !WM.get('ficha')) return;
-    const layer = document.createElement('div');
+    let layer = document.createElement('div');
     layer.className = 'fg fg-layer';
     win.append(layer);
     fileEl.setAttribute('accept', '.json,application/json');
@@ -72,6 +74,53 @@
       fx: {}, prev: {}, versaoSessao: new Set(), hudAberto: true
     };
     const FG = window.FichaGuia = { S, abas: {}, acoes: {}, ICO, esc, VERSAO };
+
+    /* ---------------------------------------------------------------- várias janelas
+       Cada ficha pode abrir na sua própria janela (pedido da Staff, 05/12/2026): o mestre deixa as
+       fichas da mesa abertas, o jogador compara dois personagens. Os módulos das abas guardam a
+       referência de FG.S, então S continua sendo um objeto só: ao trocar de janela, os campos da
+       ficha (motor, aba, gaveta, diálogo, filtros…) vão para a janela que sai e voltam os da que
+       entra. Regras, lista de fichas e Ficha Oficial ficam em comum. Uma ficha abre em uma janela
+       só, para uma não apagar o que a outra salvou. */
+    const COMUM = new Set(['dados', 'erroDados', 'carregando', 'lista', 'oficial', 'versaoSessao']);
+    const MAX_JANELAS = 10;
+    const principal = { id: 'ficha', win, body, layer, subEl, estado: null, timer: null, principal: true };
+    const janelas = [principal];
+    let ativa = principal;
+    const estadoNovo = () => ({ atual: null, rec: null, M: null, D: S.dados, aba: store.get('guia_ficha_aba', 'geral'), drawer: null, dialog: null, menu: false, criando: null, salvoEm: null, salvando: false, fx: {}, prev: {}, hudAberto: true });
+    const estadoDe = j => (j === ativa ? S : j.estado);
+    function ativar(j) {
+      if (!j || j === ativa || !janelas.includes(j)) return;
+      const sai = {};
+      for (const k of Object.keys(S)) if (!COMUM.has(k)) { sai[k] = S[k]; delete S[k]; }
+      ativa.estado = sai;
+      Object.assign(S, j.estado || estadoNovo());
+      j.estado = null;
+      ativa = j;
+      ({ win, body, layer, subEl } = j);
+    }
+    // Faz algo numa janela que não é a ativa e volta (a parte síncrona; depois de um await, cada
+    // função guarda a janela de onde veio).
+    function comJanela(j, fn) {
+      if (!j || j === ativa) return fn();
+      const volta = ativa;
+      ativar(j);
+      try { return fn(); } finally { ativar(janelas.includes(volta) ? volta : principal); }
+    }
+    // Depois de um await: volta para a janela de onde a ação saiu (se ela ainda existir).
+    const naJanela = (j, fn) => (janelas.includes(j) ? comJanela(j, fn) : undefined);
+    const janelaCom = id => id ? janelas.find(j => estadoDe(j)?.atual === id) || null : null;
+    const janelaDoMotor = M => (M && M.state && janelas.find(j => estadoDe(j)?.M === M)) || null;
+    // Uma ficha que já está aberta em outra janela não abre de novo aqui.
+    const livre = id => { const j = janelaCom(id); return !j || j === ativa; };
+    FG.corpo = () => body;
+    FG.camada = () => layer;
+    // Procura na janela ativa (corpo e camada), nunca na ficha de outra janela.
+    FG.achar = sel => body.querySelector(sel) || layer.querySelector(sel);
+    FG.janelaAtual = () => ativa;
+    FG.naJanela = naJanela;
+    FG.janelaPrincipal = () => ativa.principal;
+    FG.janelaDe = id => janelaCom(id);
 
     /* ---------------------------------------------------------------- utilidades */
     const sinal = n => (Number(n) >= 0 ? '+' : '−') + Math.abs(Number(n) || 0);
@@ -205,9 +254,11 @@
     /* ---------------------------------------------------------------- motor por personagem */
     function criarMotor(data) {
       const dadosP = window.FichaDados.prepararParaPersonagem(S.dados, data);
-      const M = window.FichaMotor(dadosP, {
-        save: () => agendarSalvar(),
-        render: () => agendarRender(),
+      // Salvar e redesenhar vão para a janela que tem este motor (com várias fichas abertas).
+      let M = null;
+      M = window.FichaMotor(dadosP, {
+        save: () => agendarSalvar(M),
+        render: () => agendarRender(M),
         notify: msg => toast(msg),
         prompt: (q, d) => window.prompt(q, d)
       });
@@ -245,46 +296,154 @@
     // "Criar ficha" na barra do Guia: espera as regras e abre a criação.
     FG.novaFicha = async () => { await garantirDados(); if (S.dados) { FG.acoes.nova(); render(); } };
     async function carregarDados() {
+      // A carga é da janela principal (a última ficha aberta volta nela).
+      const desenharTodas = () => { for (const j of [...janelas]) comJanela(j, render); };
       S.carregando = true;
-      render();
+      desenharTodas();
       try {
         S.dados = await window.FichaDados.carregar();
-        S.D = S.dados;
+        for (const j of janelas) { const e = estadoDe(j); if (e && !e.M) e.D = S.dados; }
         await migrarPreviaAntiga();
         S.lista = (await dbTodas()).sort((a, b) => String(b.atualizadoEm).localeCompare(String(a.atualizadoEm)));
         S.oficial = await lerFichasOficiais();
-        const alvo = store.get('guia_ficha_atual', '') || lista()[0]?.id;
-        if (alvo && lista().some(r => r.id === alvo)) await abrir(alvo, true);
-        else if (lista()[0]) await abrir(lista()[0].id, true);
+        comJanela(principal, () => {
+          const alvo = store.get('guia_ficha_atual', '') || lista()[0]?.id;
+          const primeira = lista().find(r => livre(r.id));
+          if (alvo && lista().some(r => r.id === alvo) && livre(alvo)) abrir(alvo, true);
+          else if (primeira) abrir(primeira.id, true);
+        });
         S.erroDados = null;
       } catch (e) {
         console.error('[Ficha]', e);
         S.erroDados = e?.message || String(e);
       }
       S.carregando = false;
-      render();
+      desenharTodas();
       if (S.dados) FG.nuvem?.sincronizar?.();
     }
     async function abrir(id, silencioso) {
       const rec = S.lista.find(r => r.id === id);
       if (!rec) return;
+      // Já aberta em outra janela: lá ela recebe o conteúdo novo (silencioso) ou só ganha o foco.
+      const outra = janelaCom(id);
+      if (outra && outra !== ativa) {
+        if (silencioso) recarregar(outra, rec);
+        else { render(); focar(outra); }
+        return;
+      }
+      // Mudança da ficha anterior ainda na fila: grava antes de trocar (senão ela iria para a ficha nova).
+      if (ativa.timer && S.rec && !S.rec.temporaria && S.rec.id !== id) salvarAgora();
       const x = criarMotor(rec.data);
       S.atual = id; S.rec = rec; S.M = x.M; S.D = x.D; S.drawer = null; S.criando = null; S.prev = {};
-      store.set('guia_ficha_atual', id);
+      ativa.chaveTemp = null;
+      if (ativa.principal) store.set('guia_ficha_atual', id);
       if (!S.versaoSessao.has(id)) { S.versaoSessao.add(id); guardarVersao(rec, 'Ao abrir'); }
       try { FG.party?.aoAbrir?.(rec, S.M); } catch (e) { console.warn("[Ficha] party", e); }
       if (!silencioso) render();
     }
     FG.abrir = abrir;
+    // Ficha que mudou fora da janela onde está aberta (conta, versão restaurada, JSON): a janela recarrega.
+    function recarregar(j, rec) {
+      naJanela(j, () => {
+        clearTimeout(j.timer); j.timer = null;
+        const x = criarMotor(rec.data);
+        S.rec = rec; S.M = x.M; S.D = x.D; S.drawer = null; S.prev = {}; S.salvando = false;
+        try { FG.party?.aoAbrir?.(rec, S.M); } catch (e) { console.warn('[Ficha] party', e); }
+        render();
+      });
+    }
+    FG.recarregarAberta = rec => { const j = rec && janelaCom(rec.id); if (j && j !== ativa) recarregar(j, rec); };
     // Ficha aberta só para consulta (Staff vendo a ficha de um jogador): não entra na lista, não é salva
-    // neste navegador nem enviada à conta; some ao trocar de ficha ou em "Sair".
-    FG.abrirTemporaria = async (data, rotulo) => {
+    // neste navegador nem enviada à conta. Cada uma abre na sua janela (a principal, se estiver vazia);
+    // a mesma chave (ex.: 'conta:<id>') volta para a janela que já mostra aquela ficha.
+    FG.abrirTemporaria = async (data, rotulo, chave) => {
       await garantirDados();
       const x = criarMotor(validarJson(data));
-      S.rec = { id: 'temporaria', nome: x.M.state.name || 'Ficha', temporaria: true, rotulo: rotulo || 'só leitura', data: x.M.state };
-      S.atual = null; S.M = x.M; S.D = x.D; S.drawer = null; S.criando = null; S.prev = {};
-      render();
+      let j = chave ? janelas.find(k => k.chaveTemp === chave && estadoDe(k)?.rec?.temporaria) : null;
+      if (!j) {
+        const p = estadoDe(principal);
+        j = !p.M && !p.criando ? principal : novaJanela();
+        if (!j) return null;
+      }
+      comJanela(j, () => {
+        S.rec = { id: 'temporaria', nome: x.M.state.name || 'Ficha', temporaria: true, rotulo: rotulo || 'só leitura', data: x.M.state };
+        S.atual = null; S.M = x.M; S.D = x.D; S.drawer = null; S.criando = null; S.prev = {};
+        j.chaveTemp = chave || null;
+        render();
+      });
+      await focar(j);
+      return j;
     };
+
+    /* ---------------------------------------------------------------- outras janelas */
+    // Traz a janela para a frente (a principal passa pelo openUtil, que também sincroniza a conta).
+    async function focar(j) {
+      if (!janelas.includes(j)) return;
+      ativar(j);
+      if (j.principal) await A.openUtil('ficha', null);
+      else await WM.open(j.id);
+    }
+    function novaJanela() {
+      if (janelas.length >= MAX_JANELAS) { toast(`Dá para deixar até ${MAX_JANELAS} fichas abertas ao mesmo tempo. Feche uma janela para abrir outra.`); return null; }
+      if (!A.registrarJanela) { toast('Atualize a página para abrir fichas em outra janela.'); return null; }
+      let n = 2;
+      while (WM.get('ficha-' + n)) n++;
+      const id = 'ficha-' + n;
+      const el = document.createElement('section');
+      el.className = 'os-win os-util os-ficha os-ficha-extra';
+      el.dataset.win = id;
+      el.setAttribute('role', 'dialog');
+      el.setAttribute('aria-modal', 'false');
+      el.setAttribute('aria-labelledby', id + '-t');
+      const guia = principal.win.querySelector('.os-ficha-guia')?.outerHTML || '';
+      const ctl = principal.win.querySelector('.os-winctl')?.outerHTML || '';
+      // O nome do personagem é o título da janela (no celular, só ele aparece).
+      el.innerHTML = `<div class="os-titlebar" data-drag><span class="os-win-seal" aria-hidden="true"></span><div class="os-win-title"><b id="${id}-t">Ficha</b><small>Minhas Fichas · outra janela</small></div>${guia}${ctl}</div><div class="os-win-body os-ficha-body"></div><div class="os-resize" data-resize aria-hidden="true"></div>`;
+      principal.win.after(el);
+      const j = { id, win: el, body: el.querySelector('.os-win-body'), subEl: el.querySelector('.os-win-title b'), layer: document.createElement('div'), estado: estadoNovo(), timer: null, principal: false, chaveTemp: null };
+      j.layer.className = 'fg fg-layer';
+      el.append(j.layer);
+      janelas.push(j);
+      ligar(j);
+      A.registrarJanela(el, { app: 'minhaficha', label: () => { const e = estadoDe(j); return e?.M ? (e.M.state.name || 'Sem nome') + (e.rec?.temporaria ? ' (consulta)' : '') : 'Ficha'; }, onClose: () => fecharJanela(j) });
+      comJanela(j, render);
+      return j;
+    }
+    async function fecharJanela(j) {
+      if (j.principal || !janelas.includes(j)) return;
+      const e = estadoDe(j);
+      // Diálogo aberto conta como "Cancelar"; mudança ainda na fila é gravada antes de fechar.
+      if (e?.dialog) { const d = e.dialog; e.dialog = null; d.res(null); }
+      if (j.timer) comJanela(j, salvarAgora);
+      if (ativa === j) ativar(principal);
+      janelas.splice(janelas.indexOf(j), 1);
+      j.vigia?.disconnect();
+      await WM.close(j.id);
+      A.removerJanela?.(j.id);
+    }
+    // "Abrir ao lado": a ficha ganha uma janela só dela (ou a que já a mostra vem para a frente).
+    FG.abrirEmJanela = async id => {
+      await garantirDados();
+      const ja = janelaCom(id);
+      if (ja) return focar(ja);
+      if (!S.lista.some(r => r.id === id)) return;
+      const j = novaJanela();
+      if (!j) return;
+      comJanela(j, () => { abrir(id, true); render(); });
+      await focar(j);
+    };
+    // Mostrar uma ficha deste aparelho (ex.: pela Mesa): a janela que já a tem vem para a frente;
+    // se nenhuma tiver, ela abre na janela principal, como antes.
+    FG.mostrar = async id => {
+      await garantirDados();
+      const ja = janelaCom(id);
+      if (ja) return focar(ja);
+      if (!S.lista.some(r => r.id === id)) return;
+      comJanela(principal, () => { abrir(id, true); render(); });
+      await focar(principal);
+    };
+    // Conflito com a conta: a ficha está sendo salva (ou tem gravação na fila) em alguma janela?
+    FG.salvandoFicha = rec => janelas.some(j => { const e = estadoDe(j); return e?.rec === rec && (e.salvando || !!j.timer); });
     async function adicionarFicha(data, origem, opcoes = {}) {
       const x = criarMotor(validarJson(data));
       const rec = { id: uid('ficha'), nome: x.M.state.name || 'Personagem sem nome', atualizadoEm: new Date().toISOString(), origem, data: JSON.parse(JSON.stringify(x.M.state)) };
@@ -296,6 +455,9 @@
     }
     FG.adicionarFicha = adicionarFicha;
     async function substituirFicha(rec, data, motivo = 'Antes de substituir por JSON') {
+      // Mudança na fila da janela que tem esta ficha entra na versão guardada (e não volta depois por cima).
+      const jr = janelaCom(rec.id);
+      if (jr?.timer) comJanela(jr, salvarAgora);
       await guardarVersao(rec, motivo);
       const x = criarMotor(validarJson(data));
       rec.data = JSON.parse(JSON.stringify(x.M.state));
@@ -310,37 +472,42 @@
     FG.substituirFicha = substituirFicha;
 
     /* ---------------------------------------------------------------- salvar */
-    let timerSalvar = null;
-    function agendarSalvar() {
-      if (!S.M || !S.rec || S.rec.temporaria) return;
-      S.salvando = true;
-      marcarSalvo();
-      clearTimeout(timerSalvar);
-      timerSalvar = setTimeout(salvarAgora, 500);
+    // Cada janela tem a sua fila de gravação: salvar uma ficha não atrasa nem apaga a de outra.
+    function agendarSalvar(Mx) {
+      const j = janelaDoMotor(Mx) || ativa;
+      comJanela(j, () => {
+        if (!S.M || !S.rec || S.rec.temporaria) return;
+        S.salvando = true;
+        marcarSalvo();
+        clearTimeout(j.timer);
+        j.timer = setTimeout(() => { j.timer = null; naJanela(j, salvarAgora); }, 500);
+      });
     }
-    FG.salvar = agendarSalvar;
+    FG.salvar = Mx => agendarSalvar(Mx && Mx.state ? Mx : null);
     async function salvarAgora() {
-      clearTimeout(timerSalvar);
+      const j = ativa;
+      clearTimeout(j.timer); j.timer = null;
       if (!S.M || !S.rec || S.rec.temporaria) return;
-      const rec = S.rec;
-      if (S.M.state.roma) S.M.state.roma.fame = S.M.fameTotal();
-      rec.data = JSON.parse(JSON.stringify(S.M.state));
+      const rec = S.rec, M = S.M;
+      if (M.state.roma) M.state.roma.fame = M.fameTotal();
+      rec.data = JSON.parse(JSON.stringify(M.state));
       rec.data.updatedAt = new Date().toISOString();
       rec.nome = rec.data.name || rec.nome;
       rec.atualizadoEm = rec.data.updatedAt;
       try {
         await dbPut(rec);
-        S.salvoEm = new Date();
-        S.salvando = false;
+        const e = estadoDe(j);
+        if (e) { e.salvoEm = new Date(); e.salvando = !!j.timer; }
         const ultima = Number(store.get('guia_ficha_versao_' + rec.id, '0'));
         if (Date.now() - ultima > 15 * 60 * 1000) { store.set('guia_ficha_versao_' + rec.id, String(Date.now())); guardarVersao(rec, 'Automática'); }
         FG.nuvem?.aoSalvar?.(rec);
-        try { FG.party?.aoSalvar?.(rec, S.M); } catch (e) { console.warn('[Ficha] party', e); }
-      } catch (e) {
-        S.salvando = false;
-        toast('Não consegui salvar a ficha neste aparelho: ' + (e?.message || e));
+        try { FG.party?.aoSalvar?.(rec, M); } catch (e) { console.warn('[Ficha] party', e); }
+      } catch (err) {
+        const e = estadoDe(j);
+        if (e) e.salvando = false;
+        toast('Não consegui salvar a ficha neste aparelho: ' + (err?.message || err));
       }
-      marcarSalvo();
+      naJanela(j, marcarSalvo);
     }
     function marcarSalvo() {
       const el = $('.fg-save', body);
@@ -353,18 +520,27 @@
       el.title = n?.dica || (window.PRINCIPIA?.online?.ativo ? 'A ficha está salva só neste aparelho. Entre com o Discord para salvar na conta e abrir em qualquer lugar.' : 'A ficha está salva neste aparelho. Exporte o JSON para ter uma cópia.');
     }
     FG.marcarSalvo = marcarSalvo;
-    window.addEventListener('beforeunload', () => { if (S.salvando) salvarAgora(); });
+    window.addEventListener('beforeunload', () => { for (const j of [...janelas]) comJanela(j, () => { if (S.salvando || j.timer) salvarAgora(); }); });
 
     /* ---------------------------------------------------------------- desenho */
+    // Redesenho agrupado por quadro, de cada janela que pediu.
+    const filaRender = new Set();
     let renderFila = false;
-    function agendarRender() {
+    function agendarRender(Mx) {
+      filaRender.add(janelaDoMotor(Mx) || ativa);
       if (renderFila) return;
       renderFila = true;
-      const run = () => { if (!renderFila) return; renderFila = false; render(); };
+      const run = () => {
+        if (!renderFila) return;
+        renderFila = false;
+        const js = [...filaRender];
+        filaRender.clear();
+        for (const j of js) naJanela(j, render);
+      };
       requestAnimationFrame(run);
       setTimeout(run, 60);
     }
-    FG.render = agendarRender;
+    FG.render = Mx => agendarRender(Mx && Mx.state ? Mx : null);
 
     function aplicarAcento() {
       const a = acentoDe(S.M?.state);
@@ -376,14 +552,15 @@
     }
 
     function topo() {
-      const opts = lista().map(r => `<option value="${esc(r.id)}"${r.id === S.atual ? ' selected' : ''}>${esc(r.nome)}</option>`).join('');
+      const opts = lista().map(r => `<option value="${esc(r.id)}"${r.id === S.atual ? ' selected' : ''}>${esc(r.nome)}${r.id !== S.atual && janelaCom(r.id) ? ' · em outra janela' : ''}</option>`).join('');
       const nuvem = !!FG.nuvem?.ativa?.();
       return `<div class="fg-top">
         ${lista().length || S.rec?.temporaria ? `<select class="fg-in" data-a="trocar" aria-label="Personagem">${S.criando?.nova ? '<option selected>Nova ficha (em criação)</option>' : ''}${S.rec?.temporaria ? `<option selected>${esc(S.rec.nome)} (${esc(S.rec.rotulo)})</option>` : ''}${opts}</select>` : '<b class="fg-anton" style="font-size:20px">Minhas Fichas</b>'}
         <button class="fg-btn fg-btn--sm" type="button" data-a="nova">${ICO.plus}Nova</button>
         <button class="fg-btn fg-btn--sm" type="button" data-a="importar">Importar JSON</button>
+        ${lista().length ? `<button class="fg-btn fg-btn--sm" type="button" data-a="janelas" title="Abrir outra ficha numa janela separada, para ver as duas ao mesmo tempo">${ICO.janelas}Outra janela</button>` : ''}
         <span class="fg-spacer"></span>
-        ${S.rec?.temporaria ? `<span class="fg-chip" title="Mudanças nesta ficha não são salvas">Só leitura · nada é salvo</span><button class="fg-btn fg-btn--sm" type="button" data-a="sair-temporaria">Sair</button>` : ''}
+        ${S.rec?.temporaria ? `<span class="fg-chip" title="Mudanças nesta ficha não são salvas">Só leitura · nada é salvo</span><button class="fg-btn fg-btn--sm" type="button" data-a="sair-temporaria">${ativa.principal ? 'Sair' : 'Fechar'}</button>` : ''}
         ${S.M && S.rec && !S.criando && !S.rec.temporaria ? (nuvem
           ? `<button class="fg-save fg-save--btn" type="button" data-a="nuvem" role="status"><i></i><span>Salva neste aparelho</span></button>`
           : `<span class="fg-save" role="status"><i></i><span>Salva neste aparelho</span></span>`) : ''}
@@ -617,13 +794,12 @@
       renderCamada();
       marcarSalvo();
       if (S.M) { S.prev.hp = S.M.state.currentHp; }
-      if (Object.keys(S.fx).length) setTimeout(() => { S.fx = {}; }, 900);
+      if (Object.keys(S.fx).length) { const j = ativa; setTimeout(() => { const e = estadoDe(j); if (e) e.fx = {}; }, 900); }
     }
     FG.renderAgora = render;
 
     // A barra do topo e o painel de recursos mudam de altura (largura da janela, painel aberto no celular);
-    // as abas ficam presas logo abaixo deles.
-    const vigia = 'ResizeObserver' in window ? new ResizeObserver(() => medirDock(true)) : null;
+    // as abas ficam presas logo abaixo deles. Um vigia por janela.
     function medirDock(soMedir) {
       const raiz = body.firstElementChild;
       if (!raiz) return;
@@ -632,6 +808,7 @@
       const a = topo && getComputedStyle(topo).position === 'sticky' ? topo.offsetHeight : 0;
       raiz.style.setProperty('--fg-top-h', a + 'px');
       raiz.style.setProperty('--fg-tabs-top', (a + (hudEl ? hudEl.offsetHeight : 0)) + 'px');
+      const vigia = ativa.vigia;
       if (vigia && !soMedir) { vigia.disconnect(); [body, topo, hudEl].forEach(e => e && vigia.observe(e)); }
     }
 
@@ -663,7 +840,9 @@
       // A camada cobre só o corpo da janela (a barra de título muda de altura no celular).
       if (html) layer.style.top = body.offsetTop + 'px';
       const foco = layer.querySelector('.fg-dialog [data-a="dlg"]:last-child, .fg-drawer .fg-btn');
-      if (foco && (S.dialog || S.drawerFoco)) { foco.focus({ preventScroll: true }); S.drawerFoco = false; }
+      // Não tira o foco de quem está digitando na ficha de outra janela.
+      const fora = document.activeElement?.closest?.('.os-ficha');
+      if (foco && (S.dialog || S.drawerFoco) && (!fora || fora === win)) { foco.focus({ preventScroll: true }); S.drawerFoco = false; }
     }
     FG.abrirGaveta = (tipo, extra) => { S.drawer = { tipo, ...(extra || {}) }; S.drawerFoco = true; S.menu = false; renderCamada(); };
     FG.fecharGaveta = () => { S.drawer = null; renderCamada(); };
@@ -693,7 +872,11 @@
     }
     acoes['fechar-gaveta'] = () => FG.fecharGaveta();
     acoes.dlg = el => { const d = S.dialog; if (!d) return; const b = d.botoes[Number(el.dataset.i)]; S.dialog = null; renderCamada(); d.res(b?.v); };
-    acoes['guia-ao-lado'] = () => { S.menu = false; render(); A.tile ? A.tile(A.engineKey?.() || 'personagem') : A.openPage('personagem'); };
+    // Lado a lado é a arrumação da janela principal; nas outras, o Guia só abre.
+    acoes['guia-ao-lado'] = () => { S.menu = false; render(); ativa.principal && A.tile ? A.tile(A.engineKey?.() || 'personagem') : A.openPage(A.engineKey?.() || 'personagem'); };
+    acoes.janelas = () => { S.menu = false; render(); FG.abrirGaveta('janelas'); };
+    acoes['janela-abrir'] = el => { FG.fecharGaveta(); FG.abrirEmJanela(el.dataset.id); };
+    acoes['janela-ir'] = el => { FG.fecharGaveta(); const j = janelas.find(k => k.id === el.dataset.win); if (j) focar(j); };
     acoes.exportar = () => {
       S.menu = false; render();
       salvarAgora();
@@ -715,14 +898,22 @@
       const ok = naConta ? await FG.nuvem.confirmarExclusao(S.rec)
         : await FG.confirmar('Excluir esta ficha?', `${S.rec.nome} sai deste aparelho. As versões salvas ficam guardadas por segurança; exporte o JSON antes se quiser uma cópia.`, 'Excluir', true);
       if (!ok) return;
-      await guardarVersao(S.rec, 'Antes de excluir');
-      await dbDel(S.rec.id);
-      S.lista = S.lista.filter(r => r.id !== S.rec.id);
-      S.M = null; S.rec = null; S.atual = null;
-      store.del('guia_ficha_atual');
-      if (lista()[0]) await abrir(lista()[0].id, true);
-      render();
+      const j = ativa, rec = S.rec;
+      await guardarVersao(rec, 'Antes de excluir');
+      await dbDel(rec.id);
+      S.lista = S.lista.filter(r => r.id !== rec.id);
       toast(ok === 'conta' ? 'Ficha excluída deste aparelho e da conta.' : 'Ficha excluída deste aparelho.');
+      // Numa janela extra, a janela fecha junto; na principal, abre a próxima ficha livre.
+      if (!janelas.includes(j)) return;
+      if (!j.principal) { const e = estadoDe(j); if (e) { clearTimeout(j.timer); j.timer = null; e.M = null; e.rec = null; e.atual = null; } return fecharJanela(j); }
+      naJanela(j, () => {
+        clearTimeout(j.timer); j.timer = null;
+        S.M = null; S.rec = null; S.atual = null; S.salvando = false;
+        store.del('guia_ficha_atual');
+        const prox = lista().find(r => livre(r.id));
+        if (prox) abrir(prox.id, true);
+        render();
+      });
     };
     acoes.oficial = () => {
       S.menu = false;
@@ -773,7 +964,13 @@
       S.M.syncCurrentCaps();
       agendarSalvar(); render();
     };
-    acoes['sair-temporaria'] = async () => { const v = lista()[0]; if (v) await abrir(v.id, true); else { S.M = null; S.rec = null; S.atual = null; } render(); };
+    acoes['sair-temporaria'] = async () => {
+      if (!ativa.principal) return fecharJanela(ativa);
+      ativa.chaveTemp = null;
+      const v = lista().find(r => livre(r.id));
+      if (v) await abrir(v.id, true); else { S.M = null; S.rec = null; S.atual = null; }
+      render();
+    };
     acoes['aviso-conta-fechar'] = () => { if (S.rec) store.set('guia_ficha_aviso_conta_' + S.rec.id, '1'); render(); };
     acoes['nivel-foco'] = () => { const i = body.querySelector('.fg-nivel input'); if (i) { i.focus(); i.select(); } };
     acoes['hud-alternar'] = () => {
@@ -883,6 +1080,31 @@
       </div>`;
     };
 
+    // Outra janela: cada ficha da lista abre numa janela só dela; as que já estão abertas só ganham o foco.
+    FG.gavetas.janelas = () => {
+      const linha = (nome, info, botao) => `<div class="fg-row"><div class="fg-row-main"><b>${esc(nome)}</b>${info ? `<small>${esc(info)}</small>` : ''}</div>${botao}</div>`;
+      const minhas = lista().map(r => {
+        const j = janelaCom(r.id);
+        const g = godDe(r.data?.godId);
+        const info = [g?.name || (r.data?.originType === 'mortal' ? 'Mortal da Névoa' : ''), 'nível ' + (num(r.data?.level) || 1)].filter(Boolean).join(' · ');
+        const botao = j === ativa ? '<small class="fg-label">esta janela</small>'
+          : j ? `<button class="fg-btn fg-btn--sm" type="button" data-a="janela-ir" data-win="${esc(j.id)}">Ir para a janela</button>`
+          : `<button class="fg-btn fg-btn--sm fg-btn--pri" type="button" data-a="janela-abrir" data-id="${esc(r.id)}">${ICO.janelas}Abrir ao lado</button>`;
+        return linha(r.nome, info, botao);
+      }).join('');
+      const consultas = janelas.filter(j => estadoDe(j)?.rec?.temporaria).map(j => {
+        const e = estadoDe(j);
+        return linha(e.rec.nome, e.rec.rotulo, j === ativa ? '<small class="fg-label">esta janela</small>' : `<button class="fg-btn fg-btn--sm" type="button" data-a="janela-ir" data-win="${esc(j.id)}">Ir para a janela</button>`);
+      }).join('');
+      return `<div class="fg-drawer-body">
+        <div style="display:flex;justify-content:space-between;align-items:center"><span class="fg-kicker">Várias fichas</span><button class="fg-btn fg-btn--sm fg-btn--icon" type="button" data-a="fechar-gaveta" aria-label="Fechar">${ICO.close}</button></div>
+        <h3>Abrir outra ficha ao lado</h3>
+        <p class="fg-muted">Cada ficha ganha uma janela própria, que dá para mover, minimizar e deixar ao lado das outras para comparar. Uma ficha fica aberta em uma janela de cada vez, para uma não desfazer o que a outra salvou. Dá para ter até ${MAX_JANELAS} abertas.</p>
+        <div class="fg-rows">${minhas || '<p class="fg-empty-line">Nenhuma ficha neste aparelho ainda.</p>'}</div>
+        ${consultas ? `<div class="fg-sec-head"><b class="fg-label">Abertas para consulta</b></div><div class="fg-rows">${consultas}</div>` : ''}
+      </div>`;
+    };
+
     /* ---------------------------------------------------------------- eventos */
     function despachar(ev) {
       const el = ev.target.closest('[data-a]');
@@ -900,13 +1122,39 @@
       if (ev.type === 'click' && tag === 'BUTTON') ev.preventDefault();
       try { fn(el, ev, ctx()); } catch (e) { console.error('[Ficha]', nome, e); toast('Algo deu errado: ' + (e?.message || e)); }
     }
-    for (const alvo of [body, layer]) {
-      alvo.addEventListener('click', despachar);
-      alvo.addEventListener('change', despachar);
-      alvo.addEventListener('input', despachar);
-      alvo.addEventListener('keydown', ev => { if (ev.key === 'Escape' && (S.drawer || S.dialog)) { if (S.dialog) { const d = S.dialog; S.dialog = null; renderCamada(); d.res(null); } else FG.fecharGaveta(); return; } despachar(ev); });
+    // Eventos de cada janela: tocar, clicar ou focar uma janela faz dela a ficha ativa antes da ação.
+    function ligar(j) {
+      j.win.addEventListener('pointerdown', () => ativar(j), true);
+      j.win.addEventListener('focusin', () => ativar(j));
+      const comEla = fn => ev => { ativar(j); fn(ev); };
+      for (const alvo of [j.body, j.layer]) {
+        alvo.addEventListener('click', comEla(despachar));
+        alvo.addEventListener('change', comEla(despachar));
+        alvo.addEventListener('input', comEla(despachar));
+        alvo.addEventListener('keydown', comEla(ev => { if (ev.key === 'Escape' && (S.drawer || S.dialog)) { if (S.dialog) { const d = S.dialog; S.dialog = null; renderCamada(); d.res(null); } else FG.fecharGaveta(); return; } despachar(ev); }));
+      }
+      // Arrastar um .json para a janela importa a ficha.
+      j.body.addEventListener('dragover', e => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { e.preventDefault(); j.win.classList.add('is-drop'); } });
+      j.body.addEventListener('dragleave', e => { if (!j.body.contains(e.relatedTarget)) j.win.classList.remove('is-drop'); });
+      j.body.addEventListener('drop', e => {
+        j.win.classList.remove('is-drop');
+        if (!e.dataTransfer?.files?.length) return;
+        e.preventDefault();
+        ativar(j);
+        const dt = new DataTransfer();
+        [...e.dataTransfer.files].forEach(f => dt.items.add(f));
+        fileEl.files = dt.files;
+        fileEl.dispatchEvent(new Event('change'));
+      });
+      j.vigia = 'ResizeObserver' in window ? new ResizeObserver(() => naJanela(j, () => medirDock(true))) : null;
     }
-    document.addEventListener('click', ev => { if (S.menu && !ev.target.closest('.fg-menu')) { S.menu = false; render(); } });
+    ligar(principal);
+    // Menu "⋯" aberto: fecha com um clique fora dele (na janela clicada) ou em qualquer outra janela.
+    document.addEventListener('click', ev => {
+      const clicada = ativa, noMenu = !!ev.target.closest?.('.fg-menu');
+      for (const j of [...janelas]) comJanela(j, () => { if (S.menu && !(j === clicada && noMenu)) { S.menu = false; render(); } });
+    });
+    FG.cadaJanela = fn => { for (const j of [...janelas]) comJanela(j, () => fn(j)); };
 
     fileEl.addEventListener('change', async () => {
       const files = [...(fileEl.files || [])];
@@ -932,25 +1180,14 @@
       }
       render();
     });
-    body.addEventListener('dragover', e => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { e.preventDefault(); win.classList.add('is-drop'); } });
-    body.addEventListener('dragleave', e => { if (!body.contains(e.relatedTarget)) win.classList.remove('is-drop'); });
-    body.addEventListener('drop', e => {
-      win.classList.remove('is-drop');
-      if (!e.dataTransfer?.files?.length) return;
-      e.preventDefault();
-      const dt = new DataTransfer();
-      [...e.dataTransfer.files].forEach(f => dt.items.add(f));
-      fileEl.files = dt.files;
-      fileEl.dispatchEvent(new Event('change'));
-    });
-    new MutationObserver(() => { if (S.M) { aplicarAcento(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    document.addEventListener('guia:cor', () => { if (S.M) FG.render(); });
+    new MutationObserver(() => { FG.cadaJanela(() => { if (S.M) aplicarAcento(); }); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    document.addEventListener('guia:cor', () => { for (const j of janelas) if (estadoDe(j)?.M) { filaRender.add(j); } agendarRender(); });
 
     /* ---------------------------------------------------------------- janela */
     P.hooks = P.hooks || {};
-    P.hooks.ficha = { open() { if (!S.dados) garantirDados(); else { render(); FG.nuvem?.sincronizar?.(); } } };
-    // A Visão geral do Guia ("Lado a lado") e os links de regra abrem o Guia ao lado.
-    FG.abrirRegra = (pagina, ancora) => (A.openBeside ? A.openBeside(pagina, ancora || null) : A.openPage(pagina, ancora || null));
+    P.hooks.ficha = { open() { ativar(principal); if (!S.dados) garantirDados(); else { render(); FG.nuvem?.sincronizar?.(); } } };
+    // A Visão geral do Guia ("Lado a lado") e os links de regra abrem o Guia ao lado (da janela principal).
+    FG.abrirRegra = (pagina, ancora) => (ativa.principal && A.openBeside ? A.openBeside(pagina, ancora || null) : A.openPage(pagina, ancora || null));
     FG.salvarAgora = salvarAgora;
     FG.carregarDados = garantirDados;
     FG.renderCamada = renderCamada;

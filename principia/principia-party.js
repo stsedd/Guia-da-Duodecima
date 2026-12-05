@@ -301,7 +301,8 @@
           else M.setSanity((Number(st.currentSanity ?? 100) || 0) + a.delta);
           texto.push(`${a.delta > 0 ? '+' : '−'}${Math.abs(a.delta)} ${a.campo === 'hp' ? 'HP' : a.campo === 'en' ? 'Energia' : 'Sanidade'}`);
         }
-        FG.salvar?.(); FG.render?.();
+        // Com várias fichas abertas, salva e redesenha a janela desta ficha.
+        FG.salvar?.(M); FG.render?.(M);
         await publicar(pid, M, true);
         if (texto.length) toast(`Mesa → ${M.state.name || 'sua ficha'}: ${texto.join(', ')}.`);
       } catch (e) { console.warn('[Contubernium] ajustes', e); }
@@ -1064,15 +1065,21 @@
       }
       if (act === 'ver-ficha') {
         try {
-          await A.openUtil('ficha', null);
-          // Personagem meu: abre a ficha de verdade (dá para rolar e mostrar cartas), não a cópia só de leitura.
           const FG = window.FichaGuia;
+          if (!FG?.mostrar) await A.openUtil('ficha', null);
+          // Personagem meu: abre a ficha de verdade (dá para rolar e mostrar cartas), não a cópia só de leitura.
+          // Se ela já estiver aberta em alguma janela, essa janela vem para a frente.
           const local = (FG?.S?.lista || []).find(r => r.nuvem?.pid === pid && r.nuvem?.dono === uid());
-          if (local) { if (FG.S.rec?.id !== local.id) await FG.abrir(local.id); return; }
+          if (local) {
+            if (FG.mostrar) await FG.mostrar(local.id);
+            else if (FG.S.rec?.id !== local.id) await FG.abrir(local.id);
+            return;
+          }
           const dados = await window.FichaGuia?.nuvem?.lerFichaDaConta?.(pid);
           if (!dados) throw new Error('Não consegui abrir esta ficha.');
           const c = T.est?.cartas?.find(x => x.id === pid);
-          await window.FichaGuia.abrirTemporaria(dados, (c?.jogador ? 'de @' + c.jogador : 'da mesa') + ' · só leitura');
+          // Cada ficha da mesa abre na sua janela (a mesma, se já estiver aberta).
+          await window.FichaGuia.abrirTemporaria(dados, (c?.jogador ? 'de @' + c.jogador : 'da mesa') + ' · só leitura', 'conta:' + pid);
         } catch (e) { toast(msgErro(e)); }
         return;
       }

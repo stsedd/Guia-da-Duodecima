@@ -239,7 +239,7 @@
       abertas.add(chaveFigura(alvo));
       FG.salvar(); FG.render();
       toast(`${sinal(qtd)} de afinidade com ${existente ? existente.target : alvo}.`);
-      setTimeout(() => document.querySelector('[data-afin-form] [name="figura"]')?.focus(), 0);
+      setTimeout(() => (FG.achar ? FG.achar('[data-afin-form] [name="figura"]') : document.querySelector('[data-afin-form] [name="figura"]'))?.focus(), 0);
     }
     acoes['afin-lancar'] = el => { const box = el.closest('[data-afin-form]'); if (box) lancarAfinidade(box); };
     acoes['afin-tecla'] = (el, ev) => {

@@ -121,7 +121,7 @@
 
     const M = () => S.M;
     const redesenhar = () => FG.renderAgora();
-    acoes['cria-passo'] = el => { S.criando.passo = Number(el.dataset.i); redesenhar(); document.getElementById('osFichaBody').scrollTop = 0; };
+    acoes['cria-passo'] = el => { S.criando.passo = Number(el.dataset.i); redesenhar(); (FG.corpo ? FG.corpo() : document.getElementById('osFichaBody')).scrollTop = 0; };
     acoes['cria-origem'] = el => { const s = M().state; s.originType = el.dataset.v === 'mortal' ? 'mortal' : 'divine'; if (s.originType === 'mortal') s.lineage = M().defaultLineage(); M().syncCurrentCaps(); redesenhar(); };
     acoes['cria-sucessor'] = el => { const s = M().state; s.roma = s.roma || {}; s.roma.successorOfRebento = el.checked; const lim = M().creationPointLimit(); let tot = Object.values(s.baseAttributes).reduce((t, v) => t + (Number(v) || 0), 0); for (const k of ['car', 'fe', 'int', 'con', 'des', 'for']) { while (tot > lim && s.baseAttributes[k] > 0) { s.baseAttributes[k]--; tot--; } } M().syncCurrentCaps(); redesenhar(); };
     acoes['cria-deus'] = el => {
@@ -147,7 +147,8 @@
       const ok = await FG.confirmar('Cancelar a criação?', 'O que foi preenchido nesta criação se perde.', 'Cancelar criação', true);
       if (!ok) return;
       S.criando = null; S.M = null;
-      const id = FG.S.lista[0]?.id;
+      // A primeira ficha que não está aberta em outra janela.
+      const id = (FG.listaVisivel ? FG.listaVisivel() : FG.S.lista).find(r => !FG.janelaDe?.(r.id))?.id;
       if (id) await FG.abrir(id, true);
       FG.renderAgora();
     };

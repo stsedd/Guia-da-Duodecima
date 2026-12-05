@@ -251,9 +251,18 @@
     let saved = {};
     try { saved = JSON.parse(store.get('principia_wins', '{}')) || {}; } catch { saved = {}; }
     const barH = () => isMobile() ? 0 : ($('#osBar')?.offsetHeight || 40);
+    // Fichas abertas em janelas extras (ficha-2, ficha-3…) seguem as medidas da Minhas Fichas.
+    const base = id => /^ficha-\d+$/.test(id) ? 'ficha' : id;
 
     function defaultRect(id) {
       const vw = innerWidth, vh = innerHeight, bar = barH(), g = 14;
+      const extra = /^ficha-(\d+)$/.exec(id);
+      if (extra) {
+        // Em cascata a partir da direita, para não cobrir por inteiro a ficha principal nem a anterior.
+        const k = (Number(extra[1]) - 2) % 6, dy = k * 30;
+        const w = Math.round(Math.min(960, vw - g * 2)), h = Math.round(Math.min(900, vh - bar - g * 2 - dy));
+        return { x: Math.max(g, Math.round(vw - w - g - k * 34)), y: bar + g + dy, w, h };
+      }
       if (id === 'reader') {
         if (vw < 1100) return { x: g, y: bar + g, w: vw - g * 2, h: vh - bar - g * 2 };
         const w = Math.min(1300, vw - 236);
@@ -267,7 +276,7 @@
     }
     function clampRect(r, id) {
       const vw = innerWidth, vh = innerHeight, bar = barH();
-      const [mw, mh] = MIN[id] || [320, 240];
+      const [mw, mh] = MIN[base(id)] || [320, 240];
       const w = Math.max(Math.min(mw, vw - 16), Math.min(r.w, vw - 8));
       const h = Math.max(Math.min(mh, vh - bar - 16), Math.min(r.h, vh - bar - 8));
       const x = Math.min(Math.max(r.x, -(w - 140)), vw - 140);
@@ -471,7 +480,7 @@
         front(w.id);
         try { grip.setPointerCapture(e.pointerId); } catch {}
         const sx = e.clientX, sy = e.clientY, r0 = { ...w.rect };
-        const [mw, mh] = MIN[w.id] || [320, 240];
+        const [mw, mh] = MIN[base(w.id)] || [320, 240];
         let frame = 0;
         w.el.classList.add('is-dragging');
         const onMove = ev => {
@@ -542,7 +551,9 @@
       store.del('principia_wins');
       for (const w of Object.values(wins)) { w.rect = null; w.max = false; w.custom = false; apply(w); }
     }
-    return { wins, register, open, close, minimize, toggleMax, front, topmost, relayout, reset, place, metrics, get: id => wins[id], isOpen: id => !!wins[id]?.open };
+    // Janelas criadas depois (fichas extras) saem do registro quando fecham.
+    function unregister(id) { delete wins[id]; save(); }
+    return { wins, register, unregister, open, close, minimize, toggleMax, front, topmost, relayout, reset, place, metrics, get: id => wins[id], isOpen: id => !!wins[id]?.open };
   })();
 
   $$('.os-win[data-win]').forEach(el => WM.register(el));
@@ -655,7 +666,7 @@
   }
 
   const minimizedPages = new Map();
-  const windowLabel = w => w.id === 'reader' ? (appTitle(currentKey || HOME)) : ({tabularium:'Tabularium', notes:'Notae', ficha:'Minhas Fichas', prefs:'Preferências', papel:'Papel de parede', leiame:'Leia-me', sobre:'Sobre', viewer:'Imagem', conta:'Minha Conta', famae:'Tabula Famae', praetorium:'Praetorium', imessage:'iMessage', contubernium:'Mesa'}[w.id] || w.id);
+  const windowLabel = w => w.label ? String(typeof w.label === 'function' ? w.label() : w.label) : w.id === 'reader' ? (appTitle(currentKey || HOME)) : ({tabularium:'Tabularium', notes:'Notae', ficha:'Minhas Fichas', prefs:'Preferências', papel:'Papel de parede', leiame:'Leia-me', sobre:'Sobre', viewer:'Imagem', conta:'Minha Conta', famae:'Tabula Famae', praetorium:'Praetorium', imessage:'iMessage', contubernium:'Mesa'}[w.id] || w.id);
   // Minimizadas aparecem na barra de cima pelo nome e ícone, como uma barra de tarefas;
   // as que não cabem ficam no "+N", que abre a lista completa.
   const appDaJanela = id => Object.keys(APPS).find(k => APPS[k].kind === 'win' && APPS[k].win === id) || null;
@@ -683,7 +694,7 @@
     const minimized = Object.values(WM.wins).filter(w => w.minimized && w.id !== 'reader');
     renderTaskbar([
       ...[...minimizedPages.keys()].map(k => ({ nome: shortTitle(k), app: APPS[k] ? k : null, acao: 'restore-page', attr: `data-page-key="${esc(k)}"` })),
-      ...minimized.map(w => ({ nome: windowLabel(w), app: appDaJanela(w.id), acao: 'restore-window', attr: `data-window-id="${esc(w.id)}"` }))
+      ...minimized.map(w => ({ nome: windowLabel(w), app: w.app || appDaJanela(w.id), acao: 'restore-window', attr: `data-window-id="${esc(w.id)}"` }))
     ]);
     const readerOpen = WM.isOpen('reader');
     $$('.os-ico[data-app]').forEach(ic => {
@@ -691,7 +702,7 @@
       const a = APPS[id];
       let on = false;
       if (a?.kind === 'page') on = (readerOpen && currentKey === id) || minimizedPages.has(id);
-      else if (a?.kind === 'win') on = WM.isOpen(a.win) || !!WM.get(a.win)?.minimized;
+      else if (a?.kind === 'win') on = Object.values(WM.wins).some(w => (w.id === a.win || w.app === id) && (w.open || w.minimized));
       ic.classList.toggle('is-running', on);
     });
     $$('#osReaderTabs [data-app]').forEach(b => {
@@ -1653,7 +1664,12 @@
 
   async function reboot() {
     minimizedPages.clear();
-    for (const w of Object.values(WM.wins)) if (w.open && w.id !== 'reader') WM.close(w.id);
+    // Janelas criadas depois (fichas extras) fecham de vez; as fixas só fecham.
+    for (const w of Object.values(WM.wins)) {
+      if (w.id === 'reader') continue;
+      if (w.extra && w.onClose && (w.open || w.minimized)) w.onClose('close');
+      else if (w.open) WM.close(w.id);
+    }
     await closeReader();
     for (const w of Object.values(WM.wins)) w.minimized = false;
     updateRunning();
@@ -1741,10 +1757,29 @@
   P.open = openPage;
   P.WM = WM;
   P.hooks = P.hooks || {};
+  /* Janelas criadas pelos apps depois do carregamento (ex.: uma ficha em cada janela).
+     label: nome na barra de tarefas (texto ou função) · app: ícone da área de trabalho que acende. */
+  function registrarJanela(el, o = {}) {
+    if (!el.isConnected) desktop.append(el);
+    const w = WM.register(el);
+    Object.assign(w, { extra: true, label: o.label || null, app: o.app || null, onClose: o.onClose || null });
+    w.onState = () => updateRunning();
+    el.addEventListener('scroll', () => { if (el.scrollTop || el.scrollLeft) { el.scrollTop = 0; el.scrollLeft = 0; } }, { passive: true });
+    return w;
+  }
+  function removerJanela(id) {
+    const w = WM.get(id);
+    if (!w) return;
+    WM.unregister(id);
+    w.el.remove();
+    updateRunning();
+  }
+
   /* Interface usada por outros apps da Principia (ex.: principia/ficha/ficha.js). */
   P.api = {
     esc, svg, norm, store, WM, isMobile, reduced, toast,
     openPage, openUtil, openBeside: openBesideFicha, tile: tileFichaGuia, canTile,
+    registrarJanela, removerJanela, updateRunning,
     engineKey: () => engineKey(),
     chapters: () => NAV_CHAPTERS,
     deitySlugs: () => findFolder('deuses')?.coreSlugs || new Map(),

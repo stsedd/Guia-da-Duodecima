@@ -441,7 +441,7 @@
     acoes['nivel-attr'] = el => FG.S.M.changeLevelAttr(el.dataset.k, Number(el.dataset.d));
     acoes['evolucao-toggle'] = (el, ev) => { if (ev.type === 'click' && ev.target.closest('summary')) setTimeout(() => { FG.S.evolucaoAberta = el.open; }, 0); };
     acoes['treino-por'] = () => {
-      const M = FG.S.M, nome = document.getElementById('fgNovoTreino')?.value;
+      const M = FG.S.M, nome = (FG.achar ? FG.achar('#fgNovoTreino') : document.getElementById('fgNovoTreino'))?.value;
       if (!nome || M.availableSkillTrainingSlots() <= 0) return;
       M.state.skillTrainings.push({ id: FG.uid('skill'), name: nome, stakes: 0 });
       salvarDesenhar();
@@ -449,7 +449,7 @@
     acoes['treino-estacas'] = el => { const t = FG.S.M.state.skillTrainings.find(x => x.id === el.dataset.id); if (t) { t.stakes = FG.clamp(Number(el.value), 0, 30); salvarDesenhar(); } };
     acoes['treino-tirar'] = el => { const s = FG.S.M.state; s.skillTrainings = s.skillTrainings.filter(t => t.id !== el.dataset.id); salvarDesenhar(); };
     acoes['talento-por'] = el => {
-      const M = FG.S.M, id = document.getElementById('fgNovoTalento')?.value, def = M.talentDef(id), extra = el.dataset.extra === '1';
+      const M = FG.S.M, id = (FG.achar ? FG.achar('#fgNovoTalento') : document.getElementById('fgNovoTalento'))?.value, def = M.talentDef(id), extra = el.dataset.extra === '1';
       const toast = window.PRINCIPIA.api.toast;
       if (!def) { toast('Escolha um talento.'); return; }
       if (!extra && M.standardTalentsUsed() >= M.talentSlotsEarned()) { toast('Sem vaga de talento padrão neste nível.'); return; }

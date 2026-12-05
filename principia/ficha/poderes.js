@@ -210,7 +210,7 @@
       clearTimeout(acoes._buscaT);
       acoes._buscaT = setTimeout(() => {
         FG.renderAgora();
-        const campo = document.querySelector('#osFichaBody [data-a="busca-poder"]');
+        const campo = FG.achar ? FG.achar('[data-a="busca-poder"]') : document.querySelector('#osFichaBody [data-a="busca-poder"]');
         if (campo) { campo.focus(); campo.setSelectionRange(campo.value.length, campo.value.length); }
       }, 220);
     };
@@ -221,7 +221,7 @@
       FG.salvar();
       if (ev.type === 'input') {
         clearTimeout(acoes._estT);
-        acoes._estT = setTimeout(() => { FG.render(); const valor = el.value; requestAnimationFrame(() => { const r = document.querySelector(`.fg-drawer [data-a="estacas"]`); if (r) { r.value = valor; r.focus(); } }); }, 120);
+        acoes._estT = setTimeout(() => { FG.render(); const valor = el.value; requestAnimationFrame(() => { const r = FG.achar ? FG.achar('.fg-drawer [data-a="estacas"]') : document.querySelector(`.fg-drawer [data-a="estacas"]`); if (r) { r.value = valor; r.focus(); } }); }, 120);
       } else FG.render();
       void M;
     };

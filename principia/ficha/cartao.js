@@ -152,7 +152,7 @@
       ctx.letterSpacing = '0px';
     }
     const nomeArquivo = () => `cartao-${String(S.M?.state?.name || 'personagem').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'personagem'}.png`;
-    const tela = () => document.querySelector('.os-ficha .fg-layer .fg-cartao');
+    const tela = () => (FG.camada ? FG.camada().querySelector('.fg-cartao') : document.querySelector('.os-ficha .fg-layer .fg-cartao'));
     const blob = () => new Promise(res => tela()?.toBlob(res, 'image/png'));
 
     FG.gavetas.cartao = c => {

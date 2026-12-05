@@ -161,7 +161,7 @@
       FG.salvar();
       if (ev.type === 'input') {
         clearTimeout(acoes._autoT);
-        acoes._autoT = setTimeout(() => { FG.render(); const valor = el.value; requestAnimationFrame(() => { const r = document.querySelector('.fg-drawer [data-a="auto-estacas"]'); if (r) { r.value = valor; r.focus(); } }); }, 120);
+        acoes._autoT = setTimeout(() => { FG.render(); const valor = el.value; requestAnimationFrame(() => { const r = FG.achar ? FG.achar('.fg-drawer [data-a="auto-estacas"]') : document.querySelector('.fg-drawer [data-a="auto-estacas"]'); if (r) { r.value = valor; r.focus(); } }); }, 120);
       } else FG.render();
     };
     acoes['auto-img'] = async el => {

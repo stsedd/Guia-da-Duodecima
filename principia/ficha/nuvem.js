@@ -74,6 +74,15 @@
       if (/maximum allowed size|Payload too large/i.test(m)) return 'Uma imagem passou de 1 MB mesmo reduzida. Troque por uma imagem menor.';
       return m || 'Algo deu errado.';
     }
+    /* Com várias fichas abertas (uma por janela), cada ficha é conferida na janela onde está. */
+    const salvandoAqui = rec => (FG.salvandoFicha ? FG.salvandoFicha(rec) : S.rec === rec && S.salvando);
+    const abertaEmJanela = rec => (FG.janelaDe ? !!FG.janelaDe(rec.id) : S.rec === rec);
+    function marcarNa(rec) {
+      const j = FG.janelaDe?.(rec.id);
+      if (j && FG.naJanela) FG.naJanela(j, FG.marcarSalvo);
+      else if (S.rec === rec) FG.marcarSalvo();
+    }
+    const emCadaJanela = fn => (FG.cadaJanela ? FG.cadaJanela(fn) : fn());
     const permanente = e => /row-level security|permission denied|maximum allowed size|limite|Só o dono|excluído|não encontrado/i.test(String(e?.message || e || ''));
     // Banco sem a atualização da ficha (supabase/schema.sql ainda não rodado de novo).
     const semAtualizacao = e => /ficha_revisao|ficha_salva_em|salvar_ficha|fichas_versoes|Bucket not found|PGRST202|42703|42883/i.test(`${e?.message || ''} ${e?.code || ''} ${e?.error || ''}`);
@@ -159,11 +168,12 @@
     async function atualizarPelaConta(c, rec, forcar) {
       const f = await lerFicha(c, rec.nuvem.pid);
       // Mudou algo aqui enquanto baixava: vira conflito em vez de apagar a mudança.
-      if (!forcar && (pendente(rec) || (S.rec === rec && S.salvando))) { rec.nuvem.conflito = { rev: f.rev, em: f.em }; await FG.dbPut(rec); return false; }
+      if (!forcar && (pendente(rec) || salvandoAqui(rec))) { rec.nuvem.conflito = { rev: f.rev, em: f.em }; await FG.dbPut(rec); return false; }
       await FG.guardarVersao(rec, 'Antes de atualizar pela conta');
       aplicarDaConta(rec, f);
       await FG.dbPut(rec);
-      if (S.rec === rec) await FG.abrir(rec.id, true);
+      // Aberta nesta janela ou em outra: lá ela recarrega com a versão da conta.
+      if (abertaEmJanela(rec)) await FG.abrir(rec.id, true);
       return true;
     }
     async function baixarNova(c, p) {
@@ -194,7 +204,7 @@
       const foto = op.ficha || rec.data;
       const marca = op.ficha ? rec.nuvem.enviado : (foto?.updatedAt || '');
       N.enviando.add(rec.id);
-      if (S.rec === rec) FG.marcarSalvo();
+      marcarNa(rec);
       let resultado = null;
       try {
         const ficha = await paraConta(c, foto);
@@ -220,7 +230,7 @@
         else toast(N.erro);
       } finally {
         N.enviando.delete(rec.id);
-        if (S.rec === rec) FG.marcarSalvo();
+        marcarNa(rec);
         if (S.drawer?.tipo === 'nuvem') FG.renderCamada();
       }
       if (ligada(rec) && pendente(rec) && !rec.nuvem.conflito && !N.erro) agendar(rec, 600);
@@ -239,12 +249,14 @@
       FG.dbPut(rec);
       if (aviso) toast(aviso);
     }
+    // Ficha de outra conta (computador compartilhado) sai de todas as janelas.
     async function garantirAtualVisivel() {
-      if (S.rec && !visivel(S.rec)) {
-        const v = FG.listaVisivel();
-        if (v[0]) await FG.abrir(v[0].id, true);
+      emCadaJanela(() => {
+        if (!S.rec || visivel(S.rec)) return;
+        const v = FG.listaVisivel().find(r => !FG.janelaDe?.(r.id));
+        if (v) FG.abrir(v.id, true);
         else { S.M = null; S.rec = null; S.atual = null; S.drawer = null; }
-      }
+      });
     }
     function sincronizar(forcar) {
       if (!S.dados) return Promise.resolve();
@@ -265,7 +277,7 @@
             if (!p) { desligar(rec, `${rec.nome} não está mais na sua conta. A ficha ficou só neste aparelho.`); mudou = true; continue; }
             if (p.ficha_revisao !== rec.nuvem.rev) {
               if (!p.ficha_salva_em) { desligar(rec, `A ficha de ${rec.nome} foi tirada da conta em outro aparelho. Aqui ela ficou só neste aparelho.`); mudou = true; continue; }
-              if (rec.nuvem.conflito || pendente(rec) || (S.rec === rec && S.salvando)) {
+              if (rec.nuvem.conflito || pendente(rec) || salvandoAqui(rec)) {
                 rec.nuvem.conflito = { rev: p.ficha_revisao, em: p.ficha_salva_em };
                 await FG.dbPut(rec);
               } else if (await atualizarPelaConta(c, rec)) toast(`${rec.nome} atualizado com a versão da conta.`);
@@ -288,8 +300,10 @@
           N.sincronizando = null;
         }
         await garantirAtualVisivel();
-        if (mudou) FG.renderAgora(); else FG.marcarSalvo();
-        if (S.drawer?.tipo === 'nuvem') FG.renderCamada();
+        emCadaJanela(() => {
+          if (mudou) FG.renderAgora(); else FG.marcarSalvo();
+          if (S.drawer?.tipo === 'nuvem') FG.renderCamada();
+        });
       })();
       return N.sincronizando;
     }
@@ -436,7 +450,7 @@
       P.online?.recarregarMeus?.();
     });
     function layerForm() {
-      const box = document.querySelector('.os-ficha .fg-layer [data-nuvem-form]');
+      const box = FG.camada ? FG.camada().querySelector('[data-nuvem-form]') : document.querySelector('.os-ficha .fg-layer [data-nuvem-form]');
       if (!box) return null;
       const out = {};
       box.querySelectorAll('input,select').forEach(i => { out[i.name] = i.type === 'checkbox' ? i.checked : i.value; });
@@ -503,13 +517,13 @@
       N.lista = null; N.ultimaSync = 0; N.erro = null;
       if (!S.dados) return;
       await garantirAtualVisivel();
-      FG.renderAgora();
+      emCadaJanela(() => FG.renderAgora());
       sincronizar(true);
     });
     // Voltou para a aba ou a conexão voltou: confere a conta e envia o que ficou pendente.
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && P.api.WM?.isOpen?.('ficha')) sincronizar(); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Object.values(P.api.WM?.wins || {}).some(w => /^ficha(-\d+)?$/.test(w.id) && w.open)) sincronizar(); });
     window.addEventListener('online', () => { N.erro = null; sincronizar(true); });
-    window.addEventListener('pagehide', () => { if (S.rec && pendente(S.rec)) enviar(S.rec); });
+    window.addEventListener('pagehide', () => { emCadaJanela(() => { if (S.rec && !S.rec.temporaria && pendente(S.rec)) enviar(S.rec); }); });
   }
 
   if (window.FichaGuia) iniciar();

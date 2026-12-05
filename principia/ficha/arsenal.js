@@ -170,9 +170,11 @@
       if (!origem || ev.target.closest('[data-a="consumir"]') || !['ArrowLeft','ArrowRight'].includes(ev.key)) return;
       ev.preventDefault();
       const grupo = origem.parentElement.dataset.baralho;
+      // Com várias fichas abertas, procura só na janela desta carta.
+      const raiz = origem.closest('.os-ficha') || document;
       mover(origem, ev.key === 'ArrowLeft' ? origem.previousElementSibling : origem.nextElementSibling);
       requestAnimationFrame(() => {
-        const carta = document.querySelector('[data-baralho="' + grupo + '"] [data-ordem="' + CSS.escape(origem.dataset.ordem) + '"]');
+        const carta = raiz.querySelector('[data-baralho="' + grupo + '"] [data-ordem="' + CSS.escape(origem.dataset.ordem) + '"]');
         (carta?.matches('button') ? carta : carta?.querySelector('[data-a="abrir-item"]'))?.focus();
       });
     });
@@ -330,7 +332,7 @@
     acoes['busca-lib'] = el => {
       S.buscaLib = el.value;
       clearTimeout(acoes._libT);
-      acoes._libT = setTimeout(() => { FG.renderAgora(); const campo = document.querySelector('#osFichaBody [data-a="busca-lib"]'); if (campo) { campo.focus(); campo.setSelectionRange(campo.value.length, campo.value.length); } }, 220);
+      acoes._libT = setTimeout(() => { FG.renderAgora(); const campo = FG.achar ? FG.achar('[data-a="busca-lib"]') : document.querySelector('#osFichaBody [data-a="busca-lib"]'); if (campo) { campo.focus(); campo.setSelectionRange(campo.value.length, campo.value.length); } }, 220);
     };
     acoes['lib-por'] = el => {
       const M = S.M, t = M.libraryItemById(el.dataset.id);

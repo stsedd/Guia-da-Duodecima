@@ -757,10 +757,11 @@
       if (act === 'adm-ver-ficha') {
         const p = S.adm.personagens.find(x => x.id === id);
         try {
-          await A.openUtil('ficha', null);
+          // Cada personagem abre numa janela própria (a principal, se estiver vazia; a mesma, se já estiver aberto).
+          if (!window.FichaGuia?.mostrar) await A.openUtil('ficha', null);
           const dados = await window.FichaGuia?.nuvem?.lerFichaDaConta?.(id);
           if (!dados) throw new Error('Não consegui abrir esta ficha.');
-          await window.FichaGuia.abrirTemporaria(dados, (p?.jogador_id ? 'de ' + arroba(p.jogador_id) : 'sem jogador') + ' · só leitura');
+          await window.FichaGuia.abrirTemporaria(dados, (p?.jogador_id ? 'de ' + arroba(p.jogador_id) : 'sem jogador') + ' · só leitura', 'conta:' + id);
         } catch (err) { toast(msgErro(err)); }
         return;
       }
