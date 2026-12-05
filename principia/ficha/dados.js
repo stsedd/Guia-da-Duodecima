@@ -276,8 +276,9 @@ const BASE_MAGIC = {
   highCircleUses: {6:2,7:2,8:1,9:1},
   divineAbilityProgression: {
     magicalCharacterDefaultMaximumStake: 29,
-    magicalAffinityDeities: ['jano','libitina','trivia','somnia'],
-    additionalAcceptedAliases: ['janus','somnium'],
+    // Reserva (o Core manda a lista em magia.json). Somnium = deuses do sonho: Somnos, Somnia, Fântaso e Fobetor (Staff, 04/12/2026).
+    magicalAffinityDeities: ['jano','libitina','trivia','somnos','somnia','fantaso','fobetor'],
+    additionalAcceptedAliases: ['janus','somnium','somnus','phantasos','phantasus','phobetor'],
     exemptPassiveAbilities: true,
     exemptFirstActiveAbilities: 4,
     magicalAffinityMaximumStake: 30
@@ -377,7 +378,11 @@ function montar(bundle, origem) {
       sacrificeEnergyEach: Number(magicCore.sacrificeEnergyEach ?? BASE_MAGIC.sacrificeEnergyEach ?? 25),
       sacrificeCanGoBelowZero: magicCore.canReduceBelowZero !== false,
       divineBonusesSacrificable: magicCore.divineBonusesSacrificable === true,
-      sacrificialAttributes: [...(magicCore.sacrificialAttributes || ['for', 'des', 'con'])]
+      sacrificialAttributes: [...(magicCore.sacrificialAttributes || ['for', 'des', 'con'])],
+      // Quem passa da segunda estaca sendo mágico vem do Core (magia.json); sem ele, vale a reserva acima.
+      divineAbilityProgression: Array.isArray(bundle.magic?.divineAbilityProgression?.magicalAffinityDeities)
+        ? { ...BASE_MAGIC.divineAbilityProgression, ...bundle.magic.divineAbilityProgression }
+        : BASE_MAGIC.divineAbilityProgression
     },
     roma: BASE_ROMA,
     familiars: BASE_FAMILIARS,

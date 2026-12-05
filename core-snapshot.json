@@ -57897,17 +57897,30 @@
         "jano",
         "libitina",
         "trivia",
-        "somnia"
+        "somnos",
+        "somnia",
+        "fantaso",
+        "fobetor"
       ],
       "additionalAcceptedAliases": [
         "janus",
-        "somnium"
+        "somnium",
+        "somnus",
+        "phantasos",
+        "phantasus",
+        "phobetor"
+      ],
+      "somniumDeities": [
+        "somnos",
+        "somnia",
+        "fantaso",
+        "fobetor"
       ],
       "exemptPassiveAbilities": true,
       "exemptFirstActiveAbilities": 4,
       "magicalAffinityMaximumStake": 30,
       "appliesToInheritedAbilitySource": true,
-      "note": "Proles de Jano, Libitina, Trívia e Somnium podem evoluir passivas e quatro primeiras habilidades divinas até a estaca 30, mesmo quando aprendem magia; outras proles mágicas permanecem na segunda estaca (29)."
+      "note": "Proles de Jano, Libitina, Trívia e Somnium (os deuses do sonho: Somnos, Somnia, Fântaso e Fobetor) podem evoluir passivas e quatro primeiras habilidades divinas até a estaca 30, mesmo quando aprendem magia; outras proles mágicas permanecem na segunda estaca (29)."
     },
     "rules": {
       "access": "Um personagem torna-se mágico quando recebe o primeiro círculo; qualquer origem pode despertar magia mediante história, missão, evento, treinamento especial ou recompensa.",

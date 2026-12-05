@@ -98,7 +98,7 @@
   ));
   rules.push(section('poder-divino','XVI','Magia e habilidades divinas',
     p('Magias não substituem poderes concedidos pelo deus do personagem. Produzir um resultado semelhante não elimina regras, custos, componentes, limites ou consequências.')+
-    card('Limite de estacas para mágicos',p('Por padrão, personagens mágicos só podem evoluir habilidades divinas até a <strong>segunda estaca (29)</strong>. Há uma exceção de afinidade mágica: <strong>Jano, Libitina, Trívia e Somnium</strong> podem manter <strong>todas as passivas e as quatro primeiras habilidades ativas até a estaca 30</strong>, mesmo após aprender magia. Outras habilidades seguem a limitação normal.'))+
+    card('Limite de estacas para mágicos',p('Por padrão, personagens mágicos só podem evoluir habilidades divinas até a <strong>segunda estaca (29)</strong>. Há uma exceção de afinidade mágica: <strong>Jano, Libitina, Trívia e Somnium</strong> (os deuses do sonho: Somnos, Somnia, Fântaso e Fobetor) podem manter <strong>todas as passivas e as quatro primeiras habilidades ativas até a estaca 30</strong>, mesmo após aprender magia. Outras habilidades seguem a limitação normal.'))+
     p('Aprender a controlar água não transforma alguém em filho de Netuno. Magia de fogo não confere parentesco com Vulcano, necromancia não concede autoridade sobre o Submundo e adivinhação não obriga os deuses a responder.')+
     p('O conhecimento mágico permanece sob o olhar das divindades relacionadas a ele; interferir em seus domínios pode produzir consequências narrativas.')
   ));
