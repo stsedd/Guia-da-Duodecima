@@ -533,17 +533,22 @@
       const ganho = (atual, max, mais) => Math.max(0, Math.min(max, atual + mais) - atual);
       const lista = (itens) => itens.filter(Boolean).map(x => `<li>${x}</li>`).join('') || '<li>Nada a recuperar agora.</li>';
       const nomes = l => l.slice(0, 4).map(a => esc(a.name)).join(', ') + (l.length > 4 ? ` e mais ${l.length - 4}` : '');
+      // Bênção de Rebento com uso por descanso (ou por rodada) também volta.
+      const bencao = FG.bencao?.daFicha?.(M);
+      const bencaoVolta = bencao?.usage && ['rest', 'round'].includes(bencao.usage.reset) && (Number(s.rebentoBlessingUses?.[bencao.id]) || 0) > 0 ? `Bênção de volta: ${esc(bencao.name)}` : '';
       return {
         curto: lista([
           `<b>+${ganho(s.currentHp, hpM, hpC)} HP</b> <small>(${s.currentHp} → ${Math.min(hpM, s.currentHp + hpC)} de ${hpM})</small>`,
           enM > 0 ? `<b>+${ganho(s.currentEnergy, enM, enC)} Energia</b> <small>(${s.currentEnergy} → ${Math.min(enM, s.currentEnergy + enC)} de ${enM})</small>` : '',
-          curtas.length ? `Usos de volta: ${nomes(curtas)}` : ''
+          curtas.length ? `Usos de volta: ${nomes(curtas)}` : '',
+          bencaoVolta
         ]),
         longo: lista([
           `<b>HP completo</b> <small>(${s.currentHp} → ${hpM})</small>`,
           enM > 0 ? `<b>Energia completa</b> <small>(${s.currentEnergy} → ${enM})</small>` : '',
           usadas.length ? `Todos os usos de volta: ${nomes(usadas)}` : 'Todos os usos limitados de volta',
-          altos ? `Círculos altos liberados (${altos} uso${altos === 1 ? '' : 's'})` : ''
+          altos ? `Círculos altos liberados (${altos} uso${altos === 1 ? '' : 's'})` : '',
+          bencaoVolta
         ])
       };
     }
@@ -566,6 +571,7 @@
       if (!v || S.M !== M) return;
       await guardarVersao(S.rec, 'Antes do descanso ' + v);
       if (v === 'curto') M.shortRest(); else M.longRest();
+      if (FG.bencao?.recarregar?.(M, 'descanso')) { FG.salvar(); FG.render(); }
     };
 
     function abas() {
@@ -575,7 +581,7 @@
         poderes: (set?.passives?.length || 0) + (set?.actives?.length || 0),
         arsenal: (s.weapons?.length || 0) + (s.inventory?.items?.length || 0) + (s.armor?.equipped ? 1 : 0) + (s.shield?.equipped ? 1 : 0),
         magia: s.magic?.enabled ? (s.magic.spells || []).length : 0,
-        companheiros: (s.familiars?.entries || []).length,
+        companheiros: (s.familiars?.entries || []).length + (Array.isArray(s.automatons) ? s.automatons.length : 0),
         // Na Visão geral, o número avisa o que ainda dá para gastar (pontos de atributo e talentos padrão).
         geral: Math.max(0, M.remainingLevelPoints() || 0) + Math.max(0, (M.talentSlotsEarned() || 0) - (M.standardTalentsUsed() || 0))
       };

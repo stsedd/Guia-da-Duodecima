@@ -557,3 +557,47 @@ html[data-theme="light"] .os-ficha{--fg-accent:#b10e24;--fg-gold:#a77a1e;--fg-ok
 .fg-leg-barra{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px}
 .fg-leg-n{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:4px;padding:0 5px;border-radius:9px;background:#fff;color:var(--fg-accent);font:800 11px/1 Inter,system-ui,sans-serif}
 .fg-leg-hab{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;line-height:1.45;color:var(--os-win-muted)}
+/* Bênção de Rebento (bencaos.js): carta dourada própria na aba Poderes, faixa na gaveta das habilidades tocadas. */
+.fg-bencao{display:grid;grid-template-columns:172px minmax(0,1fr);gap:18px;align-items:start;padding:14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--fg-gold) 45%,var(--os-win-line));background:linear-gradient(120deg,color-mix(in srgb,var(--fg-gold) 12%,transparent),transparent 60%)}
+.fg-bencao-info{display:flex;flex-direction:column;gap:8px;min-width:0}
+.fg-bencao-info h3{margin:0;font:700 22px/1.15 Cinzel,"Playfair Display",Georgia,serif}
+.fg-bencao-info p{margin:0;font-size:13.5px;line-height:1.55}
+.fg-bencao-lista{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:13px;line-height:1.45}
+.fg-bencao-lista .fg-btn{margin-left:4px;vertical-align:middle}
+.fg-bencao-usos{border-color:color-mix(in srgb,var(--fg-gold) 45%,var(--os-win-line))}
+.fg-card--bencao{box-shadow:0 14px 30px rgba(0,0,0,.4),inset 0 0 0 2px rgba(217,180,90,.75),inset 0 0 26px rgba(217,180,90,.18)}
+.fg-card--bencao:hover{box-shadow:0 26px 50px rgba(0,0,0,.55),inset 0 0 0 2px rgba(217,180,90,.95),inset 0 0 30px rgba(217,180,90,.25)}
+.fg-card-tiers i.ouro{background:var(--fg-gold)}
+.fg-card-bencao{position:absolute;left:9px;top:31px;z-index:2;padding:3px 6px;border-radius:5px;border:1px solid #d9b45a;background:rgba(13,9,10,.78);color:#d9b45a;font:800 8.5px/1 Archivo,Inter,sans-serif;font-stretch:120%;letter-spacing:.16em;text-transform:uppercase}
+.fg-bencao-faixa{display:flex;flex-direction:column;gap:6px;padding:11px 13px;border-radius:12px;border:1px solid color-mix(in srgb,var(--fg-gold) 55%,transparent);background:color-mix(in srgb,var(--fg-gold) 10%,transparent)}
+.fg-bencao-faixa>span{font:800 10.5px/1.2 Archivo,Inter,sans-serif;font-stretch:120%;letter-spacing:.14em;text-transform:uppercase;color:var(--fg-gold)}
+.fg-bencao-faixa p{margin:0;font-size:13.5px;line-height:1.5}
+.fg-bencao-faixa .fg-btn{align-self:flex-start}
+.fg-bencao-mais{font-style:normal;font-weight:700;color:var(--fg-gold);white-space:nowrap}
+/* Variantes do Core (chassis do Autômato e afins) e autômatos na aba Companheiros (automatos.js). */
+.fg-var{display:flex;flex-direction:column;gap:8px}
+.fg-var-item{border:1px solid var(--os-win-line);border-radius:12px;padding:0 12px;background:var(--os-win-soft)}
+.fg-var-item>summary{display:flex;align-items:baseline;gap:10px;padding:11px 0;cursor:pointer;list-style:none}
+.fg-var-item>summary::-webkit-details-marker{display:none}
+.fg-var-item>summary::before{content:"+";font:700 14px/1 Inter,sans-serif;color:var(--fg-gold);width:12px}
+.fg-var-item[open]>summary::before{content:"\2212"}
+.fg-var-item>summary b{font:700 15px/1.2 Cinzel,"Playfair Display",Georgia,serif}
+.fg-var-item>summary small{margin-left:auto;color:var(--os-win-muted);font-size:12px}
+.fg-var-item[open]{padding-bottom:12px}
+.fg-var-item p{margin:0 0 8px;font-size:13.5px;line-height:1.5}
+div.fg-var-item{padding:12px}
+.fg-var-stats{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+.fg-var-stats span{display:flex;flex-direction:column;gap:2px;min-width:90px;padding:8px 10px;border-radius:10px;border:1px solid var(--os-win-line);background:var(--os-win-bg)}
+.fg-var-stats small{font:800 9.5px/1 Archivo,Inter,sans-serif;font-stretch:120%;letter-spacing:.14em;text-transform:uppercase;color:var(--os-win-muted)}
+.fg-var-stats b{font:400 24px/1 Anton,Impact,sans-serif}
+.fg-var-stats em{font-style:normal;font-size:11.5px;color:var(--os-win-muted)}
+.fg-var-tracos{margin:0 0 8px;padding-left:18px;font-size:13px;line-height:1.5}
+.fg-var-hab{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.fg-var-hab>b{font:700 13.5px/1.2 Inter,sans-serif}
+.fg-var-hab p{margin:0}
+.fg-var-tiers{display:flex;flex-direction:column;gap:6px}
+.fg-var-tiers:not(:has(.is-now)) .fg-tier{opacity:1}
+.fg-auto-meta{display:flex;flex-wrap:wrap;gap:6px;font-size:12px;color:var(--os-win-muted)}
+.fg-auto-meta span{padding:3px 8px;border-radius:999px;border:1px solid var(--os-win-line)}
+.fg-auto-meta .fg-auto-off{border-color:var(--fg-accent);color:var(--fg-accent)}
+@container (max-width:760px){.fg-bencao{grid-template-columns:1fr}.fg-bencao-carta{max-width:180px}}

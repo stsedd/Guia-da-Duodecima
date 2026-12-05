@@ -51,6 +51,7 @@
         ${M.abilityInDeck(a) ? `<span class="fg-card-star" title="Na mão">${ICO.star}</span>` : ''}
         <span class="fg-card-body"><b>${esc(a.name)}</b><small>${esc(resumoCarta(M, a))}</small></span>
         ${a.legacyFrom ? `<span class="fg-card-src">Legado · ${esc(FG.godDe(a.legacyFrom)?.name || '')}</span>` : ''}
+        ${FG.bencao?.daHabilidade?.(M, a)?.length ? '<span class="fg-card-bencao" title="Alterada pela bênção de Rebento">Bênção</span>' : ''}
         <span class="fg-card-tiers" aria-hidden="true">${faixas}</span>
       </button>`;
     };
@@ -75,6 +76,7 @@
               <input class="fg-in" type="search" data-a="busca-poder" data-vivo value="${esc(f.q)}" placeholder="Buscar habilidade" aria-label="Buscar habilidade" style="width:200px">
             </div>
           </div>
+          ${FG.bencao?.secao?.(c) || ''}
           ${alvo.length ? `<div class="fg-rows">${alvo.map(r => `<div class="fg-row"><div class="fg-row-main"><b>${esc(r.name)}</b><small>Recurso de alvo${r.reset?.text ? ' · zera: ' + esc(r.reset.text) : ''}</small></div><div class="fg-stepper"><button type="button" data-a="recurso" data-key="${esc(M.resourceKey(r))}" data-d="-1" aria-label="Menos 1">−</button><b>${M.resourceValue(r)}</b><button type="button" data-a="recurso" data-key="${esc(M.resourceKey(r))}" data-d="1" aria-label="Mais 1">+</button><small class="fg-muted">/ ${M.resourceMaxFor(r)}</small></div></div>`).join('')}</div>` : ''}
           ${visiveis.length ? `<div class="fg-deck">${visiveis.map((a, i) => FG.carta(c, a, { atraso: Math.min(i * 35, 700) + 'ms' })).join('')}</div>` : '<p class="fg-empty-line">Nenhuma carta com esse filtro.</p>'}
           <p class="fg-muted" style="font-size:12.5px">Toque numa carta para ver o texto completo, mexer nas estacas e usar. Os três traços na base da carta mostram a faixa de estacas atual.</p>
@@ -94,6 +96,7 @@
           if (b.type === 'description') { if (b.text && b.text !== a.summary) out.push(`<div class="fg-text">${estruturado(b.text) ? rico(b.text) : `<p>${esc(b.text)}</p>`}</div>`); }
           else if (b.type === 'note') out.push(estruturado(b.text) ? `<div class="fg-text fg-text--rico">${rico(b.text)}</div>` : `<p class="fg-note">${esc(b.text || '')}</p>`);
           else if (b.type === 'tiers') out.push(faixas(b.items || [], est, b.label));
+          else if (b.type === 'variants') out.push(variantes(M, a, b, est));
           else if (b.type === 'list' || Array.isArray(b.items)) out.push(`<div class="fg-text">${b.title || b.label ? `<b class="fg-label">${esc(b.title || b.label)}</b>` : ''}<ul>${(b.items || []).map(x => `<li>${esc(typeof x === 'string' ? x : (x.text || x.label || x.name || ''))}</li>`).join('')}</ul></div>`);
           else if (b.text) out.push(`<div class="fg-text">${b.title ? `<b class="fg-label">${esc(b.title)}</b>` : ''}${estruturado(b.text) ? rico(b.text) : `<p>${esc(b.text)}</p>`}</div>`);
         }
@@ -112,6 +115,33 @@
       }).join('')}</div>`;
     }
     let M2 = null;
+    // Variantes do Core (chassis do Autômato, heranças de Cimopoleia…): cada uma com descrição, números,
+    // traços, faixas e habilidades próprias. Se a habilidade não tem estacas próprias (Autômato: cada chassi
+    // tem as suas), as faixas aparecem todas, sem marcar a atual.
+    function variantes(M, a, b, est) {
+      M2 = M;
+      const auto = !!FG.automatos?.ehAutomato?.(M, a);
+      const e = a.tiers || (a.coreBlocks || []).some(x => x.type === 'tiers') ? est : -1;
+      const itens = b.items || [];
+      const resumo = v => {
+        if (!v.stats) return '';
+        const vida = auto ? FG.automatos.vidaChassi(M, v)?.total : null;
+        return [vida != null ? `Vida ${vida}` : '', v.stats.defense != null ? `Defesa ${v.stats.defense}` : ''].filter(Boolean).join(' · ');
+      };
+      return `<div class="fg-var">${b.label ? `<b class="fg-label">${esc(b.label)}</b>` : ''}${itens.map(v => `<details class="fg-var-item"${itens.length === 1 ? ' open' : ''}>
+          <summary><b>${esc(v.name || v.label || v.id)}</b>${resumo(v) ? `<small>${esc(resumo(v))}</small>` : ''}</summary>
+          ${v.description ? `<p>${esc(v.description)}</p>` : ''}
+          ${auto ? FG.automatos.statsChassi(M, v) : ''}
+          ${(v.traits || []).length ? `<ul class="fg-var-tracos">${v.traits.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+          ${(v.tiers || []).length ? faixas(v.tiers, e) : ''}
+          ${(v.abilities || []).length && FG.automatos ? FG.automatos.habilidadesChassi(M, v, e < 0 ? null : e, auto) : ''}
+        </details>`).join('')}</div>`;
+    }
+    function caixaAutomatos(M, a) {
+      if (!FG.automatos?.ehAutomato?.(M, a)) return '';
+      const n = FG.automatos.lista(M).length;
+      return `<div class="fg-row"><div class="fg-row-main"><b>Autômatos construídos: ${n}</b><small>Vida, estacas e estado de cada um ficam na aba Companheiros.</small></div><button class="fg-btn fg-btn--sm" type="button" data-a="aba" data-aba="companheiros">Ver autômatos</button></div>`;
+    }
 
     FG.gavetas.habilidade = (c, d) => {
       const { M, s } = c;
@@ -128,6 +158,8 @@
       const escolhas = M.abilityChoiceDefs(a);
       const recursos = M.abilityResourcesFor ? M.abilityResourcesFor(a) : [];
       const naMao = M.abilityInDeck(a);
+      // Bênção de Rebento com DT fixa (Charme Infalível): a DT da habilidade passa a ser a da bênção.
+      const dtBencao = FG.bencao?.daHabilidade?.(M, a)?.find(e => e.type === 'abilityDc') || null;
       const meta = a._tipo === 'ativa' ? `Nível ${a.level} · ${Number(a.cost) || 0} EN` : (a.tiers || (a.coreBlocks || []).some(b => b.type === 'tiers') ? 'Evolui com estacas' : 'Efeito fixo');
       const slugs = window.PRINCIPIA?.api?.deitySlugs?.();
       const slug = slugs?.get?.(a.sourceGodId || s.godId);
@@ -139,15 +171,17 @@
         <div class="fg-drawer-body">
           <h3>${esc(a.name)}</h3>
           ${a.legacyFrom && FG.linhagem ? `<p class="fg-leg-hab">${esc(FG.linhagem.origemDe(M, a))} <button class="fg-btn fg-btn--sm fg-btn--ghost" type="button" data-a="abrir-legado">Trocar</button></p>` : ''}
+          ${FG.bencao?.naHabilidade?.(c, a) || ''}
           ${a.summary ? `<p style="color:var(--os-win-muted)">${esc(a.summary)}</p>` : ''}
           ${a.tiers || (a.coreBlocks || []).some(b => b.type === 'tiers') ? `<div class="fg-box" style="display:flex;flex-direction:column;gap:8px">
             <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="fg-label">Estacas desta habilidade</span><b class="fg-anton" style="font-size:24px">${est} <small class="fg-muted" style="font:600 13px Inter">/ ${maxEst}</small></b></div>
             <input type="range" min="0" max="${maxEst}" value="${est}" data-a="estacas" data-vivo data-key="${esc(key)}" aria-label="Estacas de ${esc(a.name)}">
           </div>` : ''}
-          ${M.hasSheetCasting() ? `<details class="fg-box"><summary class="fg-label">DT desta habilidade · ${M.castDT(key)}</summary><div class="fg-form">
+          ${M.hasSheetCasting() ? `<details class="fg-box"><summary class="fg-label">DT desta habilidade · ${dtBencao ? `${dtBencao.dc} (bênção)` : M.castDT(key)}</summary><div class="fg-form">
             <label class="fg-field"><span>Bônus específico da DT</span><input type="number" step="1" data-a="campo" data-tipo="int" data-calc data-path="abilityDtAdjustments.${esc(key)}.bonus" value="${Number(s.abilityDtAdjustments?.[key]?.bonus)||0}"></label>
             <label class="fg-field"><span>Fonte do bônus</span><input data-a="campo" data-path="abilityDtAdjustments.${esc(key)}.source" value="${esc(s.abilityDtAdjustments?.[key]?.source||'')}" placeholder="Herança ou habilidade"></label></div></details>` : ''}
           ${blocos(M, a, est)}
+          ${caixaAutomatos(M, a)}
           ${regra ? `<div class="fg-row"><div class="fg-row-main"><b>Usos</b><small>${regra.max} por ${esc(regra.label)}</small></div><div class="fg-stepper"><button type="button" data-a="usos" data-key="${esc(key)}" data-d="-1" aria-label="Menos um uso">−</button><b>${usos}</b><button type="button" data-a="usos" data-key="${esc(key)}" data-d="1" aria-label="Mais um uso">+</button><small class="fg-muted">/ ${regra.max}</small></div></div>` : ''}
           ${escolhas.map(ch => {
             const ops = M.choiceOptions(a, ch), lim = M.choiceLimit(a, ch), esc2 = M.chosenFor(a, ch);
@@ -255,7 +289,7 @@
         if (n.matches('.fx-avisos li')) return `⚠ ${n.textContent.trim()}`;
         return (n.tagName === 'LI' ? '• ' : '') + n.textContent.trim();
       };
-      const linhas = [a.summary || '', ...[...tmp.querySelectorAll('p, li, .fg-tier, .fx-h')].map(linha)]
+      const linhas = [a.summary || '', ...[...tmp.querySelectorAll('p, li, .fg-tier, .fx-h')].map(linha), FG.bencao?.linhaMesa?.(M, a) || '']
         .map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
       const temEstacas = a.tiers || (a.coreBlocks || []).some(b => b.type === 'tiers');
       const img = arte(M, a);

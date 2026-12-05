@@ -221,8 +221,15 @@
       s.receivedEffects = s.receivedEffects.filter((e,i) => i !== Number(el.dataset.index));
       salvarDesenhar(false);
     };
-    acoes['efeito-rodada'] = () => { window.FichaEfeitos.advance(FG.S.M.state); salvarDesenhar(false); };
+    acoes['efeito-rodada'] = () => { window.FichaEfeitos.advance(FG.S.M.state); FG.bencao?.recarregar?.(FG.S.M, 'rodada'); salvarDesenhar(false); };
 
+    // Bênção de Rebento com imunidade (Dádiva do Terror): avisa embaixo das condições.
+    function imunidades(M, D) {
+      const nomes = (D.system.conditions || []).filter(x => FG.bencao?.imune?.(M, x.name)).map(x => x.name);
+      if (!nomes.length) return '';
+      const b = FG.bencao.daFicha(M);
+      return `<p class="fg-muted" style="font-size:12.5px;margin:0">Imune a ${esc(nomes.join(' e '))} pela bênção <button class="fg-btn fg-btn--sm fg-btn--ghost" type="button" data-a="bencao">${esc(b.name)}</button></p>`;
+    }
     function estado(c) {
       const { M, s, D } = c;
       const conds = (s.conditions || []).map(n => {
@@ -250,8 +257,9 @@
         ${morte}
         <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">${conds || '<span class="fg-muted" style="font-size:13px">Nenhuma condição ativa.</span>'}</div>
         <div style="display:flex;gap:8px">
-          <select class="fg-in" data-a="condicao-por" aria-label="Adicionar condição"><option value="">Adicionar condição…</option>${disponiveis.map(x => `<option>${esc(x.name)}</option>`).join('')}</select>
+          <select class="fg-in" data-a="condicao-por" aria-label="Adicionar condição"><option value="">Adicionar condição…</option>${disponiveis.map(x => `<option${FG.bencao?.imune?.(M, x.name) ? ' disabled' : ''}>${esc(x.name)}${FG.bencao?.imune?.(M, x.name) ? ' (imune)' : ''}</option>`).join('')}</select>
         </div>
+        ${imunidades(M, D)}
         ${recebidos(c)}
         <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center">
           <div><span class="fg-label">Exaustão</span><div class="fg-stepper"><button type="button" data-a="exaustao" data-d="-1" aria-label="Menos exaustão">−</button><b>${s.exhaustion || 0}</b><button type="button" data-a="exaustao" data-d="1" aria-label="Mais exaustão">+</button><small class="fg-muted">/ 6</small></div></div>
@@ -409,7 +417,12 @@
       m.expertise = !m.expertise;
       salvarDesenhar();
     };
-    acoes['condicao-por'] = el => { if (!el.value) return; FG.S.M.toggleCondition(el.value, true); };
+    acoes['condicao-por'] = el => {
+      if (!el.value) return;
+      const b = FG.bencao?.imune?.(FG.S.M, el.value);
+      if (b) { window.PRINCIPIA.api.toast(`Imune a ${el.value} pela bênção ${b.name}.`); el.value = ''; return; }
+      FG.S.M.toggleCondition(el.value, true);
+    };
     acoes['condicao-tirar'] = el => FG.S.M.toggleCondition(el.dataset.nome, false);
     acoes.exaustao = el => { const s = FG.S.M.state; s.exhaustion = FG.clamp((s.exhaustion || 0) + Number(el.dataset.d), 0, 6); salvarDesenhar(); };
     acoes.fortuna = el => { const s = FG.S.M.state; s.fortunaBlessing = el.checked; s.fortunaBlessingMonth = el.checked ? FG.S.M.currentMonthKey() : ''; salvarDesenhar(); };

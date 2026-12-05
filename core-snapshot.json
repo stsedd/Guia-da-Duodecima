@@ -26,7 +26,8 @@
       "aliases": "data/aliases.json",
       "magic": "data/magia.json",
       "godsSupplement": "data/proles-2026-10.json",
-      "abilityAdjustments": "data/ajustes-habilidades-2026-11.json"
+      "abilityAdjustments": "data/ajustes-habilidades-2026-11.json",
+      "rebentoBlessings": "data/bencaos-rebentos.json"
     },
     "notes": [
       "15/11: regras completas de magia, exceções de estaca 30 para proles mágicas, +2 resistência de forja de Vulcano e cinco revisões de habilidades em camada canônica de ajustes.",
@@ -58996,6 +58997,128 @@
     "policy": {
       "alati": "Reformulação futura: não editar habilidades Alati nesta atualização."
     }
+  },
+  "rebentoBlessings": {
+    "schemaVersion": 1,
+    "updatedAt": "2026-12-05",
+    "title": "Bênçãos dos Rebentos",
+    "rules": {
+      "onePerRebento": true,
+      "decidedBy": "Consenso da Staff, com base nos feitos que levaram o personagem ao ápice de Rebento de Roma Aeterna.",
+      "rarelyFromParent": "A bênção raramente vem do próprio parente divino; quando vem, diz muito sobre a trajetória do personagem (por exemplo, quem é ligado à Religio e ascendeu a sacerdote recebe a bênção do seu deus).",
+      "affinity": "Quanto maior a afinidade com um deus, maior a probabilidade de receber a bênção dele."
+    },
+    "effectTypes": {
+      "abilityDc": "A habilidade indicada passa a usar a DT fixa informada.",
+      "conditionImmunity": "As condições indicadas (ids de data/condicoes.json) não afetam o personagem.",
+      "conditionalResistance": "Resistência a dano enquanto a situação descrita durar; a ficha só lembra, não aplica sozinha.",
+      "construct": "Autômatos da habilidade indicada recebem HP e dano adicionais.",
+      "healingEcho": "Lembrete nas habilidades curativas listadas."
+    },
+    "blessings": [
+      {
+        "id": "charme-infalivel",
+        "name": "Charme Infalível",
+        "deityId": "venus",
+        "deityName": "Vênus",
+        "character": {
+          "name": "Cerise Mae Augustus",
+          "aliases": ["Cherry Mae Augustus"],
+          "godId": "venus"
+        },
+        "grantedAt": "2026-12-05",
+        "text": "Quando utilizar a habilidade Sugestão, sua DT passa a ser 30 e ignora críticos. A única forma de o alvo não ceder por completo é bater esse valor.",
+        "effects": [
+          { "type": "abilityDc", "godId": "venus", "abilityId": "sugestao", "dc": 30, "ignoresCriticals": true }
+        ]
+      },
+      {
+        "id": "dadiva-do-terror",
+        "name": "Dádiva do Terror",
+        "deityId": "metus",
+        "deityName": "Metus",
+        "character": {
+          "name": "Cassius C. Augustus",
+          "aliases": ["Cassius Caesar Augustus", "Cassuius Caesar Augustus"],
+          "godId": "fobetor"
+        },
+        "grantedAt": "2026-12-05",
+        "text": "Quando uma criatura com a condição Amedrontada começar o turno perto de você, você pode usar uma Reação para atiçar o terror dela, desde que possa vê-la e ela não esteja atrás de Cobertura Total. Se fizer isso, a criatura precisa ser bem-sucedida num teste de resistência de Fé ou gasta o turno se afastando de você pelo meio mais rápido disponível. Depois de usar este benefício, você só pode usá-lo de novo depois de um Descanso Curto ou Longo. Além disso, você se torna imune aos efeitos de Abalado e Amedrontado/Apavorado.",
+        "usage": { "max": 1, "reset": "rest", "label": "Descanso Curto ou Longo" },
+        "effects": [
+          { "type": "conditionImmunity", "conditions": ["abalado", "apavorado"] }
+        ]
+      },
+      {
+        "id": "dadiva-do-espirito-da-noite",
+        "name": "Dádiva do Espírito da Noite",
+        "deityId": "proserpina",
+        "deityName": "Proserpina",
+        "character": {
+          "name": "Cyrus Aurelius Torres",
+          "aliases": [],
+          "godId": "summanus"
+        },
+        "grantedAt": "2026-12-05",
+        "text": "Enquanto estiver em Penumbra ou Escuridão, você tem Resistência a todos os tipos de dano, exceto Psíquico e Radiante.",
+        "effects": [
+          { "type": "conditionalResistance", "while": "Penumbra ou Escuridão", "damage": "all", "except": ["Psíquico", "Radiante"] }
+        ]
+      },
+      {
+        "id": "dadiva-do-combate-vitorioso",
+        "name": "Dádiva do Combate Vitorioso",
+        "deityId": "victoria",
+        "deityName": "Victoria",
+        "character": {
+          "name": "Simran Hassan Singh",
+          "aliases": [],
+          "godId": "victoria"
+        },
+        "grantedAt": "2026-12-05",
+        "text": "Quando você falha numa jogada de ataque, pode acertar em vez disso. Depois de usar este benefício, você só pode usá-lo de novo no início da sua próxima rodada.",
+        "usage": { "max": 1, "reset": "round", "label": "rodada" }
+      },
+      {
+        "id": "apice-da-criacao",
+        "name": "Ápice da Criação",
+        "deityId": "vulcano",
+        "deityName": "Vulcano",
+        "character": {
+          "name": "Cassiopéia Décimus Brutus",
+          "aliases": ["Cassiopéia Brutus"],
+          "godId": "vulcano"
+        },
+        "grantedAt": "2026-12-05",
+        "text": "Todo autômato que você criar recebe +20 HP e 1d8 de dano adicional.",
+        "effects": [
+          { "type": "construct", "godId": "vulcano", "abilityId": "automato", "hpBonus": 20, "damageBonus": "1d8" }
+        ]
+      },
+      {
+        "id": "abraco-materno",
+        "name": "Abraço Materno",
+        "deityId": "vesta",
+        "deityName": "Vesta",
+        "character": {
+          "name": "Artie M. Jaikieow",
+          "aliases": ["Artie Madee Jaikieow"],
+          "godId": "vesta"
+        },
+        "grantedAt": "2026-12-05",
+        "text": "Quando se sente só, a sensação de um abraço caloroso aparece e a consola. Sempre que usar habilidades curativas em aliados, também cura a si mesma em 1d6. O mesmo vale quando cura a si mesma: cura alguém a mais em 1d6. Uma vez por ano, pode reviver alguém, desde que dentro de 1 minuto após a morte.",
+        "usage": { "max": 1, "reset": "manual", "label": "ano", "what": "Reviver alguém" },
+        "effects": [
+          {
+            "type": "healingEcho",
+            "godId": "vesta",
+            "abilityIds": ["chama-intocavel", "chamas-curativas", "manto-chama", "santuario-vesta"],
+            "die": "1d6",
+            "note": "Habilidades de Vesta que curam HP diretamente, usadas pela ficha para o lembrete; a Staff pode ajustar a lista."
+          }
+        ]
+      }
+    ]
   },
   "generatedAt": "2026-12-04T06:07:20.693Z"
 }

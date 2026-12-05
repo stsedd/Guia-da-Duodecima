@@ -30,6 +30,7 @@
           ${temMontaria && !fs.mountFameClaimed ? `<div class="fg-note">Possuir uma montaria concede +10 de fama. <button class="fg-btn fg-btn--sm" type="button" data-a="fam-fama-montaria" style="margin-left:8px">Registrar na Roma</button></div>` : ''}
           ${lista.length ? `<div class="fg-fams">${lista.map((f, i) => cartaFam(c, f, i)).join('')}</div>` : '<p class="fg-empty-line">Nenhum companheiro aqui.</p>'}
           <label class="fg-field"><span>Notas gerais de familiares</span><textarea data-a="campo" data-vivo data-path="familiars.notes" rows="3" placeholder="Regras especiais, cuidados, alojamento, permissões…">${esc(fs.notes || '')}</textarea></label>
+          ${FG.automatos?.secao?.(c) || ''}
         </div>`;
       }
     };

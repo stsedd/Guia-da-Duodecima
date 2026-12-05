@@ -497,6 +497,27 @@
 </div>
 <article class="paper-card"><h3>Reset</h3><p>Depois da Honesta Missio, o personagem passa a ser um NPC da cidade e fica <strong>imune ao reset</strong>. O reset só acontece se o jogador continuar usando o personagem como principal e ficar sem jogar com ele.</p></article>` });
 
+  /* Bênçãos dos Rebentos (Staff, 05/12/2026): o texto do Discord, em detalhe, logo depois do cartão
+     "Bênção Divina". As bênçãos de cada personagem ficam no Core (data/bencaos-rebentos.json) e na ficha. */
+  T.push({ page: 'domus', fonte: 'Staff · Bênçãos dos Rebentos (05/12/2026)', fn(root) {
+    const sec = root.querySelector('section#rebentos');
+    if (!sec || sec.querySelector('#rebentos-bencaos')) return;
+    const html = `<div id="rebentos-bencaos">
+<h3 class="subheading">Bênçãos dos Rebentos</h3>
+<div class="grid two">
+<article class="paper-card"><h3>Entre os homens e os deuses</h3><p>Todo semideus começa a trajetória mais perto dos humanos do que dos deuses – ao menos, na maioria dos casos. Ser semideus é carregar as duas partes dentro de si, e quanto mais alguém avança no mundo divino, mais se aproxima dos deuses do que dos homens. O ápice desse caminho é o título de <strong>Rebento de Roma Aeterna</strong>: quem chega lá recebe o reconhecimento e a bênção de um deus.</p></article>
+<article class="paper-card"><h3>De qual deus</h3><p>A bênção <strong>raramente</strong> vem do próprio parente divino. Quando vem, diz muito mais sobre a trajetória do personagem do que sobre o sangue: quem é ligado à Religio e ascendeu ao posto de sacerdote, por exemplo, recebe a bênção do seu deus. Fora isso, pesa a afinidade – quanto maior a afinidade com um deus, maior a chance de ser abençoado por ele.</p></article>
+</div>
+<div class="grid two">
+<article class="paper-card"><h3>Quem decide</h3><p>A bênção é decidida em <strong>consenso pela Staff</strong>, a partir dos feitos que levaram o personagem ao ápice: a trajetória, as escolhas, os vínculos e as relações com as divindades. O jogador não escolhe a bênção, e cada Rebento recebe <strong>uma</strong>.</p></article>
+<article class="paper-card"><h3>Como funciona</h3><p>As bênçãos funcionam quase sempre como habilidades passivas, que melhoram o personagem de um jeito só dele. Algumas mexem em habilidades do kit – uma DT que fica fixa, autômatos mais resistentes, curas que se espalham –, outras valem sozinhas, como uma resistência na escuridão ou uma reação que volta a cada descanso. Na ficha do Guia, a bênção aparece como uma <strong>carta própria na aba Poderes</strong>, e os efeitos que tocam habilidades já aparecem nelas.</p></article>
+</div>
+</div>`;
+    const bencao = [...sec.querySelectorAll('.paper-card')].find(c => /Bênção Divina/i.test(c.querySelector('h3')?.textContent || ''));
+    if (bencao) bencao.insertAdjacentHTML('afterend', html);
+    else sec.insertAdjacentHTML('beforeend', html);
+  } });
+
   /* Runas superiores (decisão da Staff, 25/11/2026): o dano extra é de 1d4 ou 1d6, definido na
      aprovação. Condutores seguem como no site: cristal, cinzas ou água. */
   T.push({ page: 'crafting', fonte: 'Decisão da Staff · 25/11/2026 (runas superiores)', fn(root) {
