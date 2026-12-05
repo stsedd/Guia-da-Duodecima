@@ -750,6 +750,9 @@ html[data-theme="light"] .content .kind-magia,.content .pg-paper .kind-magia{col
 .content .duo-praetor-detail-copy{padding:0 0 14px}
 .content .duo-praetor-detail-copy p{font-size:14.5px}
 .content .duo-praetor-subtitle{font:800 10.5px/1.3 var(--f-wide)!important;letter-spacing:.1em;text-transform:uppercase;color:var(--accent-tx)!important;margin-top:14px!important}
+/* Link discreto do rebento para o seu quadro na Domus, logo abaixo da trajetória completa */
+.content .leader-copy>.duo-domus-quadro{order:6;align-self:flex-start;margin-top:10px;padding:4px 0;font:800 10px/1.3 var(--f-wide);font-stretch:118%;letter-spacing:.1em;text-transform:uppercase;color:var(--fg-3);text-decoration:none;border-bottom:1px solid var(--rule-2);transition:color .2s,border-color .2s}
+.content .leader-copy>.duo-domus-quadro:hover,.content .leader-copy>.duo-domus-quadro:focus-visible{color:var(--accent-tx);border-color:currentColor}
 /* Convite à Domus e créditos */
 .content .duo-domus-invite-content{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px clamp(24px,4cqi,64px);align-items:end;padding:clamp(28px,4cqi,56px);background:var(--fg);color:var(--bg)}
 .content .duo-domus-invite-content p{color:var(--bg);opacity:.85}

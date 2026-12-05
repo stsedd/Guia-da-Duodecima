@@ -193,6 +193,9 @@
   font:700 13px/1.5 var(--sans);
 }
 .page-roma .duo-praetor-details summary:focus-visible{outline:2px solid var(--red);outline-offset:3px;}
+/* Link discreto do rebento para o seu quadro na Domus */
+.page-roma .duo-domus-quadro{display:inline-block;margin-top:8px;font:600 12px/1.5 var(--sans);color:var(--muted);text-decoration:underline;text-underline-offset:3px;}
+.page-roma .duo-domus-quadro:hover,.page-roma .duo-domus-quadro:focus-visible{color:var(--red);}
 .page-roma .duo-praetor-detail-copy{padding-top:12px;}
 .page-roma .duo-praetor-detail-copy p{
   color:var(--ink);

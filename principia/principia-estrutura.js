@@ -329,20 +329,8 @@
     },
     'roma-hoje'(root) {
       replaceText(root, /e Pretoras não precisam/g, 'e Pretores não precisam');
-      const lid = root.querySelector('#liderancas');
-      const others = lid?.querySelector('.oct26-other-figures');
-      if (others) {
-        const blume = [...others.querySelectorAll('.leader-card')].find(c => /Blume Becker/i.test(c.querySelector('h3')?.textContent || ''));
-        const title = others.querySelector('.oct26-group-title');
-        if (title) title.textContent = 'Religio';
-        if (blume) {
-          const group = document.createElement('div');
-          group.className = 'oct26-current-leadership oct26-past-praetoria';
-          group.innerHTML = '<h3 class="oct26-group-title">Antiga Praetoria</h3><div class="oct26-figure-grid"></div>';
-          group.querySelector('.oct26-figure-grid').append(blume);
-          others.before(group);
-        }
-      }
+      // Os grupos das Figuras Importantes (Praetoria, Antiga Praetoria, Religio, Aquila e Senado,
+      // Antigos cargos) são montados em guide-nazzano-integrated.js desde 05/12/2026.
     },
     extras(root) {
       replaceText(root, /Na trama celta, Morcan Glass, o Rei Submerso, está aparentemente morto\. Não há confirmação definitiva de sua morte\./g, 'Na trama celta, Morcan Glass, o Rei Submerso, morreu. O desfecho desse arco ainda será contado aqui.');

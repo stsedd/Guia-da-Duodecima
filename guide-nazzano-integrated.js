@@ -37,8 +37,95 @@ const important={
       'Sua história também foi marcada por perdas pessoais. Durante um atentado ao Senado, uma explosão tirou a vida de seu avô, levando Cassius a assumir a responsabilidade de investigar o ocorrido. Determinado a descobrir os responsáveis, empenhou-se em identificar os traidores envolvidos e garantir que respondessem por seus crimes. Hoje serve Roma como praetor do triunvirato.'
     ]
   },
-  beatrice:{name:'Alessia Beatrice Czartoryski Sapieha Wojciechowski',role:'PONTIFEX · RELIGIO',img:'assets/nazzano/beatrice.webp',title:'A Impronunciável · A Evidência · A Sentença · A Executora',description:'Representante da Religio, ligada à justiça romana e à proteção dos cultos de divindades menores.'}
+  // Desde 05/12/2026 a Pontifex é Artie; Alessia Beatrice passa a ex-Pontifex.
+  beatrice:{name:'Alessia Beatrice Czartoryski Sapieha Wojciechowski',role:'EX-PONTIFEX · RELIGIO',img:'assets/nazzano/beatrice.webp',title:'A Impronunciável · A Evidência · A Sentença · A Executora',description:'Representante da Religio, ligada à justiça romana e à proteção dos cultos de divindades menores.'},
+  // Textos da Staff (Discord, 05/12/2026), revisados só na forma.
+  artie:{
+    name:'Artie M. Jaikieow',
+    role:'PONTIFEX · FILHA DE VESTA',
+    img:'assets/nazzano/artie.webp',
+    title:'A Escolhida de Vesta',
+    description:'Artie é a atual Pontifex de Nova Roma, filha de Vesta, ex-centuriã da Terceira Coorte e hoje legionária da II Coorte. Conhecida pela solicitude e pela dedicação aos demais legionários, construiu sua reputação tanto pelos feitos em batalha quanto pelo zelo com aqueles que compartilham do lar romano.',
+    details:[
+      'Abençoada pela deusa do fogo sagrado, Artie carrega consigo uma das mais particulares manifestações da ascendência divina entre os legionários. Como uma das crias de Vesta, sua relação com a divindade que representa o coração de Roma manifesta-se, sobretudo, na maneira como se dedica àqueles que considera parte de seu lar.',
+      'Designada à Terceira Coorte, com o tempo assumiu sua liderança como centuriã; depois de seu retorno, porém, foi reintegrada à II Optimus Maximus. Sua trajetória dentro da Legião foi marcada por uma personalidade solícita e empática, características que não a impediram de se tornar uma exímia combatente, sobretudo no papel de suporte.',
+      'Ao longo de seus anos de serviço, participou de diversas expedições em nome de Roma, entre elas investigações acerca de manifestações sobrenaturais e confrontos contra criaturas que ameaçavam a segurança dos legionários. Em uma dessas ocasiões, ao lado de Giovanni e Hassan, esteve envolvida na investigação de uma estranha manifestação de musgo que se utilizava de ossadas como estrutura para sua propagação.',
+      'Entre os momentos mais importantes de sua trajetória, destaca-se o confronto contra Morcan Glass, o Rei Afogado. Desse embate, Artie trouxe o gládio do inimigo, uma das lembranças materiais daquela expedição.',
+      'Sua história também foi marcada pelas perdas que acompanharam os últimos anos da Legião. Apesar das adversidades, Artie permaneceu dedicada aos companheiros, mesmo quando ela própria necessitava do amparo que tão frequentemente oferecia aos demais.',
+      'Atualmente ocupa o sacerdócio de Pontifex, o que a torna uma das principais figuras religiosas de Nova Roma. Cabe à Escolhida de Vesta zelar pela manutenção das tradições religiosas da Legião e pela relação que os romanos cultivam com seus deuses – uma responsabilidade particularmente simbólica para aquela que carrega consigo a centelha do fogo que jamais deve se apagar.'
+    ]
+  },
+  hassan:{
+    name:'Simran Hassan',
+    role:'AQUILÍFERA · FILHA DE VICTORIA',
+    img:'assets/nazzano/hassan.webp',
+    title:'A Aquilífera da Duodécima · A Campeã de Victoria',
+    description:'Hassan é a atual Aquilífera da Duodécima Legio Fulminata e filha de Victoria. Uma das mais formidáveis combatentes de sua geração, tornou-se conhecida pela resiliência diante das adversidades e pela capacidade de permanecer de pé mesmo quando as circunstâncias de uma batalha pouco favorecem a vitória.',
+    details:[
+      'A trajetória de Hassan junto à Legião começou a ser construída em sua primeira missão, ocasião que também marcou sua reclamação divina. Reconhecida por Victoria, a legionária passou a carregar consigo o nome de uma das divindades mais intimamente associadas às conquistas e à glória militar do povo romano.',
+      'Desde então, Hassan destacou-se por suas capacidades em combate, tornando-se uma presença particularmente importante nas expedições de maior dificuldade. Sua história, entretanto, não foi construída apenas sobre vitórias, mas também sobre a capacidade de suportar as consequências dos confrontos de que participou.',
+      'Entre suas expedições, esteve em uma missão ao lado de Diego e participou, junto de Artie e Giovanni, da investigação de uma peculiar manifestação sobrenatural que se utilizava de restos mortais para sua propagação.',
+      'Também esteve entre os legionários mobilizados para enfrentar as ameaças que surgiram nas proximidades das novas terras romanas, na Itália, integrando os reforços enviados para investigar uma floresta de origem anômala.',
+      'Um dos capítulos mais importantes de sua história foi o confronto derradeiro contra Morcan Glass, o Rei Afogado. Os acontecimentos daquela batalha estão entre os feitos que consagraram Hassan como Rebento de Roma, e sua história passou a integrar a memória de Nova Roma.',
+      'Atualmente, Hassan carrega a responsabilidade de servir como Aquilífera da Duodécima. Depositária de um dos maiores símbolos da honra militar romana, cabe à filha de Victoria portar e resguardar o estandarte que representa a Legião, sua história e todos aqueles que marcham sob ele.',
+      'Non omnis moriar – não morrerei por inteiro. A máxima que acompanha sua história encontra particular significado em sua nova posição, uma vez que a águia romana representa algo que deve sobreviver àqueles que um dia a carregaram.'
+    ]
+  },
+  cerise:{
+    name:'Cerise “Cherry” Mae Augustus',
+    role:'SENADORA · FILHA DE VÊNUS',
+    img:'assets/nazzano/cerise.webp',
+    title:'Vox Aurea · Cherry, Aurea Voce · A Favorita de Vênus · Aquela por quem lutar',
+    description:'Cerise é uma das atuais senadoras de Nova Roma, antiga centuriã da Segunda Coorte e uma das primeiras legionárias a receber a honraria de Rebento de Roma na geração que sucedeu a Guerra dos Oceanus. Conhecida pela atuação diplomática e pelos conhecimentos em alquimia, esteve presente em alguns dos acontecimentos mais importantes da reconstrução da Duodécima Legio Fulminata.',
+    details:[
+      'É frequentemente acompanhada por Wren, sua raposa, presente em diversas de suas aventuras e conhecida pela proximidade com a deusa Minerva.',
+      'Filha de Vênus e Milo Bow, Cerise também carrega, por parte de sua linhagem paterna, a ascendência de Ceres. Chegou ao Acampamento Júpiter acompanhada de Cyrus e Cenric e foi designada à Segunda Coorte, da qual mais tarde assumiria a liderança.',
+      'Cerise foi a primeira legionária a ocupar o cargo de centuriã da Segunda Coorte desde a Guerra dos Oceanus, assumindo suas responsabilidades em um período particularmente delicado para a Legião.',
+      'Foi por meio da diplomacia que Cerise conquistou parte significativa de sua reputação. Participou de negociações e da elaboração de tratados em nome da Legião, com destaque para sua atuação em uma expedição que envolveu a infiltração entre vampiros e a mediação com outros povos que viviam na América e, depois, na Itália. Sua capacidade de negociação mostrou-se especialmente valiosa em situações nas quais o emprego da força não representava a melhor alternativa para Roma.',
+      'Durante muitos anos, Cerise também foi a principal boticária do Acampamento Júpiter, dedicando-se ao estudo de ingredientes, à produção de poções e ao desenvolvimento de preparados alquímicos. Parte de suas pesquisas, receitas e anotações permanece preservada no laboratório de Roma, constituindo um acervo de conhecimentos deixado à disposição das gerações seguintes de legionários.',
+      'Entre seus grandes feitos, destacam-se a participação na recuperação das áquilas de Vênus e Arcus e na expedição à lendária Forja de Prometheus.',
+      'Também esteve entre os responsáveis pela derrota de Régulo de Nazzano, cuja queda possibilitou que a Legião estabelecesse seu novo lar em terras italianas.',
+      'Após deixar a liderança da Segunda Coorte, na qual foi sucedida por seu esposo, Cassius Caesar Augustus, Cerise passou a integrar o Senado de Nova Roma. Atualmente, sua atuação concentra-se nos assuntos políticos e diplomáticos da cidade, dando continuidade ao trabalho que, durante seus anos como centuriã, já desempenhava em nome da Legião.'
+    ]
+  },
+  cenric:{
+    name:'Cenric Vallence Pavan',
+    role:'EX-ÁUGURE · V COORTE',
+    img:'assets/nazzano/cenric.webp',
+    title:'O Fogo Gentil · O Loiruivo · O Escudo do Fogo Sagrado · Scintilla Pristina Vestae',
+    description:'Cenric é um dos legionários da nova leva que vem preenchendo as fileiras do acampamento, um dos primeiros a construir a própria história e fama por meio de seus feitos, de suas gentilezas e das tentativas de reerguer a honra que a V Coorte um dia teve. O mais impressionante desses feitos foi uma longa peregrinação que o tornou Áugure da Legião – hoje, ex-Áugure – e que também lhe rendeu algumas alcunhas.',
+    details:[
+      'Como se pode imaginar, Cenric nasceu do amor entre duas pessoas mortais que tiveram o temerário desejo de gerar um filho que não poderia sequer respirar o ar deste mundo. Com a intervenção da deusa do lar, foi oferecido ao fogo como última alternativa e, assim, abençoado como uma das crianças que receberam a centelha do fogo sagrado.',
+      'Antes de chegar ao acampamento, sua jornada foi moldada sobretudo pela participação ativa no sacerdócio e pela imagem venerável e santa que representava diante da deusa. Foi criado para seguir o caminho da religião e servir de amparo para aqueles que buscavam o conforto da lareira. A princípio, era uma figura de veneração, e nada além disso.',
+      'Sua chegada ao acampamento, contudo, foi precedida por alguns empecilhos. Acabou realocado como legionário da V Coorte, cercado por expectativas pouco favoráveis e por um possível destino que poderia ser considerado cruel.',
+      'Apesar de tudo, permaneceu firme diante de qualquer coisa que pudesse fazê-lo fraquejar. Antes mesmo de se tornar oficialmente legionário, foi designado para uma missão que o levou até uma águia e, junto de seu grupo, recuperou a áquila de Vênus.',
+      'Mais tarde, o destino ainda lhe reservou outras vitórias e boas notícias para a Legião. Em outra missão, recuperou a áquila de Arcus, mais uma de suas contribuições importantes – além de ajudar a levar a Quinta Coorte do último lugar à segunda posição em seu primeiro mês. Nada disso, claro, seria possível sem seus colegas, por quem Cenric nutre grande carinho.'
+    ]
+  }
 };
+// Quadro de cada rebento na Domus Memoriae (link discreto junto da trajetória completa).
+const DOMUS_REBENTOS=[
+  [/Jasmine Imperione/i,'rebento-jasmine-blume'],
+  [/Blume Becker/i,'rebento-jasmine-blume'],
+  [/Cyrus Torres Aurelius/i,'rebento-cyrus-giovanni'],
+  [/Cassius Caesar Augustus/i,'rebento-cerise-cassius'],
+  [/Cerise/i,'rebento-cerise-cassius'],
+  [/Artie M\. Jaikieow/i,'rebento-artie-hassan'],
+  [/Simran Hassan/i,'rebento-artie-hassan']
+];
+function addDomusLink(card){
+  const copy=card?.querySelector('.leader-copy');
+  if(!copy||copy.querySelector('.duo-domus-quadro'))return;
+  const name=card.querySelector('h3')?.textContent||'';
+  const hit=DOMUS_REBENTOS.find(([re])=>re.test(name));
+  if(!hit)return;
+  const link=document.createElement('a');
+  link.className='duo-domus-quadro';
+  link.href='#page:domus:'+hit[1];
+  link.innerHTML='Ver o quadro na Domus Memoriae <span aria-hidden="true">↗</span>';
+  const details=copy.querySelector('.duo-praetor-details');
+  details?details.after(link):copy.append(link);
+}
 const canonicalBiographies=window.DUODECIMA_TRAJETORIAS||{};
 if(canonicalBiographies.cyrus?.paragraphs?.length){
   important.cyrus.details=canonicalBiographies.cyrus.paragraphs;
@@ -98,21 +185,30 @@ if(people){
     if(/Cyrus Torres Aurelius/i.test(name))addCompleteHistory(card,'cyrus');
   });
 }
+// Depois de montar os grupos (abaixo), cada rebento ganha o link para o seu quadro (idempotente).
+const linkDomus=()=>people?.querySelectorAll('.leader-card').forEach(addDomusLink);
 if(people&&!people.querySelector('.oct26-current-leadership')){
   const old=[...people.querySelectorAll('.leader-card')];
   const cardOf=re=>old.find(a=>re.test(a.querySelector('h3')?.textContent||''));
   const jasmine=cardOf(/Jasmine Imperione/i),blume=cardOf(/Blume Becker/i),emma=cardOf(/Emma Parker/i);
   if(jasmine){const caption=jasmine.querySelector('.leader-copy>span');if(caption)caption.textContent='PRAETORA · FILHA DE AQUILON';}
   if(blume){const caption=blume.querySelector('.leader-copy>span');if(caption)caption.textContent='EX-PRAETORA · FILHA DE VÊNUS';}
-  const current=document.createElement('div');current.className='oct26-current-leadership';
-  current.innerHTML='<h3 class="oct26-group-title">Praetoria · Triunvirato atual</h3><div class="oct26-figure-grid">'+(jasmine?jasmine.outerHTML:'')+officialPerson(important.cyrus)+officialPerson(important.cassius)+'</div>';
-  const other=document.createElement('div');other.className='oct26-current-leadership oct26-other-figures';
-  other.innerHTML='<h3 class="oct26-group-title">Religio e antigas lideranças</h3><div class="oct26-figure-grid">'+(emma?emma.outerHTML:'')+officialPerson(important.beatrice)+(blume?blume.outerHTML:'')+'</div>';
-  const oldGrid=people.querySelector('.leader-grid');if(oldGrid)oldGrid.replaceWith(current,other);else people.append(current,other);
+  const group=(cls,title,cards)=>{const g=document.createElement('div');g.className='oct26-current-leadership'+(cls?' '+cls:'');g.innerHTML='<h3 class="oct26-group-title">'+title+'</h3><div class="oct26-figure-grid">'+cards.join('')+'</div>';return g};
+  // Ordem decidida pela Staff (05/12/2026): o triunvirato; Blume em destaque logo abaixo;
+  // Religio (Pontifex e Áugure); Aquilífera e Senado; por fim, os antigos cargos da Religio.
+  const groups=[
+    group('','Praetoria · Triunvirato atual',[jasmine?jasmine.outerHTML:'',officialPerson(important.cyrus),officialPerson(important.cassius)]),
+    blume?group('oct26-past-praetoria','Antiga Praetoria',[blume.outerHTML]):null,
+    group('oct26-other-figures oct26-religio','Religio',[officialPerson(important.artie),emma?emma.outerHTML:'']),
+    group('oct26-other-figures oct26-aquila-senado','Aquila e Senado',[officialPerson(important.hassan),officialPerson(important.cerise)]),
+    group('oct26-other-figures oct26-past-offices','Antigos cargos',[officialPerson(important.beatrice),officialPerson(important.cenric)])
+  ].filter(Boolean);
+  const oldGrid=people.querySelector('.leader-grid');if(oldGrid)oldGrid.replaceWith(...groups);else people.append(...groups);
   people.querySelectorAll('.oct26-profiles').forEach(el=>el.remove());
   const header=people.querySelector('.section-head>div>small');if(header)header.textContent='ROMA · INSTITUIÇÕES';
   const tagline=people.querySelector('.section-head>span');if(tagline)tagline.textContent='PERSONAE';
 }
+linkDomus();
 const arrival=sectionId(root,/chegando a roma/i);
 if(arrival)arrival.dataset.title='Chegando a Roma';if(arrival&&!arrival.dataset.oct26Arrival){
   const gateway=document.createElement('article');gateway.className='oct26-gateway';
