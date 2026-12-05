@@ -125,6 +125,18 @@
 .page-domus .domus-biography p:last-child{margin-bottom:0;}
 .page-domus .domus-rebento--solo .domus-biographies{grid-template-columns:minmax(0,1fr);max-width:800px;}
 .page-domus .domus-rebento--solo .domus-biography h3{text-align:center;}
+/* Quadros individuais: duas colunas fixas, cada uma com o quadro e a biografia da pessoa. */
+.page-domus .domus-frames {
+  width:100%;
+  max-width:1120px;
+  margin:0 auto;
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:clamp(24px,4vw,58px);
+  align-items:start;
+}
+.page-domus .domus-frame{min-width:0;}
+.page-domus .domus-frame .domus-artwork{width:min(100%,470px);}
 /* Em Roma resta apenas uma apresentação, sem repetição das biografias. */
 .page-roma .duo-domus-invite {
   padding-top:clamp(24px,3vw,36px)!important;
@@ -204,7 +216,8 @@
  .page-roma .duo-domus-link{justify-self:start;}
 }
 @media(max-width:740px){
- .page-domus .domus-biographies{grid-template-columns:minmax(0,1fr);gap:30px;}
+ .page-domus .domus-biographies,
+ .page-domus .domus-frames{grid-template-columns:minmax(0,1fr);gap:30px;}
  .page-domus .domus-artwork{width:100%;margin-bottom:25px;}
  .page-domus .domus-rebento--portrait .domus-artwork,
  .page-domus .domus-rebento--solo .domus-artwork{width:min(100%,450px);}

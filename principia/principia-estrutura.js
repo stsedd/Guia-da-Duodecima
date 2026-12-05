@@ -160,8 +160,10 @@
   const DOMUS_TITLES = {
     'rebento-jasmine-blume': 'THE CONQUEROR & THE SAVIOR',
     'rebento-cerise-cassius': 'DOOM & DESIRE',
-    'rebento-celeste-caelus': 'BLOOD & STRENGTH',
-    'rebento-cyrus': 'SHADOW TOUCHED'
+    'rebento-celeste-caelus': 'BLOOD & STRENGTH'
+    /* 'SHADOW TOUCHED' era o título do quadro solo do Cyrus. Desde 05/12/2026 ele divide a seção
+       com Giovanni (rebento-cyrus-giovanni) e o título de um não serve para os dois; os quadros
+       novos usam o rótulo da própria Domus até a Staff mandar os títulos deles. */
   };
 
   /* ---------- Montagem ---------- */
@@ -353,8 +355,10 @@
         if (t && small) small.textContent = small.textContent.replace(/·\s*[^·]+$/, '· ' + t);
       });
       const people = root.querySelectorAll('section[id^="rebento-"] .domus-biography').length;
+      // Quadros contam as obras, não as seções: um par de quadros individuais vale dois.
+      const frames = root.querySelectorAll('section[id^="rebento-"] .domus-artwork').length;
       const strong = root.querySelector('.domus-intro-aside strong');
-      if (strong && cards.length) strong.textContent = `${cap(numero(cards.length))} ${cards.length === 1 ? 'quadro' : 'quadros'}, ${numero(people, true)} ${people === 1 ? 'trajetória' : 'trajetórias'}.`;
+      if (strong && frames) strong.textContent = `${cap(numero(frames))} ${frames === 1 ? 'quadro' : 'quadros'}, ${numero(people, true)} ${people === 1 ? 'trajetória' : 'trajetórias'}.`;
       // As regras de Rebento vêm depois dos quadros.
       const reb = root.querySelector('#rebentos');
       if (reb) replaceText(reb, /SISTEMA · REBENTOS/g, 'DOMUS · REBENTOS');
