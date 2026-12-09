@@ -60,7 +60,15 @@
       return lista.map(t => ({ ...t, k: porLegado(kitDe(M, t.godId), comp), max: comp ? 5 : 10, comp })).filter(t => t.k);
     }
     const porLegado = (k, sim) => (k && sim ? { ...k, porLegado: true } : k);
-    const escolhasDe = (s, T) => (s[T.campo] && s[T.campo].deus === T.godId ? s[T.campo] : vazioArv(T.godId));
+    const escolhasArv = (s, T) => (s[T.campo] && s[T.campo].deus === T.godId ? s[T.campo] : vazioArv(T.godId));
+    // No Legado composto as passivas ficam na Linhagem (4 do deus principal, 3 do legado): é delas que os
+    // pré-requisitos das ativas precisam saber. Só leitura; as escolhas da árvore continuam em minhaDe().
+    function escolhasDe(s, T) {
+      const a = escolhasArv(s, T);
+      if (!T.comp) return a;
+      const l = s.lineage || {};
+      return { ...a, passivas: [...((T.lado === 'principal' ? l.directPrimaryPassives : l.directSecondaryPassives) || [])] };
+    }
     function minhaDe(M, T) {
       const s = M.state;
       if (!s[T.campo] || s[T.campo].deus !== T.godId) s[T.campo] = vazioArv(T.godId);
@@ -259,7 +267,8 @@
       const aba = T.comp ? 'ativas' : u.aba;
       const faixa = lib > 1 ? `H1 a H${lib}` : 'H1';
       // Legado composto: quantas das 4 + 3 passivas já foram escolhidas na Linhagem, para esta árvore.
-      const lp = T.comp ? (T.lado === 'principal' ? { n: (s.lineage.directPrimaryPassives || []).length, de: 4 } : { n: (s.lineage.directSecondaryPassives || []).length, de: 3 }) : null;
+      const passDoKit = new Set(k.abilities.filter(a => a.kind === 'passive').map(a => a.id));
+      const lp = T.comp ? { n: arv.passivas.filter(id => passDoKit.has(id)).length, de: T.lado === 'principal' ? 4 : 3 } : null;
       const marcos = Array.from({ length: T.max }, (_, i) => {
         const h = i + 1, a = porId.get(arv.ativas?.[h]);
         const p = a ? problema(k, arv, a, h, nivel) : '';

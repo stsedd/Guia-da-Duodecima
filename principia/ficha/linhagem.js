@@ -209,7 +209,9 @@
     function htmlComposto(M) {
       const s = M.state, l = s.lineage, { main, sub, g, subGod } = kits(M);
       if (!main || !sub) return `<p class="fg-note fg-note--warn">${esc((!main ? g : subGod)?.name || 'Um dos deuses')} ainda não tem kit de habilidades no Core.</p>`;
-      const pa = new Set(l.directPrimaryPassives || []), pb = new Set(l.directSecondaryPassives || []);
+      // Só contam as passivas que ainda existem no kit: ids antigos (de antes da árvore) não ocupam vaga.
+      const validas = (ids, abs) => new Set((ids || []).filter(id => abs.passives.some(x => x.id === id)));
+      const pa = validas(l.directPrimaryPassives, main), pb = validas(l.directSecondaryPassives, sub);
       const op = window.FichaDados.opcoesLegadoComposto(S.dados, s);
       const mesma = l.compoundChoiceOrigins === `${s.godId}|${l.secondaryGodId}`;
       const pick = k => (mesma ? l[k] || '' : '');
@@ -230,7 +232,7 @@
       const ps = problemas(M);
       if (!ps.length) return '';
       const tipo = M.state.lineage?.type || 'normal';
-      return `<div class="fg-note fg-note--warn fg-leg-avisos" role="status"><b>Para conferir</b><ul>${ps.map(p => `<li>${esc(p)}</li>`).join('')}</ul>${tipo === 'direct' ? '<button class="fg-btn fg-btn--sm" type="button" data-a="leg-limpar">Tirar as trocas inválidas</button>' : ''}</div>`;
+      return `<div class="fg-note fg-note--warn fg-leg-avisos" role="status"><b>Para conferir</b><ul>${ps.map(p => `<li>${esc(p)}</li>`).join('')}</ul>${tipo === 'direct' ? '<button class="fg-btn fg-btn--sm" type="button" data-a="leg-limpar">Tirar as trocas inválidas</button>' : ''}${tipo === 'compound' && ps.some(p => p.includes('não existe(m) mais')) ? '<button class="fg-btn fg-btn--sm" type="button" data-a="leg-limpar-composto">Tirar as passivas que não existem mais</button>' : ''}</div>`;
     }
 
     /* Na criação: só a parte das trocas (o tipo e o deus do legado ficam nos botões da criação). */
@@ -344,9 +346,19 @@
 
     acoes['leg-passiva'] = el => {
       const s = S.M.state, lado = el.dataset.lado, campo = lado === 'a' ? 'directPrimaryPassives' : 'directSecondaryPassives', lim = lado === 'a' ? 4 : 3;
-      const set = new Set(s.lineage[campo] || []);
+      // Passivas salvas que não existem mais no kit saem aqui (senão ocupariam vaga sem aparecer na lista).
+      const k = kits(S.M), abs = lado === 'a' ? k.main : k.sub;
+      const set = new Set((s.lineage[campo] || []).filter(id => !abs || abs.passives.some(x => x.id === id)));
       if (el.checked) { if (set.size < lim) set.add(el.dataset.id); else { toast(`Escolha exatamente ${lim} passivas deste lado.`); } } else set.delete(el.dataset.id);
       s.lineage[campo] = [...set];
+      aplicar();
+    };
+
+    acoes['leg-limpar-composto'] = () => {
+      const s = S.M.state, { main, sub } = kits(S.M);
+      if (!main || !sub) return;
+      s.lineage.directPrimaryPassives = (s.lineage.directPrimaryPassives || []).filter(id => main.passives.some(x => x.id === id));
+      s.lineage.directSecondaryPassives = (s.lineage.directSecondaryPassives || []).filter(id => sub.passives.some(x => x.id === id));
       aplicar();
     };
 
