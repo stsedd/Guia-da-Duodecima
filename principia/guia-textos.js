@@ -477,13 +477,14 @@
 <tr><td>Habilidade IX</td><td>70</td></tr>
 <tr><td>Habilidade X</td><td>80</td></tr>
 </tbody></table></div>
-<p>A cada novo marco de aquisição, você pode escolher tanto uma das habilidades liberadas naquele momento quanto uma habilidade de um marco anterior que ainda não tenha adquirido. Ou seja: chegar ao nível 35 (Habilidade VI) não obriga a escolher uma habilidade da Habilidade VI – vale qualquer habilidade disponível nos espaços I a V, desde que você cumpra os requisitos dela.</p>
-<p>Nesses casos, o custo de Energia corresponde ao espaço em que a habilidade foi adquirida, respeitando seus pré-requisitos e exclusividades.</p>
+<p>Até a Habilidade IV, cada novo marco de aquisição permite escolher tanto uma das habilidades liberadas naquele momento quanto uma habilidade de um marco anterior que ainda não tenha adquirido. Ou seja: chegar à Habilidade IV não obriga a escolher uma habilidade da Habilidade IV – vale qualquer habilidade disponível nos espaços I a III, desde que você cumpra os requisitos dela.</p>
+<p><strong>Da Habilidade V em diante, a escolha deixa de ser retroativa:</strong> em cada espaço, só valem as habilidades liberadas naquele marco.</p>
+<p>Quando a habilidade vem de um marco anterior, o custo de Energia corresponde ao espaço em que a habilidade foi adquirida, respeitando seus pré-requisitos e exclusividades.</p>
 <div class="grid two">
 <article class="paper-card feature"><h3>10 habilidades ativas</h3><p>Uma por espaço de aquisição, do nível 1 ao 80.</p></article>
 <article class="paper-card feature"><h3>7 habilidades passivas</h3><p>O padrão de passivas que um personagem pode adquirir pela árvore divina. Algumas divindades permitem mais: o limite de cada uma aparece na árvore dela.</p></article>
 </div>
-<p>Escolher habilidades de marcos anteriores não concede espaços adicionais: só amplia as opções disponíveis a cada aquisição.</p>
+<p>Escolher habilidades de marcos anteriores (até a Habilidade IV) não concede espaços adicionais: só amplia as opções disponíveis naquela aquisição.</p>
 <h3 class="subheading">Habilidades autorais</h3>
 <p>Nos níveis 50 e 100, você tem a oportunidade de criar uma habilidade própria e exclusiva para o seu personagem, independentemente das habilidades adquiridas pela árvore divina. Para isso, abra um tópico no canal de fichas e envie à Staff uma proposta com o conceito da habilidade e o funcionamento que imaginou. A equipe avalia a proposta, adequa às mecânicas do sistema, faz o balanceamento e devolve a versão final.</p>
 <p>Essas habilidades são uma chance de explorar particularidades do personagem que não estão necessariamente no kit: a trajetória, as experiências, a relação com o divino e a maneira como ele desenvolveu os próprios poderes.</p>
