@@ -106,7 +106,7 @@
 <h3 class="subheading">Exemplos e registro</h3>
 <div class="grid two">
 <article class="paper-card"><h3>Combinações possíveis</h3><p><strong>Legado Direto:</strong> Frank Zhang, filho de Marte com herança de Netuno por parte materna; uma filha de Marte com legado de Letum por parte de mãe; um filho de Febo com legado distante de Mercúrio.</p><p><strong>Legado Composto:</strong> uma neta de Laverna por parte de mãe e de Arcus por parte de pai.</p><p>Nas passivas e ativas, você pode trocar menos do que o máximo, ou nenhuma, se preferir.</p></article>
-<article class="paper-card"><h3>Registro e restrições</h3><p>Todas as trocas de habilidade precisam estar especificadas na aba do personagem no fórum de personagens.</p><p>Os Triunviros não usam o sistema de Legados: o sangue dos senhores do dia, da noite, do mar e dos mortos é forte demais e se sobressai a qualquer outro. E não é possível ocupar duas vagas de teste – por isso, não dá para mesclar Marte e Bellona.</p></article>
+<article class="paper-card"><h3>Registro e restrições</h3><p>Todas as trocas de habilidade precisam estar especificadas na aba do personagem no fórum de personagens.</p><p>Os Triunviros não usam o sistema de Legados: o sangue dos senhores do dia, da noite, do mar e dos mortos é forte demais e se sobressai a qualquer outro. E não é possível ocupar duas vagas de teste – por isso, não dá para mesclar Marte e Bellona.</p><p>Algumas trilhas são exclusivas da prole e não vêm por legado, nem nas trocas do Legado Direto nem no Legado Composto: é o caso de Ambrosia e Néctar, de Juventas.</p></article>
 </div>` });
 
   T.push({ page: 'personagem', id: 'reclamacao', fonte: M('§4 Reclamações'), append: `

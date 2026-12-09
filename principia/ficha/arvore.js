@@ -55,8 +55,10 @@
       const s = M.state, comp = composto(M);
       const lista = [{ lado: 'principal', godId: s.godId, campo: 'arvore' }];
       if (comp) lista.push({ lado: 'legado', godId: s.lineage.secondaryGodId, campo: 'arvoreLegado' });
-      return lista.map(t => ({ ...t, k: kitDe(M, t.godId), max: comp ? 5 : 10, comp })).filter(t => t.k);
+      // No Legado composto as duas árvores vêm por legado: o kit leva a marca, e problema() barra as trilhas só da prole.
+      return lista.map(t => ({ ...t, k: porLegado(kitDe(M, t.godId), comp), max: comp ? 5 : 10, comp })).filter(t => t.k);
     }
+    const porLegado = (k, sim) => (k && sim ? { ...k, porLegado: true } : k);
     const escolhasDe = (s, T) => (s[T.campo] && s[T.campo].deus === T.godId ? s[T.campo] : vazioArv(T.godId));
     function minhaDe(M, T) {
       const s = M.state;
@@ -126,6 +128,7 @@
     }
     // Motivo para a habilidade a não caber no espaço h (ou '' se cabe).
     function problema(k, arv, a, h, nivel) {
+      if (k.porLegado && FD()?.soDaProle?.(k, a)) return `Só a prole de ${k.name} monta ${nomeTrilha(k, a.domain)}; não vem por legado`;
       const ctx = antesDe(k, arv, a.kind === 'passive' ? null : h);
       ctx.tem.delete(a.id);
       if (a.prereq && !cumpre(a.prereq, ctx)) return 'Requer ' + textoReq(k, a.prereq);

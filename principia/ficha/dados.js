@@ -441,6 +441,9 @@ function habDaArvore(dados, k, a, slotAquisicao) {
     arvore: { dominio: a.domain, h: a.slot || null, minLevel: a.minLevel || null }
   };
 }
+// Trilha só da prole (domains[].noLegacy no Core, como Ambrosia e Néctar de Juventas): não vem por legado,
+// nem nas trocas do Legado Direto nem em nenhum lado do Legado Composto.
+const soDaProle = (k, a) => !!(k?.domains || []).find(t => t.id === a.domain)?.noLegacy;
 // composto: Legado composto (legado + legado). Cada árvore vai só até o H5, sem as extras (que são de quem é
 // filho do deus), e todas as passivas do deus ficam disponíveis: as 4 + 3 são escolhidas na Linhagem.
 function conjuntoDaArvore(dados, godId, escolhas, composto = false) {
@@ -452,11 +455,11 @@ function conjuntoDaArvore(dados, godId, escolhas, composto = false) {
   const actives = [];
   for (let h = 1; h <= (composto ? 5 : 10); h++) {
     const a = porId.get(escolhas.ativas?.[h]);
-    if (a && a.kind !== 'passive' && a.slot) actives.push(habDaArvore(dados, kk, a, h));
+    if (a && a.kind !== 'passive' && a.slot && !(composto && soDaProle(k, a))) actives.push(habDaArvore(dados, kk, a, h));
   }
   // Habilidades extras (sem espaço, como o Martírio Final de Marte) valem para todo filho do deus.
   if (!composto) for (const a of k.abilities) if (a.kind !== 'passive' && !a.slot) actives.push(habDaArvore(dados, kk, a, null));
-  const passivas = composto ? k.abilities.filter(a => a.kind === 'passive') : [...new Set(escolhas.passivas || [])].map(id => porId.get(id)).filter(a => a && a.kind === 'passive');
+  const passivas = composto ? k.abilities.filter(a => a.kind === 'passive' && !soDaProle(k, a)) : [...new Set(escolhas.passivas || [])].map(id => porId.get(id)).filter(a => a && a.kind === 'passive');
   return { passives: passivas.map(a => habDaArvore(dados, kk, a, null)), actives };
 }
 // Kit novo inteiro de um deus, cada carta no próprio marco (nível e custo dele). É o que o deus do Legado
@@ -467,11 +470,11 @@ function kitCompleto(dados, godId) {
   if (!k) return null;
   const kk = { ...k, coreGodId: godId };
   const ordem = new Map(k.domains.map((t, i) => [t.id, i]));
-  const ativas = k.abilities.filter(a => a.kind !== 'passive')
+  const ativas = k.abilities.filter(a => a.kind !== 'passive' && !soDaProle(k, a))
     .sort((x, y) => (x.slot || 99) - (y.slot || 99) || (ordem.get(x.domain) ?? 0) - (ordem.get(y.domain) ?? 0));
   return {
     actives: ativas.map(a => habDaArvore(dados, kk, a, a.slot || null)),
-    passives: k.abilities.filter(a => a.kind === 'passive').map(a => habDaArvore(dados, kk, a, null))
+    passives: k.abilities.filter(a => a.kind === 'passive' && !soDaProle(k, a)).map(a => habDaArvore(dados, kk, a, null))
   };
 }
 function aplicarArvore(dados, data) {
@@ -573,5 +576,5 @@ function opcoesLegadoComposto(dados, data) {
   return { mais2: attributeOptions(data.godId, sub, 2), mais1: attributeOptions(data.godId, sub, 1), pericias: skillOptions(data.godId, sub) };
 }
 
-window.FichaDados = { carregar, prepararParaPersonagem, opcoesLegadoComposto, ATTR_LABEL, kitDoDeus, casaDoKit, custoNaArvore, kitCompleto };
+window.FichaDados = { carregar, prepararParaPersonagem, opcoesLegadoComposto, ATTR_LABEL, kitDoDeus, casaDoKit, custoNaArvore, kitCompleto, soDaProle };
 })();

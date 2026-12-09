@@ -154,6 +154,8 @@
     const ativas = k.abilities.filter(a => a.kind === 'active' && a.slot).length;
     const passivas = k.abilities.filter(a => a.kind === 'passive').length;
     const conta = t => k.abilities.filter(a => a.domain === t.id).length;
+    // Trilhas só da prole (noLegacy no Core): não entram por legado; o aviso e o cabeçalho da trilha dizem isso.
+    const soProle = trilhas.filter(t => t.noLegacy);
     return `<div class="kt" data-kt-deus="${esc(k.id)}" style="--kt-cols:${trilhas.length}">
       <header class="kt-cab">
         <div class="kt-cab-txt">
@@ -172,6 +174,7 @@
         </div>
       </header>
       ${k.accessNote ? `<p class="kt-aviso">${esc(k.accessNote)}</p>` : ''}
+      ${soProle.length ? `<p class="kt-aviso"><strong>Só da prole.</strong> ${soProle.length > 1 ? 'As trilhas' : 'A trilha'} ${soProle.map(t => `<b>${esc(t.label)}</b>`).join(' e ')} ${soProle.length > 1 ? 'são exclusivas' : 'é exclusiva'} dos filhos de ${esc(coreDeus.name)}: não vem por legado, nem nas trocas do Legado direto nem no Legado composto.</p>` : ''}
       <div class="kt-barra">
         <nav class="kt-filtros" aria-label="Trilhas de ${esc(coreDeus.name)}">
           <button type="button" class="kt-pill kt-pill--todas" data-kt-f="todas" aria-pressed="false">Todas</button>
@@ -182,7 +185,7 @@
       <div class="kt-notas">${trilhas.map((t, i) => t.note ? `<p class="kt-nota" data-kt-t="${i + 1}" style="--kt-c:var(--kt-c${trilhaN(k, t.id)})"><b>${esc(t.label)}</b>${esc(t.note)}</p>` : '').join('')}</div>
       <div class="kt-mapa-scroll"><div class="kt-mapa">
         <svg class="kt-fios" aria-hidden="true"></svg>
-        <div class="kt-linha kt-linha--cab"><div class="kt-canto"></div>${trilhas.map((t, i) => `<div class="kt-trilha" data-kt-t="${i + 1}" style="--kt-c:var(--kt-c${trilhaN(k, t.id)})"${t.note ? ` title="${esc(t.note)}"` : ''}><i aria-hidden="true"></i><b>${esc(t.label)}</b><small>${conta(t)} cartas</small></div>`).join('')}</div>
+        <div class="kt-linha kt-linha--cab"><div class="kt-canto"></div>${trilhas.map((t, i) => `<div class="kt-trilha" data-kt-t="${i + 1}" style="--kt-c:var(--kt-c${trilhaN(k, t.id)})"${t.note ? ` title="${esc(t.note)}"` : ''}><i aria-hidden="true"></i><b>${esc(t.label)}</b><small>${conta(t)} cartas${t.noLegacy ? ' · só da prole' : ''}</small></div>`).join('')}</div>
         ${grade}
       </div></div>
     </div>`;
