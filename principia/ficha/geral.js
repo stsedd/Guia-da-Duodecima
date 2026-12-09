@@ -468,6 +468,10 @@
       if ((t.talentId === 'aumento-atributo' && /^attribute[12]$/.test(key)) || (t.talentId === 'resiliente' && key === 'attribute')) {
         if (el.value && el.value !== antes && M.ordinaryAttrRaw(el.value) >= 5) { toast('Este atributo já atingiu 5.'); el.value = antes; return; }
       }
+      // Resiliente pode ser escolhido mais de uma vez, mas cada um num atributo diferente.
+      if (t.talentId === 'resiliente' && key === 'attribute' && el.value && M.state.talents.some(x => x !== t && x.talentId === 'resiliente' && x.params?.attribute === el.value)) {
+        toast('Você já tem Resiliente neste atributo. Escolha outro.'); el.value = antes; return;
+      }
       if (t.talentId === 'perito' && /^skill[1-5]$/.test(key) && el.value && el.value !== antes && M.skillIsProficient(el.value)) { toast('Escolha uma perícia em que você ainda não tenha proficiência.'); el.value = antes; return; }
       t.params[key] = el.value;
       salvarDesenhar();
