@@ -934,6 +934,10 @@
     }
   }
   let progFrame = 0;
+  // --progress fica só na barra: uma variável na janela inteira obrigava o navegador a recalcular o estilo
+  // de tudo a cada quadro de rolagem (a página dos deuses tem dezenas de milhares de elementos).
+  const progBar = reader.querySelector('.os-progress');
+  const progLabel = $('#osSbProgress');
   scroller.addEventListener('scroll', () => {
     clearTimeout(revealSweepT);
     revealSweepT = setTimeout(revealSweep, 260);
@@ -942,8 +946,9 @@
       progFrame = 0;
       const max = scroller.scrollHeight - scroller.clientHeight;
       const p = max > 0 ? Math.min(1, Math.max(0, scroller.scrollTop / max)) : 0;
-      reader.style.setProperty('--progress', p.toFixed(4));
-      $('#osSbProgress').textContent = `${Math.round(p * 100)}% lido`;
+      (progBar || reader).style.setProperty('--progress', p.toFixed(4));
+      const txt = `${Math.round(p * 100)}% lido`;
+      if (progLabel.textContent !== txt) progLabel.textContent = txt;
     });
   }, { passive: true });
 

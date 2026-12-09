@@ -412,18 +412,26 @@
       const target=content.querySelector('#'+CSS.escape(id));
       if(target){target.hidden=false;target.scrollIntoView({behavior,block:'start'});didNavigate=true;}
     } else if(current==='deuses' && id==='panteoes'){
+      const leavingFocus=!!deityFocus;
       deityFocus=null;content.classList.remove('deity-focus');
       content.querySelectorAll('.deity-detail').forEach(s=>s.hidden=true);
-      const target=content.querySelector('#panteoes');target?.scrollIntoView({behavior,block:'start'});didNavigate=!!target;
+      const target=content.querySelector('#panteoes');target?.scrollIntoView({behavior:leavingFocus?'auto':behavior,block:'start'});didNavigate=!!target;
     } else {
       const target=content.querySelector('#'+CSS.escape(id));
       if(target){
         const deity=target.closest('.deity-detail');
+        let jump=behavior;
         if(current==='deuses'&&deity){
           deityFocus=deity.id;content.classList.add('deity-focus');content.querySelectorAll('.deity-detail').forEach(s=>s.hidden=s!==deity);deity.hidden=false;
+        } else if(current==='deuses'&&deityFocus&&!target.getClientRects().length){
+          // Com uma divindade em foco, os grupos do índice (Triunviros, Alati…) ficam ocultos: o link do painel
+          // lateral sai do foco e volta ao índice, em vez de marcar a seção sem mostrar nada. A página muda
+          // inteira, então o salto é direto (deslizar atravessaria milhares de pixels do índice).
+          deityFocus=null;content.classList.remove('deity-focus');content.querySelectorAll('.deity-detail').forEach(s=>s.hidden=true);
+          jump='auto';
         }
         if(target.matches('details'))target.open=true;
-        target.scrollIntoView({behavior,block:target.matches('details')?'center':'start'});didNavigate=true;
+        target.scrollIntoView({behavior:jump,block:target.matches('details')?'center':'start'});didNavigate=true;
       }
     }
     if(didNavigate){

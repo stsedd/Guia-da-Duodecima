@@ -252,10 +252,20 @@
     });
   }
   const finoPonteiro = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
+  // Rolando com a roda, as cartas passam sob o ponteiro parado e disparam mouseover em série: enquanto a página
+  // rola, o mapa só perde o destaque; fios e escurecimento voltam quando o mouse se mexe de verdade.
+  let rolandoAte = 0;
+  document.addEventListener('scroll', () => { rolandoAte = performance.now() + 200; }, { capture: true, passive: true });
   document.addEventListener('mouseover', ev => {
     if (!finoPonteiro() || modal) return;
     const c = ev.target.closest?.('.kt-carta');
-    if (c) destacar(c);
+    if (!c) return;
+    if (performance.now() < rolandoAte) {
+      const m = c.closest('.kt-mapa');
+      if (m && m.classList.contains('kt-mapa--foco')) limpar(m);
+      return;
+    }
+    destacar(c);
   });
   document.addEventListener('mouseout', ev => {
     if (modal) return;
