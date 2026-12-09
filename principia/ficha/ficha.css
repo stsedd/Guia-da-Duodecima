@@ -197,6 +197,11 @@ html[data-theme="light"] .os-ficha{--fg-accent:#b10e24;--fg-gold:#a77a1e;--fg-ok
 .fg-card.is-sel{animation:fg-glow 2.4s ease-in-out infinite;transform:translateY(-6px)}
 .fg-card.is-lock{filter:grayscale(1);opacity:.5}
 .fg-card.is-lock:hover{opacity:.85}
+/* Espaço vazio da árvore como carta: mesmo tamanho e arte das outras, apagada, com um + no centro da arte. */
+.fg-card--vaga .fg-card-art img{filter:grayscale(1) brightness(.38)}
+.fg-card-vaga-mais{position:absolute;left:50%;top:23.5%;z-index:2;transform:translate(-50%,-50%);display:grid;place-items:center;width:46px;height:46px;border-radius:50%;border:1.5px dashed rgba(255,255,255,.6);color:#fff;font:300 28px/1 Inter,sans-serif;pointer-events:none;transition:background-color .15s,border-color .15s}
+.fg-card--vaga:hover .fg-card-vaga-mais,.fg-card--vaga:focus-visible .fg-card-vaga-mais{border-style:solid;border-color:var(--fg-accent);background:var(--fg-accent)}
+.fg-card--vaga .fg-card-body small{opacity:.8}
 .fg-card-art{position:absolute;left:0;right:0;top:0;height:47%;overflow:hidden}
 .fg-card-art img{width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.15) brightness(.85);display:block}
 .fg-card-art img.is-own{filter:none}

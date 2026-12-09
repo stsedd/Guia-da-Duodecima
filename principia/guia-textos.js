@@ -446,7 +446,7 @@
 
   /* Árvore de Habilidades (texto da Staff, 08/12/2026): como funcionam os kits, antes dos deuses.
      Banner em assets/principia/hq/b-arvore-habilidades.webp (principia-guia.js, BANDS). */
-  T.push({ page: 'deuses', before: 'triunviros', fonte: 'Staff · 08/12/2026 (Árvore de Habilidades)', html: `
+  T.push({ page: 'deuses', before: 'dii-regales', fonte: 'Staff · 08/12/2026 (Árvore de Habilidades)', html: `
 <section class="section searchable" id="arvore-habilidades" data-title="Árvore de Habilidades kit habilidades ativas passivas caminhos pré-requisitos exclusividades progressão habilidades autorais">
 <div class="section-head"><div><small>DEUSES · PODERES</small><h2>Árvore de Habilidades</h2></div><span>KIT</span></div>
 <article class="paper-card feature"><h3>Um kit para cada personagem</h3>

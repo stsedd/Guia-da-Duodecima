@@ -546,7 +546,7 @@ html[data-theme="light"] .content .kind-magia,.content .pg-paper .kind-magia{col
 .content a.pantheon-card{position:relative;display:flex;align-items:flex-end;min-height:clamp(200px,22cqi,320px);padding:20px;color:#fff;text-decoration:none;overflow:hidden;background:var(--ink)}
 .content a.pantheon-card::before{content:"";position:absolute;inset:0;background:none center/cover no-repeat;filter:grayscale(1) contrast(1.15);opacity:.55;transition:filter .5s var(--ease),opacity .4s,transform .8s var(--ease)}
 .content a.pantheon-card::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 30%,rgba(11,10,10,.9))}
-.content a.pantheon-card[href="#triunviros"]::before{background-image:url('../assets/principia/hq/a-triunviros.webp')}
+.content a.pantheon-card[href="#dii-regales"]::before{background-image:url('../assets/principia/hq/a-triunviros.webp')}
 .content a.pantheon-card[href="#dii-consentis"]::before{background-image:url('../assets/principia/hq/a-dii-consentis.webp')}
 .content a.pantheon-card[href="#dii-inferi"]::before{background-image:url('../assets/principia/hq/a-dii-inferi.webp')}
 .content a.pantheon-card[href="#alati"]::before{background-image:url('../assets/principia/hq/a-alati.webp')}

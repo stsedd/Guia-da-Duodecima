@@ -45,7 +45,7 @@
     crafting: [{ lead: 'crafting' }, 'crafting@*'],
     familiares: [{ lead: 'familiares' }, 'sistema#familiares'],
     magia: [{ lead: 'magia' }, 'magia@*'],
-    deuses: [{ lead: 'deuses' }, 'deuses#panteoes', 'sistema#afinidade', 'roma#devocao-divina', 'deuses#triunviros', 'deuses#dii-consentis', 'deuses#dii-inferi', 'deuses#alati', 'deuses#ventis', 'deuses#numina', 'deuses@deus-*'],
+    deuses: [{ lead: 'deuses' }, 'deuses#panteoes', 'sistema#afinidade', 'roma#devocao-divina', 'deuses#dii-regales', 'deuses#dii-consentis', 'deuses#dii-inferi', 'deuses#alati', 'deuses#ventis', 'deuses#numina', 'deuses@deus-*'],
     'casa-do-lobo': [{ lead: 'casa-do-lobo' }, 'roma#casa-lobo', 'roma#chegada', 'roma#mapa-acampamento', 'roma#acampamento', { build: 'praetoria' }],
     'roma-hoje': [{ lead: 'roma-hoje' }, { build: 'trama' }, 'roma#regras-acampamento', 'roma#liderancas', 'roma#coortes', 'roma#nova-roma', 'roma#domus-memoriae'],
     extras: [{ lead: 'extras' }, 'roma#tempo-duodecima', 'roma#bolsa-decimus', 'roma#nazzano-atualizacao', 'roma#memorial-retorno', 'roma#juramentos-orcus', 'roma#panteoes', 'roma#influencia'],

@@ -11,8 +11,11 @@
     const TODOS = ['Origem', 'Divindade', 'Atributos', 'Perícias', 'Habilidades', 'Revisão'];
     const comArvore = c => !c.M.isMortal() && !!FG.arvore?.temKit?.(c.M);
     const passos = c => TODOS.filter(n => n !== 'Habilidades' || comArvore(c));
-    const GRUPOS = ['Triunviro', 'Dii Consentis', 'Dii Inferi', 'Alati', 'Ventis', 'Numina'];
-    const NOME_GRUPO = { Triunviro: 'Triúnviros' };
+    const GRUPOS = ['Dii Regales', 'Dii Consentis', 'Dii Inferi', 'Alati', 'Ventis', 'Numina'];
+    // Dii Regales é o grupo de exibição (Iuppiter, Juno, Netuno, Plutão, Proserpina, Summanus). O grupo do Core
+    // continua valendo para a regra: só os Triunviros (Iuppiter, Netuno, Plutão, Summanus) não usam Legado.
+    const REGALES = new Set(['iuppiter', 'juno', 'netuno', 'plutao', 'proserpina', 'summanus']);
+    const grupoDe = g => (REGALES.has(g?.id) ? 'Dii Regales' : g?.group || '');
 
     function passoOk(c, i) {
       const { M, s } = c;
@@ -56,9 +59,9 @@
       const tipo = s.lineage?.type || 'normal';
       const sub = M.secondaryGod();
       const grade = GRUPOS.map(gr => {
-        const ds = D.gods.filter(x => x.group === gr);
+        const ds = D.gods.filter(x => grupoDe(x) === gr);
         if (!ds.length) return '';
-        return `<div class="fg-sec-head" style="margin-top:8px"><b class="fg-label" style="color:var(--fg-accent)">${esc(NOME_GRUPO[gr] || gr)}</b></div><div class="fg-gods">${ds.map(x => `<button class="fg-god" type="button" data-a="cria-deus" data-id="${esc(x.id)}" aria-pressed="${s.godId === x.id}"><b>${esc(x.name)}</b>${/\b(?:fobetor|phobetor|icelus)\b/i.test(`${x.id} ${x.name}`) ? '<small>Indisponível para novos personagens · ficha de teste liberada</small>' : ''}<small>${esc(Object.entries(x.bonuses || {}).filter(([, v]) => v).map(([k, v]) => `${sinal(v)} ${k.toUpperCase()}`).join(' · '))}</small></button>`).join('')}</div>`;
+        return `<div class="fg-sec-head" style="margin-top:8px"><b class="fg-label" style="color:var(--fg-accent)">${esc(gr)}</b></div><div class="fg-gods">${ds.map(x => `<button class="fg-god" type="button" data-a="cria-deus" data-id="${esc(x.id)}" aria-pressed="${s.godId === x.id}"><b>${esc(x.name)}</b>${/\b(?:fobetor|phobetor|icelus)\b/i.test(`${x.id} ${x.name}`) ? '<small>Indisponível para novos personagens · ficha de teste liberada</small>' : ''}<small>${esc(Object.entries(x.bonuses || {}).filter(([, v]) => v).map(([k, v]) => `${sinal(v)} ${k.toUpperCase()}`).join(' · '))}</small></button>`).join('')}</div>`;
       }).join('');
       const tri = M.isTriumvir(s.godId);
       let linhagem = '';
@@ -69,7 +72,7 @@
           ${tipo !== 'normal' ? `<label class="fg-field" style="max-width:360px;margin-top:8px"><span>${tipo === 'direct' ? 'Deus do legado' : 'Segunda origem'}</span><select data-a="cria-legado">${elegiveis.map(x => `<option value="${esc(x.id)}"${sub?.id === x.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : ''}
           ${tipo !== 'normal' && sub && FG.linhagem ? `<div class="fg-box" style="margin-top:10px">${tipo !== 'direct' ? FG.linhagem.composto(c.M) : comArvore(c) ? `<p class="fg-muted" style="margin:0">As trocas do legado de ${esc(sub.name)} saem das habilidades da árvore: ficam no passo <b>Habilidades</b>, logo abaixo dela.</p>` : FG.linhagem.direto(c.M)}</div>` : ''}`;
       } else linhagem = `<p class="fg-note" style="margin-top:12px">${esc(g.name)} é um Triúnviro. Triúnviros usam o kit próprio e não entram na mistura por Legado.</p>`;
-      return `<div class="fg-box" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><span class="fg-kicker">${esc(NOME_GRUPO[g?.group] || g?.group || '')}</span><div class="fg-anton" style="font-size:34px;text-transform:uppercase">${esc(g?.name || '')}</div><small class="fg-muted">Conjuração: ${esc((g?.casting || '').toUpperCase())} · HP ${g?.hpBase} + CON · por 10 níveis: +${g?.hpPerDecade} + CON</small></div><div><span class="fg-label">Bônus divinos</span><div style="font:700 15px Inter;margin-top:6px">${esc(Object.entries(g?.bonuses || {}).filter(([, v]) => v).map(([k, v]) => `${sinal(v)} ${k.toUpperCase()}`).join(' · ') || '—')}</div></div></div>
+      return `<div class="fg-box" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><span class="fg-kicker">${esc(grupoDe(g))}</span><div class="fg-anton" style="font-size:34px;text-transform:uppercase">${esc(g?.name || '')}</div><small class="fg-muted">Conjuração: ${esc((g?.casting || '').toUpperCase())} · HP ${g?.hpBase} + CON · por 10 níveis: +${g?.hpPerDecade} + CON</small></div><div><span class="fg-label">Bônus divinos</span><div style="font:700 15px Inter;margin-top:6px">${esc(Object.entries(g?.bonuses || {}).filter(([, v]) => v).map(([k, v]) => `${sinal(v)} ${k.toUpperCase()}`).join(' · ') || '—')}</div></div></div>
         ${grade}${linhagem}`;
     }
 

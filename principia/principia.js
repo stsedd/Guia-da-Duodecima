@@ -891,7 +891,7 @@
      A chave é o id da primeira seção de cada capítulo. */
   const NAV_CHAPTERS = {
     personagem: { poderes: 'Quem é', criacao: 'Como funciona', estrangeiros: 'Além de Roma', 'boas-praticas': 'Mesa' },
-    deuses: { panteoes: 'Panteão', afinidade: 'Afinidade & Devoção', triunviros: 'Os grupos' },
+    deuses: { panteoes: 'Panteão', afinidade: 'Afinidade & Devoção', 'dii-regales': 'Os grupos' },
     sistema: { poderes: 'Personagem', criacao: 'Mecânicas', hierarquia: 'Roma', familiares: 'Outros sistemas' },
     combate: { rolagens: 'Rolagens e turno', furtividade: 'Situações de combate', condicoes: 'Estados e morte' },
     magia: { introducao: 'Fundamentos', circulos: 'Círculos e conjuração', rituais: 'Práticas arcanas', 'alta-magia': 'Limites' },

@@ -73,7 +73,8 @@
       const rec = S.rec?.id || 'nova';
       const chave = arvores(M).map(t => t.godId).join('+');
       if (!S.arvUi || S.arvUi.rec !== rec || S.arvUi.chave !== chave) {
-        S.arvUi = { rec, chave, vista: vazia(M) ? 'arvore' : 'baralho', lado: 'principal', aba: 'ativas', h: null, trilha: 'todas' };
+        // O baralho abre primeiro: os espaços vazios aparecem nele como cartas (vagas), e tocar numa leva à escolha.
+        S.arvUi = { rec, chave, vista: 'baralho', lado: 'principal', aba: 'ativas', h: null, trilha: 'todas' };
         S.arvUi.h = proximo(M, 0);
       }
       return S.arvUi;
@@ -337,6 +338,34 @@
           <button type="button" data-a="arv-vista" data-v="arvore" aria-pressed="${u.vista === 'arvore'}">${ts.length > 1 ? 'Árvores' : 'Árvore'} <small>${feitas}/${total}</small>${erros ? `<i class="fg-arvp-aviso" title="${erros} ${erros === 1 ? 'ponto para ajustar' : 'pontos para ajustar'}">${erros}</i>` : ''}</button>
         </div>`;
       },
+      // Baralho: os espaços ainda vazios de cada árvore, para virarem cartas (tocar abre a escolha daquele espaço).
+      // No Legado composto as passivas saem da Linhagem, então só a árvore normal tem vagas de passiva.
+      vagas(M) {
+        const out = [];
+        for (const T of arvores(M)) {
+          const arv = escolhasDe(M.state, T), lib = liberadas(M, T);
+          const de = T.lado === 'legado' ? nomeDeus(T.godId) : '';
+          const livres = T.comp ? 0 : limiteP(T.k) - (arv.passivas || []).length;
+          if (livres > 0) out.push({ tipo: 'passiva', lado: T.lado, godId: T.godId, de, livres, lim: limiteP(T.k) });
+          for (let h = 1; h <= T.max; h++) {
+            if (arv.ativas?.[h]) continue;
+            const c = casa(h) || {};
+            out.push({ tipo: 'ativa', lado: T.lado, godId: T.godId, de, h, nivel: c.level, custo: c.cost, futuro: h > lib });
+          }
+        }
+        return out;
+      },
+      // Gaveta da carta: botão para trocar a habilidade no espaço da árvore em que ela está.
+      botaoTrocar(M, a) {
+        if (!a || a.legacyFrom) return '';
+        for (const T of arvores(M)) {
+          const arv = escolhasDe(M.state, T);
+          const h = Object.keys(arv.ativas || {}).find(x => arv.ativas[x] === a.id);
+          if (h) return `<button class="fg-btn fg-btn--sm fg-btn--ghost" type="button" data-a="arv-vaga" data-lado="${T.lado}" data-h="${esc(h)}">Trocar habilidade</button>`;
+          if (!T.comp && (arv.passivas || []).includes(a.id)) return `<button class="fg-btn fg-btn--sm fg-btn--ghost" type="button" data-a="arv-vaga" data-lado="${T.lado}">Trocar passiva</button>`;
+        }
+        return '';
+      },
       // Baralho sem escolhas: convite para montar a árvore.
       convite(c) {
         const { M } = c, k = kitDe(M);
@@ -391,13 +420,24 @@
       if (!S.criando) { limparMao(M); FG.salvar(); }
       FG.renderAgora();
     }
-    acoes['arv-vista'] = el => { ui(S.M).vista = el.dataset.v === 'arvore' ? 'arvore' : 'baralho'; FG.renderAgora(); };
+    acoes['arv-vista'] = el => { const u = ui(S.M); u.vista = el.dataset.v === 'arvore' ? 'arvore' : 'baralho'; u.doBaralho = false; FG.renderAgora(); };
     acoes['arv-aba'] = el => { const u = ui(S.M); u.aba = el.dataset.v === 'passivas' ? 'passivas' : 'ativas'; u.trilha = 'todas'; FG.renderAgora(); };
     acoes['arv-trilha'] = el => { ui(S.M).trilha = el.dataset.v || 'todas'; FG.renderAgora(); };
     acoes['arv-casa'] = el => {
       const u = ui(S.M), h = Number(el.dataset.h);
       u.h = u.h === h ? null : h;
       u.trilha = 'todas';
+      FG.renderAgora();
+      mostrarAberto();
+    };
+    // Carta vazia do baralho (ou "Trocar" na gaveta): abre a árvore já no espaço, ou na aba das passivas.
+    acoes['arv-vaga'] = el => {
+      const u = ui(S.M);
+      u.vista = 'arvore'; u.trilha = 'todas';
+      u.lado = el.dataset.lado === 'legado' ? 'legado' : 'principal';
+      if (el.dataset.h) { u.aba = 'ativas'; u.h = Number(el.dataset.h); } else { u.aba = 'passivas'; u.h = null; }
+      u.doBaralho = !!el.dataset.h;
+      if (FG.S.drawer) FG.fecharGaveta?.();
       FG.renderAgora();
       mostrarAberto();
     };
@@ -417,8 +457,11 @@
       if (tirou) delete arv.ativas[h]; else arv.ativas[h] = id;
       // Escolheu: segue para o próximo espaço liberado que ainda está vazio.
       if (!tirou) { u.h = proximo(M, h, T); u.trilha = 'todas'; }
+      // Veio de uma carta do baralho: escolheu, volta ao baralho com a carta nova no lugar.
+      const volta = !tirou && u.doBaralho;
+      if (volta) { u.vista = 'baralho'; u.doBaralho = false; }
       aplicar();
-      if (!tirou) mostrarAberto();
+      if (!tirou && !volta) mostrarAberto();
     };
     acoes['arv-passiva'] = el => {
       const M = S.M, T = atual(M);

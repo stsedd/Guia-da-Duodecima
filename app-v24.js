@@ -43,7 +43,7 @@
     'nova-roma':['assets/visual/sobre-nova-roma.webp','Nova Roma'],
   };
   const pantheonVisuals={
-    triunviros:['assets/visual/deuses-triunviros.webp','Triúnviros'],
+    'dii-regales':['assets/visual/deuses-triunviros.webp','Dii Regales'],
     'dii-consentis':['assets/visual/deuses-dii-consentis.webp','Dii Consentis'],
     'dii-inferi':['assets/visual/deuses-dii-inferi.webp','Dii Inferi'],
     alati:['assets/visual/deuses-alati.webp','Alati'],
@@ -195,7 +195,7 @@
     const sec=content.querySelector('#panteoes'); if(!sec)return;
     if(!sec.querySelector('.pantheon-filter')){
       const filter=document.createElement('div');filter.className='pantheon-filter';
-      filter.innerHTML='<button class="active" data-pfilter="all">Todos</button><button data-pfilter="triunviros">Triúnviros</button><button data-pfilter="dii-consentis">Consentis</button><button data-pfilter="dii-inferi">Inferi</button><button data-pfilter="alati">Alati</button><button data-pfilter="ventis">Ventis</button><button data-pfilter="numina">Numina</button>';
+      filter.innerHTML='<button class="active" data-pfilter="all">Todos</button><button data-pfilter="dii-regales">Regales</button><button data-pfilter="dii-consentis">Consentis</button><button data-pfilter="dii-inferi">Inferi</button><button data-pfilter="alati">Alati</button><button data-pfilter="ventis">Ventis</button><button data-pfilter="numina">Numina</button>';
       const grid=sec.querySelector('.pantheon-grid');grid?.before(filter);
       filter.addEventListener('click',e=>{const b=e.target.closest('[data-pfilter]');if(!b)return;filter.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));const id=b.dataset.pfilter;if(id==='all'){content.querySelectorAll('.pantheon-section').forEach(x=>x.hidden=false);sec.querySelectorAll('.pantheon-card').forEach(x=>x.hidden=false);}else{content.querySelectorAll('.pantheon-section').forEach(x=>x.hidden=x.id!==id);sec.querySelectorAll('.pantheon-card').forEach(x=>x.hidden=!(x.getAttribute('href')||'').includes('#'+id));content.querySelector('#'+CSS.escape(id))?.scrollIntoView({behavior:'smooth',block:'start'});}});
     }
@@ -424,7 +424,7 @@
         if(current==='deuses'&&deity){
           deityFocus=deity.id;content.classList.add('deity-focus');content.querySelectorAll('.deity-detail').forEach(s=>s.hidden=s!==deity);deity.hidden=false;
         } else if(current==='deuses'&&deityFocus&&!target.getClientRects().length){
-          // Com uma divindade em foco, os grupos do índice (Triunviros, Alati…) ficam ocultos: o link do painel
+          // Com uma divindade em foco, os grupos do índice (Dii Regales, Alati…) ficam ocultos: o link do painel
           // lateral sai do foco e volta ao índice, em vez de marcar a seção sem mostrar nada. A página muda
           // inteira, então o salto é direto (deslizar atravessaria milhares de pixels do índice).
           deityFocus=null;content.classList.remove('deity-focus');content.querySelectorAll('.deity-detail').forEach(s=>s.hidden=true);
