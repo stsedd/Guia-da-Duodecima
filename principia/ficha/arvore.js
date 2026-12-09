@@ -1,7 +1,8 @@
 /* GUIA DA DUODÉCIMA · Ficha · Árvore de Habilidades (kits novos, H1–H10).
    - No sistema novo, o kit do deus é a árvore: o personagem escolhe 10 ativas (uma por espaço, H1 a H10) e
-     as passivas, até o limite do deus. Num espaço vale uma habilidade daquele marco ou de um marco anterior;
-     o custo é o do espaço em que ela entra (Guia, Árvore de Habilidades).
+     as passivas, até o limite do deus. Do H1 ao H4, um espaço aceita uma habilidade daquele marco ou de um
+     marco anterior (retroativo); do H5 em diante, só do próprio marco (decisão da mesa, 09/12/2026).
+     O custo é o do espaço em que ela entra (Guia, Árvore de Habilidades).
    - As escolhas ficam em state.arvore = { deus, ativas: { "1": id, … }, passivas: [id…] }; dados.js monta o
      kit do personagem só com elas (mais as extras, que todo filho tem). Personagens criados antes começam do
      zero; as artes das cartas antigas continuam em abilityVisuals e podem ser reaproveitadas na carta nova.
@@ -127,8 +128,14 @@
       };
       return g.items.map(item).join(g.op === 'E' ? ' e ' : ' ou ');
     }
+    // Até o H4 vale pegar habilidade de marco anterior; do H5 em diante, só a do próprio marco.
+    const RETRO_ATE = 4;
+    const cabeNoEspaco = (slot, h) => !!slot && (h <= RETRO_ATE ? slot <= h : slot === h);
     // Motivo para a habilidade a não caber no espaço h (ou '' se cabe).
     function problema(k, arv, a, h, nivel) {
+      if (a.kind !== 'passive' && h && a.slot && !cabeNoEspaco(a.slot, h)) {
+        return a.slot > h ? `É do H${a.slot}: abre mais adiante` : `Do H${RETRO_ATE + 1} em diante, só vale habilidade do próprio marco (esta é do H${a.slot})`;
+      }
       if (k.porLegado && FD()?.soDaProle?.(k, a)) return `Só a prole de ${k.name} monta ${nomeTrilha(k, a.domain)}; não vem por legado`;
       const ctx = antesDe(k, arv, a.kind === 'passive' ? null : h);
       ctx.tem.delete(a.id);
@@ -217,7 +224,7 @@
     function seletor(k, arv, h, u, nivel) {
       const c = casa(h) || { level: '—', cost: '—' };
       const outras = new Set(Object.entries(arv.ativas || {}).filter(([x, id]) => id && Number(x) !== h).map(([, id]) => id));
-      const todas = k.abilities.filter(a => a.kind !== 'passive' && a.slot && a.slot <= h && !outras.has(a.id));
+      const todas = k.abilities.filter(a => a.kind !== 'passive' && cabeNoEspaco(a.slot, h) && !outras.has(a.id));
       const lista = todas.filter(a => u.trilha === 'todas' || a.domain === u.trilha);
       const grupos = [];
       for (let m = h; m >= 1; m--) {
@@ -229,7 +236,7 @@
         <div class="fg-arvp-esc-cab">
           <div><span class="fg-kicker">Espaço H${h} · nível ${esc(c.level)} · ${esc(c.cost)} de Energia</span>
           <h3 class="fg-arvp-esc-tit">${arv.ativas?.[h] ? 'Trocar a ativa do' : 'Escolha a ativa do'} H${h}</h3>
-          <p class="fg-muted">Vale uma habilidade do H${h} ou de um marco anterior, pelo custo deste espaço.${futuro ? ` Este espaço abre no nível ${esc(c.level)}: a escolha fica planejada até lá.` : ''}</p></div>
+          <p class="fg-muted">${h <= RETRO_ATE ? `Vale uma habilidade do H${h} ou de um marco anterior, pelo custo deste espaço.` : `Vale só uma habilidade do H${h}: do H${RETRO_ATE + 1} em diante não dá para pegar de marcos anteriores.`}${futuro ? ` Este espaço abre no nível ${esc(c.level)}: a escolha fica planejada até lá.` : ''}</p></div>
           <button class="fg-btn fg-btn--sm fg-btn--icon" type="button" data-a="arv-casa" data-h="${h}" aria-label="Fechar a escolha do H${h}">${ICO.close}</button>
         </div>
         ${pilulas(k, trilhasDe(k, todas), u)}
