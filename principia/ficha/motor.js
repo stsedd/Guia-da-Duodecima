@@ -47,7 +47,7 @@ window.FichaMotor = function criarMotor(DADOS, ganchos) {
   const ITEM_LIBRARY = [
     {id:'heal-minor',group:'Alquimia',kind:'inventory',category:'consumivel',name:'Poção de Cura Menor',effect:'Cura 2d4+2 de HP',notes:'Recupera 2d4+2 de HP.',qty:1,showInDeck:true},
     {id:'heal-major',group:'Alquimia',kind:'inventory',category:'consumivel',name:'Poção de Cura Maior',effect:'Cura 4d4+4 de HP',notes:'Recupera 4d4+4 de HP.',qty:1,showInDeck:true},
-    {id:'heal-superior',group:'Alquimia',kind:'inventory',category:'consumivel',name:'Poção de Cura Superior',effect:'Cura 8d8+8 de HP',notes:'Recupera 8d8+8 de HP.',qty:1,showInDeck:true},
+    {id:'heal-superior',group:'Alquimia',kind:'inventory',category:'consumivel',name:'Poção de Cura Superior',effect:'Cura 8d4+8 de HP',notes:'Recupera 8d4+8 de HP.',qty:1,showInDeck:true},
     {id:'porte-fisico',group:'Alquimia',kind:'inventory',category:'consumivel',name:'Poção de Porte Físico',effect:'Vantagem em testes de FOR, DES e CON por 1 hora',notes:'Por 1 hora, concede vantagem em testes de Força, Destreza e Constituição. Não afeta ataques nem defesas.',qty:1,showInDeck:true},
     {id:'porte-mental',group:'Alquimia',kind:'inventory',category:'consumivel',name:'Poção de Porte Mental',effect:'Vantagem em testes de INT, FÉ e CAR por 1 hora',notes:'Por 1 hora, concede vantagem em testes de Inteligência, Fé e Carisma, incluindo foco, autocontrole e resistências mentais relacionadas.',qty:1,showInDeck:true},
     {id:'bottled-breath',group:'Alquimia',kind:'inventory',category:'consumivel',name:'Bottled Breath',effect:'Respira debaixo d’água por 30 min',notes:'Permite respirar debaixo d’água por 30 minutos.',qty:1,showInDeck:true},
@@ -62,7 +62,8 @@ window.FichaMotor = function criarMotor(DADOS, ganchos) {
     {id:'velocidade',group:'Alquimia',kind:'inventory',category:'consumivel',name:'Poção da Velocidade',effect:'+2 em testes de DES e Defesa (não ataques)',notes:'Aumenta temporariamente a velocidade do usuário. Soma +2 em testes de Destreza, incluindo Defesa, desde que não sejam ataques.',qty:1,showInDeck:true},
     {id:'lagrimas-grifo',group:'Alquimia',kind:'inventory',category:'consumivel',name:'Poção de Lágrimas de Grifo',effect:'3 turnos: 1d4+1 HP no início do turno',notes:'Por 3 turnos, recupera 1d4+1 HP no início do turno do usuário.',qty:1,showInDeck:true},
     {id:'lagrimas-grifo-maior',group:'Alquimia',kind:'inventory',category:'consumivel',name:'Poção de Lágrimas de Grifo Maior',effect:'3 turnos: 2d4+2 HP no início do turno',notes:'Por 3 turnos, recupera 2d4+2 HP no início do turno do usuário.',qty:1,showInDeck:true},
-    {id:'lagrimas-grifo-suprema',group:'Alquimia',kind:'inventory',category:'consumivel',name:'Poção de Lágrimas de Grifo Suprema',effect:'3 turnos: 3d8+4 HP no início do turno',notes:'Por 3 turnos, recupera 3d8+4 HP no início do turno do usuário.',qty:1,showInDeck:true},
+    {id:'lagrimas-grifo-suprema',group:'Alquimia',kind:'inventory',category:'consumivel',name:'Poção de Lágrimas de Grifo Suprema',effect:'3 turnos: 3d4+4 HP no início do turno',notes:'Por 3 turnos, recupera 3d4+4 HP no início do turno do usuário.',qty:1,showInDeck:true},
+    {id:'pocao-aqueronte',group:'Alquimia',kind:'inventory',category:'consumivel',name:'Poção do Aqueronte',effect:'Granada: 3d6+3 de dano de veneno em área curta',notes:'Granada venenosa. Causa 3d6+3 de dano de veneno a qualquer criatura em uma área curta. Um teste de Tolerância reduz o dano à metade.',qty:1,showInDeck:true},
     {id:'res-fisica-exaustao',group:'Alquimia',kind:'inventory',category:'consumivel',name:'Poção de Resistência Física e à Exaustão',effect:'12h: RD 1 física e exaustão reduzida',notes:'Por 12 horas, concede RD 1 contra dano físico. Nesse período, o ônus de efeitos de Exaustão é reduzido pela metade.',qty:1,showInDeck:true},
 
     {id:'weapon-melee-ferro-aco',group:'Forja · Armas',kind:'weapon',name:'Arma corpo a corpo',type:'corpo-a-corpo',attr:'for',material:'ferro-aco',equipped:true},
@@ -475,6 +476,7 @@ window.FichaMotor = function criarMotor(DADOS, ganchos) {
     out.inventory.aureus=Math.max(0,Number(out.inventory.aureus)||0);
     out.inventory.denarius=Math.max(0,Number(out.inventory.denarius)||0);
     out.inventory.items=Array.isArray(data?.inventory?.items)?data.inventory.items.map(it=>Object.assign({id:uid('item'),name:'Item',qty:1,category:'outro',material:'',rune:'',effect:'',notes:'',imageUrl:'',showInDeck:false,isHeritage:false,attackAttr:'for',attackBonus:0,damage:'',range:''},it,{category:normalizeInventoryCategory(it?.category),qty:Math.max(0,Number(it?.qty)||0),showInDeck:!!it?.showInDeck,isHeritage:!!(it?.isHeritage || it?.category==='heranca'),attackBonus:Number(it?.attackBonus)||0,effect:String(it?.effect||it?.rune||'')})):[];
+    out.inventory.items.forEach(it=>{for(const [n,a,b] of [['Poção de Cura Superior','8d8+8','8d4+8'],['Poção de Lágrimas de Grifo Suprema','3d8+4','3d4+4']]){if(it.name===n){it.effect=String(it.effect||'').split(a).join(b);it.notes=String(it.notes||'').split(a).join(b);}}});
     out.inventory.notes=typeof data?.inventory?.notes==='string'?data.inventory.notes:(typeof data?.crafting?.notes==='string'?data.crafting.notes:'');
     out.familiars=Object.assign(defaultFamiliars(),data?.familiars||{});
     out.familiars.mountFameClaimed=!!out.familiars.mountFameClaimed;

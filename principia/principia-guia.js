@@ -68,7 +68,7 @@
     cursus: { economia: 'b-monetario' },
     'roma-hoje': { 'situacao-atual-roma': 'b-trama' },
     extras: { 'nazzano-atualizacao': 'b-roma-novo-lar', panteoes: 'b-panteoes' },
-    deuses: { 'devocao-divina': 'b-devocao' },
+    deuses: { 'devocao-divina': 'b-devocao', 'arvore-habilidades': 'b-arvore-habilidades' },
     sistema: { economia: 'b-monetario' },
     crafting: { forja: 'b-forja' },
     magia: { introducao: 'b-magia-poder-divino', circulos: 'b-circulos' },

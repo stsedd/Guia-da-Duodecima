@@ -288,14 +288,16 @@
 </div>
 <h3 class="subheading">Dentro da forja</h3>
 <p>Com o material bruto em mãos, o campista vai até a Forja e pede que um ferreiro fabrique o equipamento, pagando o valor da blueprint da peça. Para criar o item, o ferreiro faz ações na forja e rola <strong>1d20 + Força ou Constituição</strong>; o bônus pode ser maior para semideuses específicos, como os filhos de Vulcano, quando a habilidade permitir. Em um <strong>20 natural</strong>, o ferreiro pula duas etapas; em um <strong>1 natural</strong>, recua uma.</p>
+<h3 class="subheading">Blueprints e complexidade</h3>
+<p>Nem tudo é fácil de produzir, e nem tudo pode ser confeccionado. Um bom planejamento ajuda, mas não tira a dificuldade de trabalhar certos materiais: fazer uma espada de ferro é mais fácil do que uma de bronze, mas, entre uma armadura e uma espada do mesmo material, a balança pode se inverter. A dificuldade e o tempo de produção dependem da blueprint da peça – afinal, nem toda espada custa a mesma coisa, e nem todo minério aceita virar arma sem fazer drama.</p>
 <div class="table-wrap"><table>
 <thead><tr><th>Blueprint</th><th>Materiais</th><th>DT</th><th>Armas e escudos</th><th>Armaduras e próteses</th><th>Limite de falhas</th></tr></thead>
 <tbody>
 <tr><td>Simples</td><td>Metais comuns, ferro e mithril: maleáveis, mas menos resistentes</td><td>7+</td><td>2 etapas, 15 min entre elas</td><td>3 etapas, 20 min entre elas</td><td>1</td></tr>
 <tr><td>Mediana</td><td>Bronze e Uro: mais rígidos, mas comuns nas forjas</td><td>12+</td><td>3 etapas, 30 min entre elas</td><td>3 etapas, 2 h entre elas</td><td>2</td></tr>
-<tr><td>Complexa</td><td>Metais sacros e de difícil acesso; por enquanto, só o ouro imperial</td><td>18+</td><td>5 etapas, 2 h entre elas</td><td>Não há materiais</td><td>3</td></tr>
+<tr><td>Complexa</td><td>Metais sacros e de difícil acesso; por enquanto, só o ouro imperial</td><td>18+</td><td>Só armas: 5 etapas, 2 h entre elas</td><td>Não há materiais</td><td>3</td></tr>
 </tbody></table></div>
-<p>Ao chegar ao limite de falhas, o material é perdido. A perda de material de confecção complexa precisa ser avisada à Principia.</p>
+<p>Ao chegar ao limite de falhas, o material é perdido. A perda de material de confecção complexa precisa ser avisada à Principia. Ainda não há materiais de confecção complexa para armaduras e escudos.</p>
 <h3 class="subheading">Armor Toughness (AT)</h3>
 <p>Armas têm bônus de ataque e dano; armaduras protegem e aliviam impactos. O AT da armadura diz como ela faz isso:</p>
 <div class="grid two">
@@ -333,7 +335,8 @@
 <h3 class="subheading">Receitas novas</h3>
 <details><summary>Poção de Lágrimas de Grifo <i>DT 13</i></summary><p><strong>Efeito:</strong> recupera 1d4+1 HP no início do turno do usuário, por 3 turnos. <strong>Ingredientes:</strong> lágrimas de grifo, pena de grifo. <strong>Preparo:</strong> 3 ações, intervalo 30 min. Duas ou mais falhas fazem perder as lágrimas de grifo, e a poção recomeça do zero.</p></details>
 <details><summary>Poção de Lágrimas de Grifo Maior <i>DT 15</i></summary><p><strong>Efeito:</strong> recupera 2d4+2 HP no início do turno do usuário, por 3 turnos. <strong>Ingredientes:</strong> 2 doses de lágrimas de grifo, 1 pena de grifo. <strong>Preparo:</strong> 4 ações, intervalo 45 min. Duas ou mais falhas fazem perder as lágrimas de grifo, e a poção recomeça do zero.</p></details>
-<details><summary>Poção de Lágrimas de Grifo Suprema <i>DT 18</i></summary><p><strong>Efeito:</strong> recupera 3d8+4 HP no início do turno do usuário, por 3 turnos. <strong>Ingredientes:</strong> 3 doses de lágrimas de grifo, 2 penas de grifo, 2 pós de monstro. <strong>Preparo:</strong> 5 ações, intervalo 1 h. Duas ou mais falhas fazem perder as lágrimas de grifo, e a poção recomeça do zero.</p></details>
+<details><summary>Poção de Lágrimas de Grifo Suprema <i>DT 18</i></summary><p><strong>Efeito:</strong> recupera 3d4+4 HP no início do turno do usuário, por 3 turnos. <strong>Ingredientes:</strong> 3 doses de lágrimas de grifo, 2 penas de grifo, 2 pós de monstro. <strong>Preparo:</strong> 5 ações, intervalo 1 h. Duas ou mais falhas fazem perder as lágrimas de grifo, e a poção recomeça do zero.</p></details>
+<details><summary>Poção do Aqueronte <i>DT 18</i></summary><p><strong>Efeito:</strong> granada venenosa que causa <strong>3d6+3</strong> de dano de veneno a qualquer criatura em uma área curta. Um teste de Tolerância reduz o dano à metade. <strong>Ingredientes:</strong> cristal do Aqueronte, algas do Pequeno Tibre, pó de monstro. <strong>Preparo:</strong> 4 ações, intervalo 45 min. Duas ou mais falhas em qualquer teste fazem perder o pó de monstro, e a poção recomeça do zero, com todos os ingredientes. Falhar na criação por 5 ou mais reduz <strong>1d6</strong> de Sanidade.</p></details>
 <details><summary>Poção de Resistência Física e à Exaustão <i>DT 15</i></summary><p><strong>Efeito:</strong> por 12 horas, redução de dano 1 contra danos físicos; enquanto durar, os ônus de exaustão caem pela metade. <strong>Ingredientes:</strong> pena de grifo, raspas de chifre do cervo da lua. <strong>Preparo:</strong> 4 ações, intervalo 45 min.</p></details>
 <h3 class="subheading">Detalhes das receitas</h3>
 <ul>
@@ -343,6 +346,7 @@
 <li><strong>Falar com Animais:</strong> o pelo, a pena ou a escama define com qual animal a poção permite falar.</li>
 <li><strong>Resistência Elemental:</strong> o pedaço de criatura define o tipo de resistência – escamas de quimera para fogo; de peixe ou monstro aquático para água ou frio; de cobras ou lagartos do deserto para calor ou fogo.</li>
 <li><strong>Heroísmo:</strong> um tônico de Bacchus rende 4 poções.</li>
+<li><strong>Cristal do Aqueronte:</strong> cristal novo das cavernas de Nazzano, usado na Poção do Aqueronte. Coleta, preço e propriedades serão publicados em breve.</li>
 <li><strong>Velocidade:</strong> a dose de adrenalina sai da Enfermaria, uma vez por semana.</li>
 </ul>
 <h3 class="subheading">Preços dos ingredientes</h3>
@@ -418,7 +422,81 @@
   T.push({ page: 'magia', id: 'poder-divino', fonte: M('§3 Sob o Olhar Sanguinário do Vigia'), append: `
 <article class="paper-card"><h3>Sob o olhar sanguinário do Vigia</h3><p>Tudo o que você aprende fica sob o olhar do deus daquele domínio, que pode influenciar sua jornada – positivamente ou, muito mais provavelmente, negativamente. Trazer almas dos Asfódelos, por exemplo, desagrada os deuses inferiores. Um dos maiores exemplos vivos é a ex-pretora Blume, muito malquista por Mors por ser necromante. Magos podem ser muito poderosos, mas continuam não sendo deuses.</p></article>` });
 
+
+  /* Limite de uso (decisão da Staff, 08/12/2026): por missão, metade do bônus de proficiência, arredondada para cima;
+     habilidades que já fixam o número de usos seguem o próprio texto.
+     Os bônus seguem data/sistema.json do Core (proficiency.ranges). */
+  T.push({ page: 'personagem', after: 'poderes', fonte: 'Decisão da Staff · 08/12/2026 (limite de uso)', html: `
+<section class="section searchable" id="limite-de-uso" data-title="Habilidades com limite de uso usos bônus de proficiência">
+<div class="section-head"><div><small>PERSONAGEM · PODERES</small><h2>Habilidades com limite de uso</h2></div><span>USOS</span></div>
+<article class="paper-card feature"><h3>Metade da proficiência</h3><p>Algumas habilidades trazem o aviso <strong>⚠️ Habilidade com limite de uso</strong>. Ela pode ser usada, <strong>por missão</strong>, um número de vezes igual à <strong>metade do seu bônus de proficiência, arredondada para cima</strong>. O número de usos cresce junto com o personagem.</p><p>Habilidades que já dizem quantas vezes podem ser usadas (por exemplo, “duas vezes por combate”) seguem o próprio texto.</p></article>
+<div class="table-wrap"><table>
+<thead><tr><th>Nível</th><th>Bônus de proficiência</th><th>Usos por missão</th></tr></thead>
+<tbody>
+<tr><td>1–20</td><td>+1</td><td><strong>1</strong></td></tr>
+<tr><td>21–40</td><td>+2</td><td><strong>1</strong></td></tr>
+<tr><td>41–60</td><td>+3</td><td><strong>2</strong></td></tr>
+<tr><td>61–80</td><td>+4</td><td><strong>2</strong></td></tr>
+<tr><td>81–99</td><td>+5</td><td><strong>3</strong></td></tr>
+<tr><td>100</td><td>+6</td><td><strong>3</strong></td></tr>
+</tbody></table></div>
+</section>` });
+
   /* ======================= DEUSES E DEVOÇÃO ======================= */
+
+  /* Árvore de Habilidades (texto da Staff, 08/12/2026): como funcionam os kits, antes dos deuses.
+     Banner em assets/principia/hq/b-arvore-habilidades.webp (principia-guia.js, BANDS). */
+  T.push({ page: 'deuses', before: 'triunviros', fonte: 'Staff · 08/12/2026 (Árvore de Habilidades)', html: `
+<section class="section searchable" id="arvore-habilidades" data-title="Árvore de Habilidades kit habilidades ativas passivas caminhos pré-requisitos exclusividades progressão habilidades autorais">
+<div class="section-head"><div><small>DEUSES · PODERES</small><h2>Árvore de Habilidades</h2></div><span>KIT</span></div>
+<article class="paper-card feature"><h3>Um kit para cada personagem</h3>
+<p>O sistema de habilidades da Duodécima Legio Fulminata funciona por meio de árvores de habilidades individuais para cada divindade, permitindo que você desenvolva seu personagem de acordo com os aspectos da ascendência divina que deseja explorar.</p>
+<p>Dessa forma, filhos de uma mesma divindade não necessariamente têm as mesmas capacidades, desempenham as mesmas funções ou manifestam seus poderes da mesma maneira. Cada jogador é responsável pela construção do próprio kit, dentro das possibilidades oferecidas pela sua ascendência.</p></article>
+<h3 class="subheading">Caminhos e especializações</h3>
+<p>Cada divindade tem uma árvore de habilidades própria, que contempla seus diferentes domínios, atribuições e, quando for o caso, suas diferentes faces. Você pode transitar entre esses caminhos, se especializar em um deles ou combinar diferentes aspectos da sua ascendência. Algumas particularidades devem ser consideradas nessa construção:</p>
+<div class="grid two">
+<article class="paper-card"><h3>Habilidades livres</h3><p>Podem ser escolhidas sem a necessidade de ter uma habilidade anterior, desde que o personagem cumpra os requisitos de aquisição.</p></article>
+<article class="paper-card"><h3>Pré-requisitos</h3><p>Determinadas habilidades exigem que o personagem já tenha adquirido uma ou mais habilidades anteriores.</p></article>
+<article class="paper-card"><h3>Exclusividades</h3><p>Algumas habilidades são mutuamente excludentes: adquirir uma impossibilita adquirir a outra.</p></article>
+<article class="paper-card"><h3>Caminhos</h3><p>Determinadas habilidades representam a continuidade ou o aprofundamento de um domínio divino, permitindo que o personagem se especialize em aspectos específicos da sua ascendência.</p></article>
+</div>
+<p>Não é obrigatório seguir um único caminho do início ao fim, nem adquirir todas as habilidades de um mesmo domínio, desde que os pré-requisitos e as exclusividades de cada habilidade sejam respeitados.</p>
+<h3 class="subheading">Progressão de habilidades</h3>
+<p>Ao longo da progressão, o personagem tem dez espaços para adquirir habilidades ativas da sua árvore divina:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Espaço</th><th>Nível</th></tr></thead>
+<tbody>
+<tr><td>Habilidade I</td><td>1</td></tr>
+<tr><td>Habilidade II</td><td>5</td></tr>
+<tr><td>Habilidade III</td><td>10</td></tr>
+<tr><td>Habilidade IV</td><td>20</td></tr>
+<tr><td>Habilidade V</td><td>25</td></tr>
+<tr><td>Habilidade VI</td><td>35</td></tr>
+<tr><td>Habilidade VII</td><td>45</td></tr>
+<tr><td>Habilidade VIII</td><td>60</td></tr>
+<tr><td>Habilidade IX</td><td>70</td></tr>
+<tr><td>Habilidade X</td><td>80</td></tr>
+</tbody></table></div>
+<p>A cada novo marco de aquisição, você pode escolher tanto uma das habilidades liberadas naquele momento quanto uma habilidade de um marco anterior que ainda não tenha adquirido. Ou seja: chegar ao nível 35 (Habilidade VI) não obriga a escolher uma habilidade da Habilidade VI – vale qualquer habilidade disponível nos espaços I a V, desde que você cumpra os requisitos dela.</p>
+<p>Nesses casos, o custo de Energia corresponde ao espaço em que a habilidade foi adquirida, respeitando seus pré-requisitos e exclusividades.</p>
+<div class="grid two">
+<article class="paper-card feature"><h3>10 habilidades ativas</h3><p>Uma por espaço de aquisição, do nível 1 ao 80.</p></article>
+<article class="paper-card feature"><h3>7 habilidades passivas</h3><p>O total de passivas que um personagem pode adquirir pela árvore divina.</p></article>
+</div>
+<p>Escolher habilidades de marcos anteriores não concede espaços adicionais: só amplia as opções disponíveis a cada aquisição.</p>
+<h3 class="subheading">Habilidades autorais</h3>
+<p>Nos níveis 50 e 100, você tem a oportunidade de criar uma habilidade própria e exclusiva para o seu personagem, independentemente das habilidades adquiridas pela árvore divina. Para isso, abra um tópico no canal de fichas e envie à Staff uma proposta com o conceito da habilidade e o funcionamento que imaginou. A equipe avalia a proposta, adequa às mecânicas do sistema, faz o balanceamento e devolve a versão final.</p>
+<p>Essas habilidades são uma chance de explorar particularidades do personagem que não estão necessariamente no kit: a trajetória, as experiências, a relação com o divino e a maneira como ele desenvolveu os próprios poderes.</p>
+<div class="grid two">
+<article class="paper-card"><span class="label">50</span><h3>Primeira habilidade autoral</h3><p>Liberada no nível 50.</p></article>
+<article class="paper-card"><span class="label">100</span><h3>Segunda habilidade autoral</h3><p>Liberada no nível 100.</p></article>
+</div>
+<p>As habilidades autorais são adicionais e não ocupam os espaços da árvore divina. Se você criar duas habilidades ativas, seu personagem pode ter até <strong>12 habilidades ativas e 7 passivas</strong>.</p>
+<article class="notice"><strong>Lembrete · habilidades com limite de uso:</strong> o limite é, por missão, metade do seu bônus de proficiência, arredondada para cima; habilidades que já dizem quantos usos têm seguem o próprio texto. Veja a tabela em <a href="#page:personagem:limite-de-uso">Habilidades com limite de uso</a>.</article>
+<h3 class="subheading">Consulta às árvores</h3>
+<p>Todas as árvores de habilidades ficam disponíveis aqui no Guia, onde você pode consultar as habilidades ativas e passivas da sua divindade, seus caminhos, custos de Energia, requisitos de nível, pré-requisitos e exclusividades.</p>
+<p>Recomendamos explorar a sua árvore antes de fazer as escolhas, pensando não só nas capacidades que você quer agora, mas também nas que pretende desenvolver depois: algumas escolhas abrem ou fecham outros caminhos dentro do kit.</p>
+</section>` });
 
   T.push({ page: 'deuses', id: 'afinidade', fonte: M('§4 Afinidade com Figuras Importantes & Devoção'), append: `
 <h3 class="subheading">Em detalhe</h3>
