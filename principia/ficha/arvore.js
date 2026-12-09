@@ -1,0 +1,440 @@
+/* GUIA DA DUODÉCIMA · Ficha · Árvore de Habilidades (kits novos, H1–H10).
+   - No sistema novo, o kit do deus é a árvore: o personagem escolhe 10 ativas (uma por espaço, H1 a H10) e
+     as passivas, até o limite do deus. Num espaço vale uma habilidade daquele marco ou de um marco anterior;
+     o custo é o do espaço em que ela entra (Guia, Árvore de Habilidades).
+   - As escolhas ficam em state.arvore = { deus, ativas: { "1": id, … }, passivas: [id…] }; dados.js monta o
+     kit do personagem só com elas (mais as extras, que todo filho tem). Personagens criados antes começam do
+     zero; as artes das cartas antigas continuam em abilityVisuals e podem ser reaproveitadas na carta nova.
+   - Aparece na aba Poderes (alternador Baralho | Árvore) e no passo "Habilidades" da criação.
+   - Legado direto (deus + legado): a árvore é a do deus principal; na Linhagem, até 2 ativas do H1 ao H5 dão
+     lugar a uma do outro deus, do mesmo marco ou de um anterior (o espaço mostra o que ficou no baralho).
+     Legado composto (legado + legado): duas árvores, só até o H5 (state.arvore e state.arvoreLegado); as
+     passivas, 4 + 3, são escolhidas na Linhagem.
+   Uma marcação só para todas as larguras: na janela larga, espaços à esquerda e escolha à direita; na
+   estreita, a escolha abre logo abaixo do espaço tocado (container query em ficha.css). */
+(() => {
+  'use strict';
+  function iniciar() {
+    const FG = window.FichaGuia;
+    if (!FG) return;
+    const { esc, ICO } = FG;
+    // Os textos dos kits guardam as quebras de linha da Oficina (listas, subtítulos).
+    const br = v => esc(v).replace(/\n/g, '<br>');
+    const acoes = FG.acoes;
+    const S = FG.S;
+    const toast = msg => window.PRINCIPIA?.api?.toast?.(msg);
+    const FD = () => window.FichaDados;
+    const reduzido = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const OK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>';
+    const SETA = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5"/></svg>';
+
+    const kitDe = (M, godId = M.state.godId) => (M.isMortal() ? null : FD()?.kitDoDeus?.(S.D, godId) || null);
+    const casa = h => FD()?.casaDoKit?.(S.D, h) || null;
+    const custo = (a, h) => FD()?.custoNaArvore?.(S.D, a, h) ?? a.cost;
+    const limiteP = k => Number(k?.passiveLimit || S.D?.kits?.rules?.passives || 7);
+    const nomeTrilha = (k, id) => k.domains.find(t => t.id === id)?.label || id;
+    const trilhaN = (k, id) => (Math.max(0, k.domains.findIndex(t => t.id === id)) % 6) + 1;
+    const cor = (k, id) => `--t:var(--arv-c${trilhaN(k, id)})`;
+    const vazioArv = godId => ({ deus: godId, ativas: {}, passivas: [] });
+    const nAtivas = arv => Object.values(arv.ativas || {}).filter(Boolean).length;
+    // Quantos espaços o nível já abriu (a progressão do Core vem em ordem de nível).
+    const liberadasNv = nivel => (S.D?.kits?.progression || []).filter(p => Number(p.level) <= nivel).length;
+    const nivelDe = M => Math.max(1, Number(M.state.level) || 1);
+    const nomeDeus = id => FG.godDe?.(id)?.name || id;
+
+    /* Árvores do personagem: uma (prole e Legado direto) ou duas (Legado composto, só até o H5). */
+    function composto(M) {
+      const s = M.state, l = s.lineage || {};
+      return !M.isMortal() && l.type === 'compound' && !!l.secondaryGodId && l.secondaryGodId !== s.godId && !M.isTriumvir(s.godId);
+    }
+    function direto(M) {
+      const s = M.state, l = s.lineage || {};
+      return !M.isMortal() && l.type === 'direct' && !!l.secondaryGodId && l.secondaryGodId !== s.godId && !M.isTriumvir(s.godId);
+    }
+    function arvores(M) {
+      const s = M.state, comp = composto(M);
+      const lista = [{ lado: 'principal', godId: s.godId, campo: 'arvore' }];
+      if (comp) lista.push({ lado: 'legado', godId: s.lineage.secondaryGodId, campo: 'arvoreLegado' });
+      return lista.map(t => ({ ...t, k: kitDe(M, t.godId), max: comp ? 5 : 10, comp })).filter(t => t.k);
+    }
+    const escolhasDe = (s, T) => (s[T.campo] && s[T.campo].deus === T.godId ? s[T.campo] : vazioArv(T.godId));
+    function minhaDe(M, T) {
+      const s = M.state;
+      if (!s[T.campo] || s[T.campo].deus !== T.godId) s[T.campo] = vazioArv(T.godId);
+      return s[T.campo];
+    }
+    const liberadas = (M, T) => Math.min(T.max, liberadasNv(nivelDe(M)));
+    const vazia = M => arvores(M).every(T => { const a = escolhasDe(M.state, T); return !nAtivas(a) && !(!T.comp && (a.passivas || []).length); });
+
+    /* Estado da tela (não vai para a ficha): vista, árvore (no composto), aba, espaço aberto e trilha filtrada. */
+    function ui(M) {
+      const rec = S.rec?.id || 'nova';
+      const chave = arvores(M).map(t => t.godId).join('+');
+      if (!S.arvUi || S.arvUi.rec !== rec || S.arvUi.chave !== chave) {
+        S.arvUi = { rec, chave, vista: vazia(M) ? 'arvore' : 'baralho', lado: 'principal', aba: 'ativas', h: null, trilha: 'todas' };
+        S.arvUi.h = proximo(M, 0);
+      }
+      return S.arvUi;
+    }
+    function atual(M) { const ts = arvores(M); return ts.find(t => t.lado === S.arvUi?.lado) || ts[0] || null; }
+    // Próximo espaço liberado e vazio depois de h (volta ao começo); null se todos os liberados têm escolha.
+    function proximo(M, h, T = atual(M)) {
+      if (!T) return null;
+      const arv = escolhasDe(M.state, T), lib = liberadas(M, T);
+      for (let i = 1; i <= lib; i++) { const x = ((h + i - 1) % lib) + 1; if (!arv.ativas?.[x]) return x; }
+      return null;
+    }
+    // Legado direto: o que a Linhagem pôs no lugar das escolhas da árvore (espaço → carta herdada; id da passiva → carta herdada).
+    function trocasDoLegado(M) {
+      const out = { ativas: new Map(), passivas: new Map() };
+      if (!direto(M)) return out;
+      const ef = M.effectiveAbilitySet(), base = M.baseAbilitySet(M.state.godId);
+      if (!ef || !base) return out;
+      for (const a of ef.actives || []) if (a.legacyFrom && a.slot) out.ativas.set(Number(a.slot), a);
+      (ef.passives || []).forEach((a, i) => { if (a.legacyFrom && base.passives[i]) out.passivas.set(base.passives[i].id, a); });
+      return out;
+    }
+    const notaTroca = a => a ? `<small class="fg-arvp-leg"><i aria-hidden="true"></i>No baralho: <b>${esc(a.name)}</b>, legado de ${esc(nomeDeus(a.legacyFrom))}</small>` : '';
+
+    /* ---------------------------------------------------------------- regras */
+    // O que o personagem já tem antes de escolher o espaço h: ativas dos espaços anteriores e as passivas.
+    function antesDe(k, arv, h) {
+      const porId = new Map(k.abilities.map(a => [a.id, a]));
+      const ids = [];
+      for (let i = 1; i <= 10; i++) if ((h == null || i < h) && arv.ativas?.[i]) ids.push(arv.ativas[i]);
+      for (const p of arv.passivas || []) ids.push(p);
+      const tem = new Set(ids.filter(id => porId.has(id)));
+      const porTrilha = new Map();
+      for (const id of tem) { const d = porId.get(id).domain; porTrilha.set(d, (porTrilha.get(d) || 0) + 1); }
+      return { tem, porTrilha };
+    }
+    // Pré-requisito de outro deus (legado) fica a cargo do mestre: aqui conta como cumprido.
+    function cumpre(g, ctx) {
+      if (!g) return true;
+      const r = g.items.map(x => x.items ? cumpre(x, ctx) : x.domain ? (ctx.porTrilha.get(x.domain) || 0) >= x.count : x.deity ? true : ctx.tem.has(x.ability));
+      return g.op === 'E' ? r.every(Boolean) : r.some(Boolean);
+    }
+    function textoReq(k, g) {
+      const porId = new Map(k.abilities.map(a => [a.id, a]));
+      const item = x => {
+        if (x.items) return '(' + textoReq(k, x) + ')';
+        if (x.domain) return `${x.count} de ${nomeTrilha(k, x.domain)}`;
+        if (x.deity) { const o = S.D?.kits?.deities?.find(d => d.id === x.deity); return `${o?.abilities.find(a => a.id === x.ability)?.name || x.ability} (${o?.name || x.deity})`; }
+        return porId.get(x.ability)?.name || x.name || x.ability;
+      };
+      return g.items.map(item).join(g.op === 'E' ? ' e ' : ' ou ');
+    }
+    // Motivo para a habilidade a não caber no espaço h (ou '' se cabe).
+    function problema(k, arv, a, h, nivel) {
+      const ctx = antesDe(k, arv, a.kind === 'passive' ? null : h);
+      ctx.tem.delete(a.id);
+      if (a.prereq && !cumpre(a.prereq, ctx)) return 'Requer ' + textoReq(k, a.prereq);
+      const todas = new Set([...Object.values(arv.ativas || {}), ...(arv.passivas || [])]);
+      const ex = (a.incompatible || []).filter(id => todas.has(id));
+      if (ex.length) return 'Não combina com ' + ex.map(id => k.abilities.find(x => x.id === id)?.name || id).join(', ');
+      if (a.minLevel) {
+        const ref = a.kind === 'passive' ? nivel : Number(casa(h)?.level || 0);
+        if (ref < a.minLevel) return `A partir do nível ${a.minLevel}`;
+      }
+      return '';
+    }
+    function problemasDaArvore(M) {
+      const ts = arvores(M), out = [];
+      for (const T of ts) {
+        const k = T.k, arv = escolhasDe(M.state, T), porId = new Map(k.abilities.map(a => [a.id, a]));
+        const pre = ts.length > 1 ? `${k.name} · ` : '';
+        for (let h = 1; h <= T.max; h++) {
+          const id = arv.ativas?.[h], a = porId.get(id);
+          if (id && !a) out.push(`${pre}H${h}: a habilidade escolhida não está mais no kit.`);
+          else if (a) { const p = problema(k, arv, a, h, nivelDe(M)); if (p) out.push(`${pre}H${h} · ${a.name}: ${p}.`); }
+        }
+        if (T.comp) continue;
+        for (const id of arv.passivas || []) {
+          const a = porId.get(id);
+          if (!a) out.push('Uma passiva escolhida não está mais no kit.');
+          else { const p = problema(k, arv, a, null, nivelDe(M)); if (p) out.push(`${a.name}: ${p}.`); }
+        }
+        if ((arv.passivas || []).length > limiteP(k)) out.push(`Há mais passivas que o limite de ${k.name} (${limiteP(k)}).`);
+      }
+      return out;
+    }
+
+    /* ---------------------------------------------------------------- peças */
+    function texto(a) {
+      const faixas = S.D?.kits?.rules?.stakes || ['0–15', '16–29', '30+'];
+      const out = [];
+      if (a.mode === 'tres' && Array.isArray(a.stakes)) out.push(`<div class="fg-arvp-estacas">${a.stakes.map((t, i) => t ? `<div><b>${esc(faixas[i])}</b><span>${br(t)}</span></div>` : '').join('')}</div>`);
+      else if (a.effect) out.push(`<p>${br(a.effect)}</p>`);
+      if (a.overcharge) out.push(`<div class="fg-arvp-sobre"><b>Sobrecarga · +${esc(a.overcharge.cost)} de Energia</b><span>${esc(a.overcharge.effect || '')}${a.overcharge.condition ? ' Depois: ' + esc(a.overcharge.condition) : ''}</span></div>`);
+      return out.join('');
+    }
+    function opcao(k, arv, a, o) {
+      const ativa = a.kind !== 'passive';
+      const on = ativa ? arv.ativas?.[o.h] === a.id : (arv.passivas || []).includes(a.id);
+      const p = problema(k, arv, a, o.h, o.nivel);
+      const cheio = !ativa && !on && (arv.passivas || []).length >= o.lim;
+      const off = !on && (!!p || cheio);
+      const meta = [nomeTrilha(k, a.domain), ativa ? `H${a.slot}` : a.minLevel ? `Nível ${a.minLevel}+` : 'Passiva', ativa ? `${custo(a, o.h)} En` : ''].filter(Boolean);
+      const corpo = texto(a);
+      const troca = on && !ativa ? o.trocas?.passivas.get(a.id) : null;
+      return `<article class="fg-arvp-op${on ? ' is-on' : ''}${off ? ' is-off' : ''}${on && p ? ' is-erro' : ''}" style="${cor(k, a.domain)}">
+        <button class="fg-arvp-pick" type="button" data-a="${ativa ? 'arv-ativa' : 'arv-passiva'}"${ativa ? ` data-h="${o.h}"` : ''} data-id="${esc(a.id)}" aria-pressed="${on}"${off ? ' disabled' : ''}>
+          <span class="fg-arvp-op-topo"><b class="fg-arvp-op-nome">${esc(a.name)}</b><span class="fg-arvp-marca" aria-hidden="true">${OK}</span></span>
+          <small class="fg-arvp-op-meta"><i aria-hidden="true"></i>${esc(meta.join(' · '))}</small>
+          ${a.summary ? `<span class="fg-arvp-op-resumo">${esc(a.summary)}</span>` : ''}
+          ${p ? `<small class="fg-arvp-motivo">${esc(p)}</small>` : cheio ? `<small class="fg-arvp-motivo">Limite de ${o.lim} passivas atingido</small>` : ''}${notaTroca(troca)}
+        </button>
+        ${corpo ? `<details class="fg-arvp-ler"><summary>Ler a habilidade</summary><div class="fg-arvp-ler-corpo">${corpo}</div></details>` : ''}
+      </article>`;
+    }
+    function pilulas(k, ids, u) {
+      if (ids.length < 2) return '';
+      return `<div class="fg-pills fg-arvp-trilhas" role="group" aria-label="Filtrar por trilha">
+        <button class="fg-pill" type="button" data-a="arv-trilha" data-v="todas" aria-pressed="${u.trilha === 'todas'}">Todas</button>
+        ${ids.map(id => `<button class="fg-pill" type="button" data-a="arv-trilha" data-v="${esc(id)}" aria-pressed="${u.trilha === id}" style="${cor(k, id)}"><i aria-hidden="true"></i>${esc(nomeTrilha(k, id))}</button>`).join('')}
+      </div>`;
+    }
+    const trilhasDe = (k, lista) => k.domains.map(t => t.id).filter(id => lista.some(a => a.domain === id));
+
+    function casaHtml(k, arv, h, u, nivel, troca) {
+      const c = casa(h) || { level: '—', cost: '—' };
+      const a = k.abilities.find(x => x.id === arv.ativas?.[h]);
+      const futuro = Number(c.level) > nivel;
+      const p = a ? problema(k, arv, a, h, nivel) : '';
+      const sel = u.h === h;
+      return `<button class="fg-arvp-casa${a ? ' is-on' : ''}${futuro ? ' is-futuro' : ''}${sel ? ' is-sel' : ''}${p ? ' is-erro' : ''}" type="button" data-a="arv-casa" data-h="${h}" aria-expanded="${sel}"${a ? ` style="${cor(k, a.domain)}"` : ''}>
+        <span class="fg-arvp-h"><b>H${h}</b><small>nv ${esc(c.level)}</small></span>
+        <span class="fg-arvp-casa-txt">${a
+          ? `<b>${esc(a.name)}</b><small><i aria-hidden="true"></i>${esc(nomeTrilha(k, a.domain))} · ${custo(a, h)} de Energia</small>`
+          : `<b class="fg-arvp-vazio">${futuro ? 'Ainda não liberado' : 'Escolher habilidade'}</b><small>${futuro ? `Abre no nível ${esc(c.level)} · dá para planejar` : `${esc(c.cost)} de Energia`}</small>`}${p ? `<small class="fg-arvp-motivo">${esc(p)}</small>` : ''}${a ? notaTroca(troca) : ''}</span>
+        <span class="fg-arvp-seta" aria-hidden="true">${SETA}</span>
+      </button>`;
+    }
+    function seletor(k, arv, h, u, nivel) {
+      const c = casa(h) || { level: '—', cost: '—' };
+      const outras = new Set(Object.entries(arv.ativas || {}).filter(([x, id]) => id && Number(x) !== h).map(([, id]) => id));
+      const todas = k.abilities.filter(a => a.kind !== 'passive' && a.slot && a.slot <= h && !outras.has(a.id));
+      const lista = todas.filter(a => u.trilha === 'todas' || a.domain === u.trilha);
+      const grupos = [];
+      for (let m = h; m >= 1; m--) {
+        const g = lista.filter(a => a.slot === m);
+        if (g.length) grupos.push(`<div class="fg-arvp-grupo"><b class="fg-label">Marco H${m}${m === h ? ' · deste espaço' : ''}</b><div class="fg-arvp-ops">${g.map(a => opcao(k, arv, a, { h, nivel })).join('')}</div></div>`);
+      }
+      const futuro = Number(c.level) > nivel;
+      return `<div class="fg-arvp-esc" role="region" aria-label="Escolha do espaço H${h}">
+        <div class="fg-arvp-esc-cab">
+          <div><span class="fg-kicker">Espaço H${h} · nível ${esc(c.level)} · ${esc(c.cost)} de Energia</span>
+          <h3 class="fg-arvp-esc-tit">${arv.ativas?.[h] ? 'Trocar a ativa do' : 'Escolha a ativa do'} H${h}</h3>
+          <p class="fg-muted">Vale uma habilidade do H${h} ou de um marco anterior, pelo custo deste espaço.${futuro ? ` Este espaço abre no nível ${esc(c.level)}: a escolha fica planejada até lá.` : ''}</p></div>
+          <button class="fg-btn fg-btn--sm fg-btn--icon" type="button" data-a="arv-casa" data-h="${h}" aria-label="Fechar a escolha do H${h}">${ICO.close}</button>
+        </div>
+        ${pilulas(k, trilhasDe(k, todas), u)}
+        ${grupos.join('') || '<p class="fg-empty-line">Nenhuma habilidade desta trilha cabe neste espaço.</p>'}
+      </div>`;
+    }
+
+    /* ---------------------------------------------------------------- painel */
+    function painel(c, opts = {}) {
+      const { M, s } = c;
+      const u = ui(M), ts = arvores(M), T = atual(M);
+      if (!T) return '';
+      const k = T.k, arv = escolhasDe(s, T), nivel = nivelDe(M), lib = liberadas(M, T), lim = limiteP(k);
+      const porId = new Map(k.abilities.map(a => [a.id, a]));
+      const nP = (arv.passivas || []).length, nA = nAtivas(arv);
+      const erros = problemasDaArvore(M);
+      const extras = T.comp ? [] : k.abilities.filter(a => a.kind !== 'passive' && !a.slot);
+      const trocas = T.lado === 'principal' ? trocasDoLegado(M) : null;
+      const sub = (direto(M) || T.comp) ? M.secondaryGod() : null;
+      const aba = T.comp ? 'ativas' : u.aba;
+      const faixa = lib > 1 ? `H1 a H${lib}` : 'H1';
+      // Legado composto: quantas das 4 + 3 passivas já foram escolhidas na Linhagem, para esta árvore.
+      const lp = T.comp ? (T.lado === 'principal' ? { n: (s.lineage.directPrimaryPassives || []).length, de: 4 } : { n: (s.lineage.directSecondaryPassives || []).length, de: 3 }) : null;
+      const marcos = Array.from({ length: T.max }, (_, i) => {
+        const h = i + 1, a = porId.get(arv.ativas?.[h]);
+        const p = a ? problema(k, arv, a, h, nivel) : '';
+        return `<i class="${a ? 'is-on' : h <= lib ? 'is-lib' : ''}${p ? ' is-erro' : ''}"${a ? ` style="${cor(k, a.domain)}"` : ''}></i>`;
+      }).join('');
+      const doDuo = T.comp && sub ? ` No Legado composto, ${esc(s.name || 'o personagem')} monta duas árvores, a de ${esc(ts[0].k.name)} e a de ${esc(sub.name)}, só do H1 ao H5; as passivas (4 + 3) ficam na Linhagem.` : '';
+      const boasVindas = opts.criacao
+        ? `<p class="fg-muted fg-arvp-intro">No nível ${nivel}, ${lib > 1 ? `os espaços <b>H1 a H${lib}</b> estão liberados` : `só o <b>H1</b> está liberado`}; os outros abrem conforme ${esc(s.name || 'o personagem')} sobe de nível, e dá para deixá-los para depois.${T.comp ? doDuo : ` Escolha também as passivas, até ${lim}.`}${direto(M) && sub ? ` As trocas do legado de ${esc(sub.name)} vêm logo abaixo da árvore.` : ''}</p>`
+        : vazia(M) ? `<div class="fg-note fg-arvp-boas"><b>O kit de ${esc(ts[0].k.name)} agora é uma árvore.</b> Monte o seu do zero: escolha uma ativa para cada espaço que o seu nível já liberou (${faixa})${T.comp ? '' : ` e as suas passivas, até ${lim}`}.${doDuo} As artes que você pôs nas cartas antigas continuam guardadas: ao abrir uma carta nova, dá para reaproveitar.</div>` : '';
+      const lados = ts.length > 1 ? `<div class="fg-arvp-lados" role="group" aria-label="Qual árvore montar">${ts.map(t => {
+        const n = nAtivas(escolhasDe(s, t));
+        return `<button type="button" data-a="arv-lado" data-v="${t.lado}" aria-pressed="${t.lado === T.lado}"><small>${t.lado === 'principal' ? 'Primeira origem' : 'Segunda origem'}</small><b>${esc(t.k.name)}</b><span>${n}/${t.max}</span></button>`;
+      }).join('')}</div>` : '';
+      // Aviso das habilidades de legado (fora da criação, onde as trocas vêm embaixo da árvore).
+      const legado = !sub || opts.criacao ? ''
+        : T.comp ? `<div class="fg-arvp-legado"><p><b>Passivas do legado composto:</b> 4 de ${esc(ts[0].k.name)} e 3 de ${esc(sub.name)}, escolhidas na Linhagem${lp ? ` (${lp.n}/${lp.de} de ${esc(k.name)})` : ''}.</p><button class="fg-btn fg-btn--sm" type="button" data-a="abrir-legado">Abrir a Linhagem</button></div>`
+        : `<div class="fg-arvp-legado"><p><b>Legado de ${esc(sub.name)}:</b> até 2 ativas do H1 ao H5 e 3 passivas desta árvore podem dar lugar a habilidades de ${esc(sub.name)}${trocas && (trocas.ativas.size || trocas.passivas.size) ? `. Trocadas agora: ${trocas.ativas.size + trocas.passivas.size}` : ''}.</p><button class="fg-btn fg-btn--sm" type="button" data-a="abrir-legado">Trocas do legado</button></div>`;
+
+      let conteudo;
+      if (aba === 'passivas') {
+        const todas = k.abilities.filter(a => a.kind === 'passive');
+        const lista = todas.filter(a => u.trilha === 'todas' || a.domain === u.trilha);
+        const grupos = k.domains.map(t => {
+          const g = lista.filter(a => a.domain === t.id);
+          return g.length ? `<div class="fg-arvp-grupo"><b class="fg-label" style="${cor(k, t.id)}"><i aria-hidden="true"></i>${esc(t.label)}</b><div class="fg-arvp-ops">${g.map(a => opcao(k, arv, a, { h: null, nivel, lim, trocas })).join('')}</div></div>` : '';
+        }).join('');
+        conteudo = `<div class="fg-arvp-pas">
+          <div class="fg-arvp-pas-cab"><p class="fg-muted">Toque para pôr ou tirar. ${nP >= lim ? `<b>Limite de ${lim} atingido:</b> tire uma para trocar.` : `Faltam ${lim - nP} de ${lim}.`} Algumas pedem outra habilidade antes ou só abrem num nível.</p>${pilulas(k, trilhasDe(k, todas), u)}</div>
+          ${grupos || '<p class="fg-empty-line">Nenhuma passiva nesta trilha.</p>'}
+        </div>`;
+      } else {
+        const casas = [];
+        for (let h = 1; h <= T.max; h++) {
+          casas.push(casaHtml(k, arv, h, u, nivel, trocas?.ativas.get(h)));
+          if (u.h === h) casas.push(seletor(k, arv, h, u, nivel));
+        }
+        if (extras.length) casas.push(`<div class="fg-arvp-extra"><span class="fg-label">Todo filho tem</span>${extras.map(a => `<b>${esc(a.name)}</b>`).join('')}</div>`);
+        if (u.h == null) {
+          const completo = proximo(M, 0) == null;
+          casas.push(`<div class="fg-arvp-esc fg-arvp-esc--vazio"><span class="fg-kicker">Árvore de ${esc(k.name)}</span><h3 class="fg-arvp-esc-tit">${completo ? `Tudo escolhido até o H${lib}` : 'Escolha um espaço'}</h3><p class="fg-muted">${completo ? (lib < T.max ? 'Os próximos espaços abrem quando o personagem sobe de nível. Toque num espaço para planejar ou trocar.' : 'Toque num espaço para trocar a escolha.') : 'Toque num espaço para ver o que cabe nele.'}</p></div>`);
+        }
+        conteudo = `<div class="fg-arvp-grade" style="--arv-linhas:${T.max + (extras.length ? 1 : 0)}">${casas.join('')}</div>`;
+      }
+
+      const pas = T.comp
+        ? `<div><dt>Passivas</dt><dd><b>${lp.n}</b>/${lp.de}<small>na Linhagem</small></dd></div>`
+        : `<div><dt>Passivas</dt><dd><b>${nP}</b>/${lim}</dd></div>`;
+      return `<section class="fg-arvp" aria-label="Árvore de Habilidades de ${esc(k.name)}">
+        ${boasVindas}
+        ${lados}
+        <div class="fg-arvp-resumo">
+          <div class="fg-arvp-marcos" aria-hidden="true" style="--arv-n:${T.max}">${marcos}</div>
+          <dl class="fg-arvp-num"><div><dt>Ativas</dt><dd><b>${nA}</b>/${T.max}</dd></div><div><dt>Liberadas</dt><dd><b>${lib > 1 ? `H1–H${lib}` : 'H1'}</b>nível ${nivel}</dd></div>${pas}</dl>
+        </div>
+        ${erros.length ? `<div class="fg-arvp-erros" role="status"><b>Ajuste antes de jogar</b><ul>${erros.map(e => `<li>${esc(e)}</li>`).join('')}</ul></div>` : ''}
+        ${legado}
+        <div class="fg-arvp-abas">
+          ${T.comp ? `<span class="fg-label">Ativas de ${esc(k.name)} · H1 a H5</span>` : `<div class="fg-pills" role="group" aria-label="Parte da árvore"><button class="fg-pill" type="button" data-a="arv-aba" data-v="ativas" aria-pressed="${aba !== 'passivas'}">Ativas <small>${nA}/10</small></button><button class="fg-pill" type="button" data-a="arv-aba" data-v="passivas" aria-pressed="${aba === 'passivas'}">Passivas <small>${nP}/${lim}</small></button></div>`}
+          <button class="fg-btn fg-btn--sm fg-btn--ghost" type="button" data-a="regra" data-p="deuses" data-anc="arvore-habilidades">Como funciona a árvore</button>
+        </div>
+        ${conteudo}
+      </section>`;
+    }
+
+    /* ---------------------------------------------------------------- API para poderes.js e criacao.js */
+    FG.arvore = {
+      temKit: M => !!kitDe(M),
+      vazia: M => vazia(M),
+      // Criação: pronta quando cada árvore tem pelo menos o H1.
+      pronta: M => { const ts = arvores(M); return !!ts.length && ts.every(T => !!escolhasDe(M.state, T).ativas?.[1]); },
+      composto,
+      direto,
+      vista: M => ui(M).vista,
+      problemas: problemasDaArvore,
+      painel,
+      alternador(c) {
+        const { M, s } = c, u = ui(M), ts = arvores(M);
+        const n = FG.todasHabilidades ? FG.todasHabilidades(M).length : 0;
+        const erros = problemasDaArvore(M).length;
+        const feitas = ts.reduce((t, T) => t + nAtivas(escolhasDe(s, T)), 0), total = ts.reduce((t, T) => t + T.max, 0);
+        return `<div class="fg-arvp-vista" role="group" aria-label="Ver os poderes como">
+          <button type="button" data-a="arv-vista" data-v="baralho" aria-pressed="${u.vista === 'baralho'}">Baralho <small>${n}</small></button>
+          <button type="button" data-a="arv-vista" data-v="arvore" aria-pressed="${u.vista === 'arvore'}">${ts.length > 1 ? 'Árvores' : 'Árvore'} <small>${feitas}/${total}</small>${erros ? `<i class="fg-arvp-aviso" title="${erros} ${erros === 1 ? 'ponto para ajustar' : 'pontos para ajustar'}">${erros}</i>` : ''}</button>
+        </div>`;
+      },
+      // Baralho sem escolhas: convite para montar a árvore.
+      convite(c) {
+        const { M } = c, k = kitDe(M);
+        if (!k || !vazia(M)) return '';
+        return `<div class="fg-arvp-convite"><div><span class="fg-kicker">Sistema novo de habilidades</span><b>Seu baralho espera a árvore de ${esc(k.name)}.</b><p class="fg-muted">Escolha as ativas e as passivas na Árvore: cada uma vira uma carta aqui, com estacas e arte.</p></div><button class="fg-btn fg-btn--pri" type="button" data-a="arv-vista" data-v="arvore">Montar a árvore</button></div>`;
+      },
+      // Gaveta da carta: artes das cartas que saíram do kit, para reaproveitar.
+      artesGuardadas(M, key) {
+        const vis = M.state.abilityVisuals || {};
+        const atuais = new Set((FG.todasHabilidades?.(M) || []).map(a => M.abilityKey(a)));
+        const emUso = new Set([...atuais].map(x => vis[x]?.imageUrl).filter(Boolean));
+        const vistas = new Set();
+        const lista = Object.entries(vis).filter(([x, v]) => {
+          if (!v?.imageUrl || atuais.has(x) || emUso.has(v.imageUrl) || vistas.has(v.imageUrl)) return false;
+          vistas.add(v.imageUrl);
+          return true;
+        });
+        if (!lista.length) return '';
+        const antigo = S.D?.kitAntigo;
+        const nome = x => {
+          const id = x.split(':').slice(2).join(':');
+          return [...(antigo?.passives || []), ...(antigo?.actives || [])].find(a => a.id === id)?.name || id.replace(/[-_]+/g, ' ');
+        };
+        return `<div class="fg-arvp-artes"><b class="fg-label">Artes das cartas antigas</b><p class="fg-muted">Ficaram guardadas quando o kit mudou. Toque numa para usar nesta carta.</p>
+          <div class="fg-arvp-artes-grade">${lista.map(([x, v]) => `<button type="button" data-a="arte-guardada" data-key="${esc(key)}" data-de="${esc(x)}" title="Usar a arte de ${esc(nome(x))}"><img src="${FG.src(v.imageUrl)}" alt=""><span>${esc(nome(x))}</span></button>`).join('')}</div></div>`;
+      }
+    };
+
+    /* ---------------------------------------------------------------- ações */
+    function limparMao(M) {
+      const set = M.effectiveAbilitySet();
+      const chaves = new Set([...(set?.passives || []), ...(set?.actives || [])].map(a => M.abilityKey(a)));
+      if (Array.isArray(M.state.abilityDeck)) M.state.abilityDeck = M.state.abilityDeck.filter(x => chaves.has(x));
+    }
+    // Leva o espaço aberto para perto do topo (na janela estreita a escolha abre embaixo dele), descontando o
+    // painel de recursos, que fica preso no alto da ficha.
+    function mostrarAberto() {
+      requestAnimationFrame(() => {
+        const corpo = FG.corpo?.();
+        const el = corpo?.querySelector('.fg-arvp-casa.is-sel');
+        if (!el) return;
+        const caixa = corpo.getBoundingClientRect(), hud = corpo.querySelector('.fg-hud');
+        const cima = caixa.top + (hud ? hud.offsetHeight : 0) + 10;
+        const topo = el.getBoundingClientRect().top;
+        if (topo < cima || topo > caixa.bottom - 180) corpo.scrollBy({ top: topo - cima, behavior: reduzido() ? 'auto' : 'smooth' });
+      });
+    }
+    function aplicar() {
+      FG.recriarMotor();
+      const M = S.M;
+      M.syncCurrentCaps();
+      if (!S.criando) { limparMao(M); FG.salvar(); }
+      FG.renderAgora();
+    }
+    acoes['arv-vista'] = el => { ui(S.M).vista = el.dataset.v === 'arvore' ? 'arvore' : 'baralho'; FG.renderAgora(); };
+    acoes['arv-aba'] = el => { const u = ui(S.M); u.aba = el.dataset.v === 'passivas' ? 'passivas' : 'ativas'; u.trilha = 'todas'; FG.renderAgora(); };
+    acoes['arv-trilha'] = el => { ui(S.M).trilha = el.dataset.v || 'todas'; FG.renderAgora(); };
+    acoes['arv-casa'] = el => {
+      const u = ui(S.M), h = Number(el.dataset.h);
+      u.h = u.h === h ? null : h;
+      u.trilha = 'todas';
+      FG.renderAgora();
+      mostrarAberto();
+    };
+    acoes['arv-lado'] = el => {
+      const M = S.M, u = ui(M);
+      u.lado = el.dataset.v === 'legado' ? 'legado' : 'principal';
+      u.aba = 'ativas'; u.trilha = 'todas'; u.h = proximo(M, 0);
+      FG.renderAgora();
+    };
+    acoes['arv-ativa'] = el => {
+      const M = S.M, u = ui(M), T = atual(M);
+      const h = Number(el.dataset.h), id = el.dataset.id;
+      if (!T || !h || !id || h > T.max) return;
+      const arv = minhaDe(M, T);
+      arv.ativas = { ...(arv.ativas || {}) };
+      const tirou = arv.ativas[h] === id;
+      if (tirou) delete arv.ativas[h]; else arv.ativas[h] = id;
+      // Escolheu: segue para o próximo espaço liberado que ainda está vazio.
+      if (!tirou) { u.h = proximo(M, h, T); u.trilha = 'todas'; }
+      aplicar();
+      if (!tirou) mostrarAberto();
+    };
+    acoes['arv-passiva'] = el => {
+      const M = S.M, T = atual(M);
+      if (!T || T.comp) return;
+      const k = T.k, arv = minhaDe(M, T), set = new Set(arv.passivas || []), id = el.dataset.id;
+      if (set.has(id)) set.delete(id);
+      else if (set.size < limiteP(k)) set.add(id);
+      else { toast(`O limite de ${k.name} é ${limiteP(k)} passivas. Tire uma para trocar.`); return; }
+      arv.passivas = [...set];
+      aplicar();
+    };
+    acoes['arte-guardada'] = el => {
+      const s = S.M.state, de = s.abilityVisuals?.[el.dataset.de];
+      if (!de?.imageUrl) return;
+      s.abilityVisuals[el.dataset.key] = { ...(s.abilityVisuals[el.dataset.key] || {}), imageUrl: de.imageUrl };
+      FG.salvar(); FG.render();
+      toast('Arte aplicada nesta carta.');
+    };
+  }
+  if (window.FichaGuia) iniciar();
+  else window.addEventListener('fichaguia:pronta', iniciar, { once: true });
+})();

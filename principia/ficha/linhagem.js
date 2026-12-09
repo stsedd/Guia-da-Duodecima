@@ -36,7 +36,10 @@
       const s = M.state, l = s.lineage || {};
       return { main: M.baseAbilitySet(s.godId), sub: l.secondaryGodId ? M.baseAbilitySet(l.secondaryGodId) : null, g: M.godById(s.godId), subGod: l.secondaryGodId ? M.godById(l.secondaryGodId) : null };
     }
-    function baseDe(M, t) { const { main } = kits(M); if (!main) return []; return t === 'p' ? main.passives : main.actives.slice(0, regras().vagas); }
+    // Ativas que podem sair: as das cinco primeiras vagas. Com a árvore, só as escolhidas até o H5 (as extras e
+    // os espaços planejados além do H5 ficam no fim da lista, então os índices das que ficam não mudam).
+    function baseDe(M, t) { const { main } = kits(M); if (!main) return []; return t === 'p' ? main.passives : main.actives.slice(0, regras().vagas).filter(a => !a.isExtra && !(Number(a.slot) > regras().vagas)); }
+    const daArvore = a => !!a?.arvore;
     function alvoDe(M, t, r) { return vazio(r.primaryIndex) ? null : baseDe(M, t)[Number(r.primaryIndex)] || null; }
     function herdadaDe(M, t, r) { const { sub } = kits(M); if (!sub || !r.secondaryId) return null; return (t === 'p' ? sub.passives : sub.actives).find(x => x.id === r.secondaryId) || null; }
     function candidatas(M, t, r) {
@@ -148,14 +151,18 @@
       const base = baseDe(M, t), cands = candidatas(M, t, r);
       const saem = new Set(rows.filter((_, j) => j !== i).map(x => x.primaryIndex).filter(v => !vazio(v)).map(Number));
       const entram = new Set(rows.filter((_, j) => j !== i).map(x => x.secondaryId).filter(Boolean));
-      const rotBase = x => t === 'a' ? `Nv ${x.level} · ${x.name} · ${custo(x)} EN` : x.name;
-      const rotLeg = x => t === 'a' ? `Nv ${x.level} · ${x.name}${x.isExtra ? ' (extra)' : ''}` : x.name;
+      const rotBase = x => t === 'a' ? (daArvore(x) ? `H${x.slot} · ${x.name} · ${custo(x)} EN` : `Nv ${x.level} · ${x.name} · ${custo(x)} EN`) : x.name;
+      const rotLeg = x => t === 'a' ? (daArvore(x) && x.slot ? `H${x.slot} · ${x.name}` : `Nv ${x.level} · ${x.name}${x.isExtra ? ' (extra)' : ''}`) : x.name;
       const ok = !!(alvo && her && !(t === 'a' && Number(her.level) > Number(alvo.level)));
       let nota = '';
       if (t === 'a' && ok) {
         const muda = Number(her.level) !== Number(alvo.level) || custo(her) !== custo(alvo);
-        nota = `<b>${esc(her.name)}</b> entra no lugar de ${esc(alvo.name)} e passa a ser <b>Nv ${alvo.level} · ${custo(alvo)} EN</b>${muda ? ` (em ${esc(subGod.name)} ela é Nv ${her.level} · ${custo(her)} EN)` : ''}.`;
-      } else if (t === 'a' && alvo) nota = `Qualquer ativa de ${esc(subGod.name)} até o nível ${alvo.level}. Ela assume o nível ${alvo.level} e o custo de ${custo(alvo)} EN da vaga.`;
+        nota = daArvore(alvo) && daArvore(her)
+          ? `<b>${esc(her.name)}</b> entra no H${alvo.slot}, no lugar de ${esc(alvo.name)}, com o nível ${alvo.level} e o custo de ${custo(alvo)} EN desse espaço${her.slot !== alvo.slot ? ` (em ${esc(subGod.name)} ela é do H${her.slot})` : ''}.`
+          : `<b>${esc(her.name)}</b> entra no lugar de ${esc(alvo.name)} e passa a ser <b>Nv ${alvo.level} · ${custo(alvo)} EN</b>${muda ? ` (em ${esc(subGod.name)} ela é Nv ${her.level} · ${custo(her)} EN)` : ''}.`;
+      } else if (t === 'a' && alvo) nota = daArvore(alvo)
+        ? `Qualquer ativa de ${esc(subGod.name)} do H1 ao H${alvo.slot}. Ela fica no H${alvo.slot}, com o nível ${alvo.level} e o custo de ${custo(alvo)} EN.`
+        : `Qualquer ativa de ${esc(subGod.name)} até o nível ${alvo.level}. Ela assume o nível ${alvo.level} e o custo de ${custo(alvo)} EN da vaga.`;
       else if (t === 'p' && ok) nota = `<b>${esc(her.name)}</b> entra no lugar de ${esc(alvo.name)}.`;
       return `<div class="fg-leg-linha${ok ? ' is-on' : ''}">
         <span class="fg-label">${t === 'p' ? 'Passiva' : 'Ativa'} ${i + 1}</span>
@@ -174,7 +181,7 @@
       const origem = a => a.legacyFrom ? ` <small>${esc(FG.godDe(a.legacyFrom)?.name || '')}</small>` : '';
       return `<div class="fg-leg-resumo" aria-label="Como fica o baralho">
         <div><span class="fg-label">Passivas</span><ol>${(set?.passives || []).map(a => `<li${a.legacyFrom ? ' class="is-leg"' : ''}><em>${esc(a.name)}${origem(a)}</em></li>`).join('')}</ol></div>
-        <div><span class="fg-label">Ativas · vagas 1 a ${regras().vagas}</span><ol>${ativas.map(a => `<li${a.legacyFrom ? ' class="is-leg"' : ''}><span>Nv ${a.level} · ${custo(a)} EN</span><em>${esc(a.name)}${origem(a)}</em></li>`).join('')}</ol></div>
+        <div><span class="fg-label">Ativas · ${ativas.some(daArvore) ? `H1 a H${regras().vagas}` : `vagas 1 a ${regras().vagas}`}</span><ol>${ativas.filter(a => !a.isExtra && !(Number(a.slot) > regras().vagas)).map(a => `<li${a.legacyFrom ? ' class="is-leg"' : ''}><span>${daArvore(a) ? `H${a.slot} · ` : `Nv ${a.level} · `}${custo(a)} EN</span><em>${esc(a.name)}${origem(a)}</em></li>`).join('')}</ol></div>
       </div>`;
     }
 
@@ -182,8 +189,14 @@
       const l = M.state.lineage, { main, sub, g, subGod } = kits(M);
       if (!main || !sub) return `<p class="fg-note fg-note--warn">${esc((!main ? g : subGod)?.name || 'Um dos deuses')} ainda não tem kit de habilidades no Core.</p>`;
       const R = regras(), rp = linhas(l, 'p'), ra = linhas(l, 'a');
+      const arvore = !!FG.arvore?.temKit?.(M);
+      const regra = arvore
+        ? `Legado direto: HP, atributos e perícia seguem ${esc(g.name)}. Monte a árvore de ${esc(g.name)} e, aqui, troque até ${R.p} passivas e ${R.a} ativas (do H1 ao H${R.vagas}) por habilidades de ${esc(subGod.name)}. A ativa que entra pode ser do mesmo marco ou de um anterior, e fica no espaço da que saiu, com o nível e o custo dele: a sua H5 por uma H3 de ${esc(subGod.name)}, por exemplo.`
+        : `Legado direto: HP, atributos e perícia seguem ${esc(g.name)}. Até ${R.p} passivas e ${R.a} ativas (entre as ${R.vagas} primeiras) podem vir de ${esc(subGod.name)}. A ativa herdada precisa ter nível igual ou menor e assume o nível, a vaga e o custo da ativa que sai.`;
+      const vazio = arvore && !baseDe(M, 'a').length && !baseDe(M, 'p').length;
       return `<div class="fg-leg">
-        <p class="fg-muted fg-leg-regra">Legado direto: HP, atributos e perícia seguem ${esc(g.name)}. Até ${R.p} passivas e ${R.a} ativas (entre as ${R.vagas} primeiras) podem vir de ${esc(subGod.name)}. A ativa herdada precisa ter nível igual ou menor e assume o nível, a vaga e o custo da ativa que sai.</p>
+        <p class="fg-muted fg-leg-regra">${regra}</p>
+        ${vazio ? `<p class="fg-note">As trocas saem das habilidades que você escolheu na árvore. Monte a árvore primeiro.</p>` : ''}
         <div class="fg-sec-head"><b class="fg-label">Passivas</b><span class="fg-label">${rp.filter(r => r.secondaryId).length}/${R.p}</span></div>
         ${rp.map((r, i) => linhaTroca(M, 'p', r, i, rp)).join('')}
         <div class="fg-sec-head"><b class="fg-label">Ativas</b><span class="fg-label">${ra.filter(r => r.secondaryId).length}/${R.a}</span></div>
@@ -202,7 +215,7 @@
       const pick = k => (mesma ? l[k] || '' : '');
       const lista = (abs, set, lado, lim) => `<div class="fg-skillpick">${abs.passives.map(x => { const on = set.has(x.id); const off = !on && set.size >= lim; return `<label class="${off ? 'is-off' : ''}"><input type="checkbox" data-a="leg-passiva" data-lado="${lado}" data-id="${esc(x.id)}"${on ? ' checked' : ''}${off ? ' disabled' : ''}>${esc(x.name)}</label>`; }).join('')}</div>`;
       return `<div class="fg-leg">
-        <p class="fg-muted fg-leg-regra">Legado composto: 4 passivas de ${esc(g.name)} e 3 de ${esc(subGod.name)}; as cinco primeiras ativas de cada um, sem as de nível 6+; menor HP inicial entre os dois. O +2, o +1 e a perícia de origem são escolhidos entre os dois deuses.</p>
+        <p class="fg-muted fg-leg-regra">Legado composto: 4 passivas de ${esc(g.name)} e 3 de ${esc(subGod.name)}; ${FG.arvore?.temKit?.(M) ? `as ativas vêm das duas árvores, do H1 ao H5 (monte as duas na Árvore), sem H6 em diante` : 'as cinco primeiras ativas de cada um, sem as de nível 6+'}; menor HP inicial entre os dois. O +2, o +1 e a perícia de origem são escolhidos entre os dois deuses.</p>
         <div class="fg-sec-head"><b class="fg-label">Passivas de ${esc(g.name)}</b><span class="fg-label">${pa.size}/4</span></div>${lista(main, pa, 'a', 4)}
         <div class="fg-sec-head"><b class="fg-label">Passivas de ${esc(subGod.name)}</b><span class="fg-label">${pb.size}/3</span></div>${lista(sub, pb, 'b', 3)}
         <div class="fg-form">

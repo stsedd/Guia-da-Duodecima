@@ -7,12 +7,19 @@
     const { esc, ICO, sinal } = FG;
     const acoes = FG.acoes;
     const S = FG.S;
-    const PASSOS = ['Origem', 'Divindade', 'Atributos', 'Perícias', 'Revisão'];
+    // "Habilidades" (árvore do kit novo) só aparece para prole de deus que já tem árvore.
+    const TODOS = ['Origem', 'Divindade', 'Atributos', 'Perícias', 'Habilidades', 'Revisão'];
+    const comArvore = c => !c.M.isMortal() && !!FG.arvore?.temKit?.(c.M);
+    const passos = c => TODOS.filter(n => n !== 'Habilidades' || comArvore(c));
     const GRUPOS = ['Triunviro', 'Dii Consentis', 'Dii Inferi', 'Alati', 'Ventis', 'Numina'];
     const NOME_GRUPO = { Triunviro: 'Triúnviros' };
 
     function passoOk(c, i) {
       const { M, s } = c;
+      const nome = passos(c)[i];
+      if (nome === 'Habilidades') return !!FG.arvore?.pronta?.(c.M);
+      if (nome === 'Revisão') return M.canFinishCreation();
+      i = TODOS.indexOf(nome);
       if (i === 0) return !!String(s.name || '').trim();
       if (i === 1) {
         if (M.isMortal()) return true;
@@ -60,7 +67,7 @@
         linhagem = `<div class="fg-sec-head" style="margin-top:14px"><b class="fg-label">Linhagem</b></div>
           <div class="fg-pills">${[['normal', 'Prole de um deus'], ['direct', 'Legado direto (deus + legado)'], ['compound', 'Legado composto (legado + legado)']].map(([k, n]) => `<button class="fg-pill" type="button" data-a="cria-linhagem" data-v="${k}" aria-pressed="${tipo === k}">${n}</button>`).join('')}</div>
           ${tipo !== 'normal' ? `<label class="fg-field" style="max-width:360px;margin-top:8px"><span>${tipo === 'direct' ? 'Deus do legado' : 'Segunda origem'}</span><select data-a="cria-legado">${elegiveis.map(x => `<option value="${esc(x.id)}"${sub?.id === x.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : ''}
-          ${tipo !== 'normal' && sub && FG.linhagem ? `<div class="fg-box" style="margin-top:10px">${tipo === 'direct' ? FG.linhagem.direto(c.M) : FG.linhagem.composto(c.M)}</div>` : ''}`;
+          ${tipo !== 'normal' && sub && FG.linhagem ? `<div class="fg-box" style="margin-top:10px">${tipo !== 'direct' ? FG.linhagem.composto(c.M) : comArvore(c) ? `<p class="fg-muted" style="margin:0">As trocas do legado de ${esc(sub.name)} saem das habilidades da árvore: ficam no passo <b>Habilidades</b>, logo abaixo dela.</p>` : FG.linhagem.direto(c.M)}</div>` : ''}`;
       } else linhagem = `<p class="fg-note" style="margin-top:12px">${esc(g.name)} é um Triúnviro. Triúnviros usam o kit próprio e não entram na mistura por Legado.</p>`;
       return `<div class="fg-box" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><span class="fg-kicker">${esc(NOME_GRUPO[g?.group] || g?.group || '')}</span><div class="fg-anton" style="font-size:34px;text-transform:uppercase">${esc(g?.name || '')}</div><small class="fg-muted">Conjuração: ${esc((g?.casting || '').toUpperCase())} · HP ${g?.hpBase} + CON · por 10 níveis: +${g?.hpPerDecade} + CON</small></div><div><span class="fg-label">Bônus divinos</span><div style="font:700 15px Inter;margin-top:6px">${esc(Object.entries(g?.bonuses || {}).filter(([, v]) => v).map(([k, v]) => `${sinal(v)} ${k.toUpperCase()}`).join(' · ') || '—')}</div></div></div>
         ${grade}${linhagem}`;
@@ -86,6 +93,14 @@
         <div class="fg-skillpick">${D.skills.map(k => { const on = s.initialSkills.includes(k.name); const pode = M.canUseInitialSkill(k.name); const off = (!on && s.initialSkills.length >= lim) || !pode; return `<label class="${off ? 'is-off' : ''}" title="${pode ? '' : 'Já vem de outra fonte'}"><input type="checkbox" data-a="cria-pericia" data-nome="${esc(k.name)}"${on ? ' checked' : ''}${off ? ' disabled' : ''}>${esc(k.name)} <small class="fg-muted">· ${esc((k.attr || '').toUpperCase())}</small></label>`; }).join('')}</div>`;
     }
 
+    function habilidades(c) {
+      const arvore = FG.arvore?.painel?.(c, { criacao: true });
+      if (!arvore) return '<p class="fg-note">Este deus ainda não tem árvore no sistema novo.</p>';
+      // Legado direto: as trocas saem do que foi escolhido na árvore, então vêm logo depois dela.
+      const sub = FG.arvore.direto(c.M) ? c.M.secondaryGod() : null;
+      return sub && FG.linhagem ? `${arvore}<div class="fg-sec-head" style="margin-top:22px"><b class="fg-label">Trocas do legado de ${esc(sub.name)}</b></div><div class="fg-box">${FG.linhagem.direto(c.M)}</div>` : arvore;
+    }
+
     function revisao(c) {
       const { M, s } = c;
       const ok = M.canFinishCreation();
@@ -105,7 +120,10 @@
     FG.abas.criacao = {
       render(c) {
         const cr = S.criando || (S.criando = { passo: 0 });
-        const conteudos = [origem, divindade, atributos, pericias, revisao];
+        const PASSOS = passos(c);
+        const POR_NOME = { Origem: origem, Divindade: divindade, Atributos: atributos, 'Perícias': pericias, Habilidades: habilidades, 'Revisão': revisao };
+        if (cr.passo > PASSOS.length - 1) cr.passo = PASSOS.length - 1;
+        const conteudos = PASSOS.map(n => POR_NOME[n]);
         const ultimo = cr.passo === PASSOS.length - 1;
         return `<div class="fg-create">
           <div class="fg-sec-head"><div style="display:flex;flex-direction:column;gap:8px"><span class="fg-kicker">Nova ficha</span><h2 class="fg-h fg-h--big">Criação</h2></div><button class="fg-btn fg-btn--sm fg-btn--ghost" type="button" data-a="cria-cancelar">Cancelar</button></div>
@@ -128,6 +146,9 @@
       const s = M().state;
       s.godId = el.dataset.id;
       s.divineSkillChoice = '';
+      // Trocou de deus: as escolhas da árvore eram do outro kit.
+      if (s.arvore && s.arvore.deus !== s.godId) delete s.arvore;
+      if (s.arvoreLegado) delete s.arvoreLegado;
       const tipo = s.lineage?.type || 'normal';
       if (M().isTriumvir(s.godId)) M().resetLineage('normal');
       else if (tipo !== 'normal') { M().resetLineage(tipo); }

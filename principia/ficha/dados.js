@@ -369,6 +369,7 @@ function montar(bundle, origem) {
     gods: deityList.map(d => mapGod(d, skillMap)),
     excludedGods: (gods.deities || []).filter(d => !d.kitAvailable || d.selectable === false).map(d => ({ id: d.id, name: d.name, group: d.groupLabel || d.group })),
     abilities: mapAbilities(deityList),
+    kits: bundle.kits?.deities?.length ? bundle.kits : null,
     system: mapSystem({ conditions: conditions.conditions || [], system, equipment }),
     lineage: system.lineage || {},
     origins: origins || {},
@@ -394,7 +395,7 @@ function carregar(base) {
   if (promessa) return promessa;
   promessa = (async () => {
     try {
-      return montar(juntarSuplemento(await baixarCore(base || DEFAULT_BASE)), 'core');
+      return montar(juntarSuplemento(await baixarCore(base || (window.DUODECIMA_CORE_BASE_OVERRIDE ? window.DUODECIMA_CORE_BASE_OVERRIDE.replace(/\/?$/, '/') : DEFAULT_BASE))), 'core');
     } catch (erroRemoto) {
       console.warn('[Ficha] Core remoto indisponível; usando a cópia do Guia.', erroRemoto);
       const snap = await getJson(SNAPSHOT_URL + '?v=1', 'no-cache');
@@ -405,9 +406,95 @@ function carregar(base) {
   return promessa;
 }
 
+// ---------------------------------------------------------------- Árvore de Habilidades (kits novos, data/kits.json do Core)
+// O personagem guarda as escolhas em data.arvore = { deus, ativas: { "1": id, …, "10": id }, passivas: [id…] }.
+// Deus com kit novo: o kit do personagem é só o que ele escolheu na árvore (mais as extras). Sem escolhas,
+// o baralho começa vazio e a ficha convida a montar a árvore. Deus sem kit novo segue com o kit antigo.
+function kitDoDeus(dados, godId) {
+  const ks = dados?.kits?.deities || [];
+  const n = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  return ks.find(k => k.id === godId) || ks.find(k => (k.aliases || []).some(a => n(a) === n(godId))) || null;
+}
+const casaDoKit = (dados, slot) => (dados?.kits?.progression || []).find(p => p.slot === Number(slot)) || null;
+// Custo: o do espaço em que a habilidade foi adquirida (Guia, Árvore de Habilidades). Habilidades excepcionais
+// (custo próprio acima do espaço de origem) mantêm o custo delas.
+function custoNaArvore(dados, a, slotAquisicao) {
+  const origem = casaDoKit(dados, a.slot), aqui = casaDoKit(dados, slotAquisicao);
+  if (a.cost && origem && Number(a.cost) > Number(origem.cost)) return Number(a.cost);
+  return Number(aqui?.cost ?? a.cost ?? 0);
+}
+function habDaArvore(dados, k, a, slotAquisicao) {
+  const tres = a.mode === 'tres' && Array.isArray(a.stakes);
+  const tiers = tres ? { low: a.stakes[0] || '', mid: a.stakes[1] || '', high: a.stakes[2] || '' } : null;
+  const extra = [];
+  if (!tres && a.effect) extra.push(a.effect);
+  if (a.overcharge) extra.push(`Sobrecarga (+${a.overcharge.cost} de Energia): ${a.overcharge.effect || ''}${a.overcharge.condition ? ' Depois: ' + a.overcharge.condition : ''}`);
+  const ativa = a.kind !== 'passive';
+  const casa = ativa && slotAquisicao ? casaDoKit(dados, slotAquisicao) : null;
+  return {
+    id: a.id, name: a.name, type: ativa ? 'active' : 'passive',
+    summary: a.summary || '', tiers, extra: extra.join('\n\n'),
+    level: casa ? casa.level : ativa ? 1 : null, slot: casa ? casa.slot : null,
+    cost: ativa ? (slotAquisicao ? custoNaArvore(dados, a, slotAquisicao) : Number(a.cost || 0)) : null,
+    isExtra: ativa && !a.slot, sourceGodId: k.coreGodId || k.id,
+    coreBlocks: [], coreTiers: [], coreCategory: ativa && !a.slot ? 'extra' : a.kind, choices: [], skillEffects: [],
+    arvore: { dominio: a.domain, h: a.slot || null, minLevel: a.minLevel || null }
+  };
+}
+// composto: Legado composto (legado + legado). Cada árvore vai só até o H5, sem as extras (que são de quem é
+// filho do deus), e todas as passivas do deus ficam disponíveis: as 4 + 3 são escolhidas na Linhagem.
+function conjuntoDaArvore(dados, godId, escolhas, composto = false) {
+  const k = kitDoDeus(dados, godId);
+  if (!k) return null;
+  if (!escolhas || escolhas.deus !== godId) escolhas = { ativas: {}, passivas: [] };
+  const porId = new Map(k.abilities.map(a => [a.id, a]));
+  const kk = { ...k, coreGodId: godId };
+  const actives = [];
+  for (let h = 1; h <= (composto ? 5 : 10); h++) {
+    const a = porId.get(escolhas.ativas?.[h]);
+    if (a && a.kind !== 'passive' && a.slot) actives.push(habDaArvore(dados, kk, a, h));
+  }
+  // Habilidades extras (sem espaço, como o Martírio Final de Marte) valem para todo filho do deus.
+  if (!composto) for (const a of k.abilities) if (a.kind !== 'passive' && !a.slot) actives.push(habDaArvore(dados, kk, a, null));
+  const passivas = composto ? k.abilities.filter(a => a.kind === 'passive') : [...new Set(escolhas.passivas || [])].map(id => porId.get(id)).filter(a => a && a.kind === 'passive');
+  return { passives: passivas.map(a => habDaArvore(dados, kk, a, null)), actives };
+}
+// Kit novo inteiro de um deus, cada carta no próprio marco (nível e custo dele). É o que o deus do Legado
+// oferece: no Legado Direto, uma ativa das cinco primeiras vagas sai e entra uma do outro deus de nível igual ou
+// menor (a sua H5 de Justitia por uma H3 de Laetitia), que assume o nível e o custo da vaga.
+function kitCompleto(dados, godId) {
+  const k = kitDoDeus(dados, godId);
+  if (!k) return null;
+  const kk = { ...k, coreGodId: godId };
+  const ordem = new Map(k.domains.map((t, i) => [t.id, i]));
+  const ativas = k.abilities.filter(a => a.kind !== 'passive')
+    .sort((x, y) => (x.slot || 99) - (y.slot || 99) || (ordem.get(x.domain) ?? 0) - (ordem.get(y.domain) ?? 0));
+  return {
+    actives: ativas.map(a => habDaArvore(dados, kk, a, a.slot || null)),
+    passives: k.abilities.filter(a => a.kind === 'passive').map(a => habDaArvore(dados, kk, a, null))
+  };
+}
+function aplicarArvore(dados, data) {
+  const abilities = { ...dados.abilities };
+  let mudou = false;
+  // Triúnviros não usam Legado (motor.js isTriumvir): a linhagem salva neles não conta.
+  const tri = dados.gods?.find(g => g.id === data?.godId)?.group === 'Triunviro';
+  const tipo = tri ? 'normal' : data?.lineage?.type || 'normal';
+  const sec = tipo !== 'normal' && data.lineage.secondaryGodId !== data.godId ? data.lineage.secondaryGodId : null;
+  const composto = tipo === 'compound' && !!sec;
+  const set = conjuntoDaArvore(dados, data?.godId, data?.arvore, composto);
+  if (set) { abilities[data.godId] = set; mudou = true; }
+  // Legado direto: o deus do legado oferece o kit inteiro para as trocas. Composto: a segunda árvore (H1–H5).
+  const outro = !sec ? null : composto ? conjuntoDaArvore(dados, sec, data.arvoreLegado, true) : kitCompleto(dados, sec);
+  if (outro) { abilities[sec] = outro; mudou = true; }
+  // kitAntigo: nomes das cartas antigas, para a Ficha oferecer as artes guardadas delas.
+  return mudou ? { ...dados, abilities, kitAntigo: dados.abilities?.[data.godId] || null } : dados;
+}
+
 // ---------------------------------------------------------------- Legado Composto (copiado de lineage-creation-v515.js)
 // Na Ficha Oficial essa camada reescreve o deus principal em tempo real; aqui ela atua numa cópia, por personagem.
 function prepararParaPersonagem(dados, data) {
+  dados = aplicarArvore(dados, data);
   if (data?.lineage?.type !== 'compound') return dados;
   const gods = dados.gods.map(g => (g.id === data.godId ? JSON.parse(JSON.stringify(g)) : g));
   const godById = id => gods.find(g => g.id === id) || null;
@@ -486,5 +573,5 @@ function opcoesLegadoComposto(dados, data) {
   return { mais2: attributeOptions(data.godId, sub, 2), mais1: attributeOptions(data.godId, sub, 1), pericias: skillOptions(data.godId, sub) };
 }
 
-window.FichaDados = { carregar, prepararParaPersonagem, opcoesLegadoComposto, ATTR_LABEL };
+window.FichaDados = { carregar, prepararParaPersonagem, opcoesLegadoComposto, ATTR_LABEL, kitDoDeus, casaDoKit, custoNaArvore, kitCompleto };
 })();

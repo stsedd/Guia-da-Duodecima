@@ -481,7 +481,7 @@
 <p>Nesses casos, o custo de Energia corresponde ao espaço em que a habilidade foi adquirida, respeitando seus pré-requisitos e exclusividades.</p>
 <div class="grid two">
 <article class="paper-card feature"><h3>10 habilidades ativas</h3><p>Uma por espaço de aquisição, do nível 1 ao 80.</p></article>
-<article class="paper-card feature"><h3>7 habilidades passivas</h3><p>O total de passivas que um personagem pode adquirir pela árvore divina.</p></article>
+<article class="paper-card feature"><h3>7 habilidades passivas</h3><p>O padrão de passivas que um personagem pode adquirir pela árvore divina. Algumas divindades permitem mais: o limite de cada uma aparece na árvore dela.</p></article>
 </div>
 <p>Escolher habilidades de marcos anteriores não concede espaços adicionais: só amplia as opções disponíveis a cada aquisição.</p>
 <h3 class="subheading">Habilidades autorais</h3>
@@ -491,11 +491,14 @@
 <article class="paper-card"><span class="label">50</span><h3>Primeira habilidade autoral</h3><p>Liberada no nível 50.</p></article>
 <article class="paper-card"><span class="label">100</span><h3>Segunda habilidade autoral</h3><p>Liberada no nível 100.</p></article>
 </div>
-<p>As habilidades autorais são adicionais e não ocupam os espaços da árvore divina. Se você criar duas habilidades ativas, seu personagem pode ter até <strong>12 habilidades ativas e 7 passivas</strong>.</p>
+<p>As habilidades autorais são adicionais e não ocupam os espaços da árvore divina. Se você criar duas habilidades ativas, seu personagem pode ter até <strong>12 habilidades ativas e 7 passivas</strong> (ou o limite de passivas da sua divindade, quando for maior).</p>
 <article class="notice"><strong>Lembrete · habilidades com limite de uso:</strong> o limite é, por missão, metade do seu bônus de proficiência, arredondada para cima; habilidades que já dizem quantos usos têm seguem o próprio texto. Veja a tabela em <a href="#page:personagem:limite-de-uso">Habilidades com limite de uso</a>.</article>
 <h3 class="subheading">Consulta às árvores</h3>
 <p>Todas as árvores de habilidades ficam disponíveis aqui no Guia, onde você pode consultar as habilidades ativas e passivas da sua divindade, seus caminhos, custos de Energia, requisitos de nível, pré-requisitos e exclusividades.</p>
 <p>Recomendamos explorar a sua árvore antes de fazer as escolhas, pensando não só nas capacidades que você quer agora, mas também nas que pretende desenvolver depois: algumas escolhas abrem ou fecham outros caminhos dentro do kit.</p>
+<h3 class="subheading">Montando o kit na ficha</h3>
+<p>Na aba Poderes de Minhas Fichas, a árvore da sua divindade fica ao lado do baralho: escolha uma ativa para cada espaço que o seu nível já liberou e as suas passivas. Cada escolha vira uma carta do baralho, com o custo de Energia do espaço em que foi adquirida. Quem cria um personagem novo faz essas escolhas no passo Habilidades da criação.</p>
+<article class="notice"><strong>Personagens que já existiam:</strong> com o sistema novo, o kit antigo sai da ficha e cada personagem escolhe as habilidades do zero, de forma retroativa: uma ativa para cada espaço que o nível atual já liberou, mais as passivas. As artes que você colocou nas cartas antigas continuam guardadas na ficha e podem ser reaproveitadas nas cartas novas.</article>
 </section>` });
 
   T.push({ page: 'deuses', id: 'afinidade', fonte: M('§4 Afinidade com Figuras Importantes & Devoção'), append: `

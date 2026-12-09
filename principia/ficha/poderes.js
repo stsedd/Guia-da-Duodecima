@@ -68,14 +68,24 @@
         const contar = t => (t === 'todas' ? lista.length : t === 'mao' ? lista.filter(a => M.abilityInDeck(a)).length : t === 'livres' ? lista.filter(a => !bloqueada(M, a)).length : lista.filter(a => a._tipo === t).length);
         const g = M.god();
         const alvo = M.targetResources();
+        // Deus com kit novo: alterna entre o baralho (cartas escolhidas) e a árvore (onde se escolhe).
+        const arvore = !!FG.arvore?.temKit?.(M);
+        const vista = arvore ? FG.arvore.vista(M) : 'baralho';
+        const nomeDeus = esc((g?.name || '').split(' ')[0]);
+        const topo = `<div style="display:flex;flex-direction:column;gap:8px;min-width:0"><span class="fg-kicker">${esc(M.isTriumvir(s.godId) ? 'Kit dos Triúnviros' : (g?.group || 'Kit'))}</span><h2 class="fg-h fg-h--big">${vista === 'arvore' ? 'Árvore' : 'Baralho'} de ${nomeDeus}</h2>${barraLegado(M, s)}</div>`;
+        if (vista === 'arvore') return `<div class="fg-sec">
+          <div class="fg-sec-head">${topo}${FG.arvore.alternador(c)}</div>
+          ${FG.arvore.painel(c)}
+        </div>`;
         return `<div class="fg-sec">
           <div class="fg-sec-head">
-            <div style="display:flex;flex-direction:column;gap:8px"><span class="fg-kicker">${esc(M.isTriumvir(s.godId) ? 'Kit dos Triúnviros' : (g?.group || 'Kit'))}</span><h2 class="fg-h fg-h--big">Baralho de ${esc((g?.name || '').split(' ')[0])}</h2>${barraLegado(M, s)}</div>
-            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+            ${topo}
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">${arvore ? FG.arvore.alternador(c) : ''}
               <div class="fg-pills" role="group" aria-label="Filtrar cartas">${[['todas', 'Todas'], ['passiva', 'Passivas'], ['ativa', 'Ativas'], ['livres', 'Liberadas'], ['mao', 'Na mão']].map(([k, n]) => `<button class="fg-pill" type="button" data-a="filtro-poder" data-k="${k}" aria-pressed="${f.tipo === k}">${n} <small>${contar(k)}</small></button>`).join('')}</div>
               <input class="fg-in" type="search" data-a="busca-poder" data-vivo value="${esc(f.q)}" placeholder="Buscar habilidade" aria-label="Buscar habilidade" style="width:200px">
             </div>
           </div>
+          ${arvore ? FG.arvore.convite(c) : ''}
           ${FG.bencao?.secao?.(c) || ''}
           ${alvo.length ? `<div class="fg-rows">${alvo.map(r => `<div class="fg-row"><div class="fg-row-main"><b>${esc(r.name)}</b><small>Recurso de alvo${r.reset?.text ? ' · zera: ' + esc(r.reset.text) : ''}</small></div><div class="fg-stepper"><button type="button" data-a="recurso" data-key="${esc(M.resourceKey(r))}" data-d="-1" aria-label="Menos 1">−</button><b>${M.resourceValue(r)}</b><button type="button" data-a="recurso" data-key="${esc(M.resourceKey(r))}" data-d="1" aria-label="Mais 1">+</button><small class="fg-muted">/ ${M.resourceMaxFor(r)}</small></div></div>`).join('')}</div>` : ''}
           ${visiveis.length ? `<div class="fg-deck">${visiveis.map((a, i) => FG.carta(c, a, { atraso: Math.min(i * 35, 700) + 'ms' })).join('')}</div>` : '<p class="fg-empty-line">Nenhuma carta com esse filtro.</p>'}
@@ -103,7 +113,7 @@
       } else if (a.tiers) {
         out.push(faixas([{ min: 0, max: 15, label: '0–15', text: a.tiers.low }, { min: 16, max: 29, label: '16–29', text: a.tiers.mid }, { min: 30, max: null, label: '30+', text: a.tiers.high }], est));
       }
-      if (a.extra && !pecas.length) out.push(estruturado(a.extra) ? `<div class="fg-text fg-text--rico">${rico(a.extra)}</div>` : `<p class="fg-note">${esc(a.extra)}</p>`);
+      if (a.extra && !pecas.length) out.push(estruturado(a.extra) ? `<div class="fg-text fg-text--rico">${rico(a.extra)}</div>` : `<p class="fg-note">${esc(a.extra).replace(/\n/g, '<br>')}</p>`);
       return out.join('');
     }
     function faixas(itens, est, titulo) {
@@ -111,7 +121,7 @@
       return `<div style="display:flex;flex-direction:column;gap:8px">${titulo ? `<b class="fg-label">${esc(titulo)}</b>` : ''}${itens.map(t => {
         const agora = M2.coreTierCurrent(t, est);
         const passou = Number(t.max ?? Infinity) < est;
-        return `<div class="fg-tier${agora ? ' is-now' : passou ? ' is-past' : ''}"><b>${esc(t.label || `${t.min}+`)}${agora ? '<br><small>atual</small>' : ''}</b><span>${esc(maiuscula(t.text || ''))}</span></div>`;
+        return `<div class="fg-tier${agora ? ' is-now' : passou ? ' is-past' : ''}"><b>${esc(t.label || `${t.min}+`)}${agora ? '<br><small>atual</small>' : ''}</b><span>${esc(maiuscula(t.text || '')).replace(/\n/g, '<br>')}</span></div>`;
       }).join('')}</div>`;
     }
     let M2 = null;
@@ -193,6 +203,7 @@
             ${img.propria ? `<button class="fg-btn fg-btn--sm fg-btn--ghost" type="button" data-a="arte-habilidade-tirar" data-key="${esc(key)}">Voltar à arte padrão</button>` : ''}
             ${slug ? `<button class="fg-btn fg-btn--sm fg-btn--ghost" type="button" data-a="regra" data-p="deuses" data-anc="deus-${esc(slug)}">Abrir no Guia</button>` : ''}
           </div>
+          ${!img.propria && !a.legacyFrom ? FG.arvore?.artesGuardadas?.(M, key) || '' : ''}
         </div>
         <div class="fg-drawer-foot">
           ${a._tipo === 'ativa' && !lock ? `<button class="fg-btn fg-btn--pri" type="button" data-a="usar" data-key="${esc(key)}" data-custo="${Number(a.cost) || 0}">Usar · −${Number(a.cost) || 0} EN</button>` : ''}
