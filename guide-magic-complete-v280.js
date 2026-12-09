@@ -1,4 +1,5 @@
-/* Conteúdo completo de Magia — 15/11/2026. Mantém a referência local sem depender da rede. */
+/* Conteúdo completo de Magia — 15/11/2026, atualizado em 09/12/2026 (Energia do despertar, afinidade arcana, HP de
+   mago e limite de estacas). Mantém a referência local sem depender da rede. */
 (() => {
   'use strict';
   const page=window.GUIA_CONTENT&&window.GUIA_CONTENT.magia;
@@ -15,7 +16,7 @@
   ));
   rules.push(section('magicos','II','Personagens mágicos',
     p('Um personagem passa a ser considerado mágico quando recebe acesso ao <strong>primeiro círculo</strong>, na criação da personagem, quando sua história permitir, ou posteriormente por missão, evento, treinamento ou recompensa.')+
-    '<div class="magic-benefit-grid arcana-grid"><article><b>Primeiro círculo</b><span>Acesso a feitiços do primeiro círculo.</span></article><article><b>Três magias</b><span>Começa com três magias de primeiro círculo.</span></article><article><b>Dois truques</b><span>Dois cantrips, sem custo de Energia.</span></article><article><b>Conjuração</b><span>Escolhe Inteligência, Fé ou Carisma.</span></article><article><b>Sacrifício</b><span>Pode transformar atributos físicos em Energia.</span></article><article><b>Fragilidade</b><span>Recebe menos HP por progressão.</span></article></div>'+
+    '<div class="magic-benefit-grid arcana-grid"><article><b>Primeiro círculo</b><span>Acesso a feitiços do primeiro círculo.</span></article><article><b>Três magias</b><span>Começa com três magias de primeiro círculo.</span></article><article><b>Dois truques</b><span>Dois cantrips, sem custo de Energia.</span></article><article><b>Conjuração</b><span>Escolhe Inteligência, Fé ou Carisma.</span></article><article><b>Sacrifício</b><span>Pode transformar atributos físicos em Energia.</span></article><article><b>Energia</b><span>+20 de Energia máxima ao despertar e +5 a cada 5 níveis.</span></article><article><b>Fragilidade</b><span>HP de mago: 20 inicial e +3 a cada 10 níveis.</span></article></div>'+
     p('Quem desperta magia depois de subir alguns níveis deve recalcular sua vitalidade com a penalidade mágica em <strong>todos os aumentos de HP já recebidos</strong>.')
   ));
   rules.push(section('sacrificio','III','Sacrifício de atributos',
@@ -25,9 +26,10 @@
     p('Nos níveis em que receberia um ponto de atributo, um personagem mágico também pode <strong>renunciar permanentemente ao aumento</strong> e receber +25 de Energia máxima.')
   ));
   rules.push(section('fragilidade','IV','Fragilidade mágica',
-    p('Sempre que receber um aumento de HP máximo por progressão, o mágico recebe <strong>2 HP a menos</strong> do que receberia normalmente. Isso se aplica retroativamente ao despertar tardio.')+
-    card('Exemplo',p('Um semideus que ganharia <strong>5 + Constituição</strong> de HP a cada 10 níveis passa a ganhar <strong>3 + Constituição</strong>. Se a prole usa outro valor de progressão, reduza o ganho final em 2.'))+
-    p('Sacrifícios de Constituição podem afetar tanto o HP inicial quanto os aumentos futuros.')
+    p('O corpo de quem desperta a magia precisa comportar o poder da ascendência divina e o fluxo arcano. Por isso, todos os personagens mágicos têm a mesma progressão natural de vitalidade, seja qual for a prole: <strong>HP inicial 20</strong> e <strong>+3 HP a cada 10 níveis</strong>.')+
+    p('Essa progressão <strong>substitui integralmente</strong> a progressão de vitalidade da prole. A Constituição continua somando ao HP inicial e a cada aumento natural.')+
+    card('Exemplo',p('Com Constituição 2, o mágico começa com <strong>20 + 2</strong> de HP e ganha <strong>3 + 2</strong> a cada 10 níveis, qualquer que seja a prole.'))+
+    p('Quem desperta a magia depois de já ter subido níveis recalcula a vitalidade desde o primeiro nível. A regra é permanente e vale também para as linhagens de afinidade arcana. Sacrifícios de Constituição afetam o HP inicial e os aumentos.')
   ));
   rules.push(section('conjuracao','V','Atributo de conjuração',
     p('Ao obter magia, escolha um atributo para <strong>ataques mágicos, testes de conjuração e DT das magias</strong>. A origem do poder deve justificar a escolha, que por padrão não pode ser trocada depois.')+
@@ -98,9 +100,13 @@
   ));
   rules.push(section('poder-divino','XVI','Magia e habilidades divinas',
     p('Magias não substituem poderes concedidos pelo deus do personagem. Produzir um resultado semelhante não elimina regras, custos, componentes, limites ou consequências.')+
-    card('Limite de estacas para mágicos',p('Por padrão, personagens mágicos só podem evoluir habilidades divinas até a <strong>segunda estaca (29)</strong>. Há uma exceção de afinidade mágica: <strong>Jano, Libitina, Trívia e Somnium</strong> (os deuses do sonho: Somnos, Somnia, Fântaso e Fobetor) podem manter <strong>todas as passivas e as quatro primeiras habilidades ativas até a estaca 30</strong>, mesmo após aprender magia. Outras habilidades seguem a limitação normal.'))+
+    card('Limite de estacas para mágicos',p('Sempre que uma habilidade divina tiver estacas de progressão, um personagem mágico só pode evoluí-la até a <strong>segunda estaca (29)</strong>. A limitação <strong>não vale para as passivas</strong> nem para habilidades sem estacas, que seguem a progressão normal da prole. O corpo não suporta ao mesmo tempo o desenvolvimento completo do poder divino e o fluxo arcano.'))+
+    grid([card('Despertar mágico',p('Ao despertar, a reserva de Energia cresce para comportar os poderes divinos e as conjurações: <strong>+20 de Energia máxima</strong> no despertar e <strong>+5 a cada 5 níveis</strong>. Com a progressão universal, o mágico passa a ter <strong>120 de Energia inicial e +30 a cada 5 níveis</strong>. Quem desperta depois da criação recebe esses bônus calculados pelo nível atual.')),
+      card('Afinidade arcana',p('Filhos de <strong>Jano</strong> e <strong>Libitina</strong>, filhas de <strong>Trívia</strong> e os <strong>Somnium</strong> (Somnos, Somnia, Fântaso e Fobetor) recebem ainda <strong>+20 de Energia máxima</strong> e <strong>+7 a cada 5 níveis</strong>, somados aos do despertar: <strong>140 de Energia inicial e +37 a cada 5 níveis</strong>. A afinidade não isenta da fragilidade mágica nem do limite de estacas, e não antecipa círculos.'))])+
+    p('Esses bônus se somam à Energia dos sacrifícios de atributos físicos. A Energia continua sendo uma reserva só, para poderes divinos e magias.')+
     p('Aprender a controlar água não transforma alguém em filho de Netuno. Magia de fogo não confere parentesco com Vulcano, necromancia não concede autoridade sobre o Submundo e adivinhação não obriga os deuses a responder.')+
-    p('O conhecimento mágico permanece sob o olhar das divindades relacionadas a ele; interferir em seus domínios pode produzir consequências narrativas.')
+    p('O conhecimento mágico permanece sob o olhar das divindades relacionadas a ele, e elas podem influenciar a jornada, positivamente ou, muito mais provavelmente, negativamente. Trazer almas dos Asfódelos, por exemplo, desagrada os deuses ínferos: a pretora Blume, necromante, é malquista por Mors.')+
+    p('Magos podem ser muito poderosos, mas continuam não sendo deuses.')
   ));
   page.html='<div class="magic-opening"><div class="magic-opening-copy"><small>LEGIO XII FULMINATA · ARS ARCANA</small><h1>Sistema de Magia</h1><p>Aprendizado, sacrifícios, círculos, conjuração, rituais e os limites entre magia e poder divino.</p></div></div>'+rules.join('');
   const entries=rules.map(html=>{

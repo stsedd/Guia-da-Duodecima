@@ -111,7 +111,7 @@ window.FichaMotor = function criarMotor(DADOS, ganchos) {
   const CORE_ATTR_MAX=Math.max(1,Number(system.attributes?.normalMax ?? 5));
   const creationPointLimit=()=>state?.roma?.successorOfRebento&&!isMortal()?Number(system.rebentos?.successor?.startingAttributePoints||9):CORE_ATTR_START;
   const talentsDb = window.DUODECIMA_TALENTS || [];
-  const magicRules = window.DUODECIMA_MAGIC || {circles:[],castingAttributes:['int','fe','car'],maxSacrifices:3,sacrificeEnergyEach:25,hpProgressionPenalty:2,highCircleUses:{6:2,7:2,8:1,9:1},sacrificeCanGoBelowZero:true};
+  const magicRules = window.DUODECIMA_MAGIC || {circles:[],castingAttributes:['int','fe','car'],maxSacrifices:3,sacrificeEnergyEach:25,awakening:{energyBonus:20,energyPerFiveLevels:5,hp:{base:20,perDecade:3}},highCircleUses:{6:2,7:2,8:1,9:1},sacrificeCanGoBelowZero:true};
   const romaRules = window.DUODECIMA_ROMA || {fameBands:[],affinityMarks:[-50,-25,0,30,60,100],legionRanks:[],religioRanks:[]};
   const familiarRules = window.DUODECIMA_FAMILIARS || {types:{auxiliar:{name:'Auxiliar',hpBase:15,hpPerTen:5,attributePoints:5,skillCount:1},montaria:{name:'Montaria',hpBase:40,hpPerTen:5,attributePoints:5,skillCount:2},lendario:{name:'Lendário',legendary:true,actions:2}}};
   function normalizeExclusiveThemeId(value=''){
@@ -184,9 +184,11 @@ window.FichaMotor = function criarMotor(DADOS, ganchos) {
   function fortunaBlessingIsCurrent(){return state.fortunaBlessing===true&&state.fortunaBlessingMonth===currentMonthKey()}
   function rawHpMax(){
     const g=god(),con=structuralAttr('con'),dec=Math.floor(state.level/10);
-    const fragility=!isMortal()&&state.magic?.enabled?(Number(magicRules.hpProgressionPenalty)||2):0;
-    const perDec=Math.max(0,g.hpPerDecade-fragility),fortunaBonus=fortunaBlessingIsCurrent()?10:0;
-    return g.hpBase+con+dec*(perDec+con)+(talentCount('duravel')*con*(1+dec))+fortunaBonus;
+    // Mágico (Core magia.json, 09/12/2026): HP inicial 20 e +3 a cada 10 níveis, no lugar da progressão da prole;
+    // a CON continua somando ao inicial e a cada aumento.
+    const hpMago=!isMortal()&&state.magic?.enabled?(magicRules.awakening?.hp||{base:20,perDecade:3}):null;
+    const hpBase=hpMago?Number(hpMago.base??20):g.hpBase,perDec=hpMago?Number(hpMago.perDecade??3):g.hpPerDecade,fortunaBonus=fortunaBlessingIsCurrent()?10:0;
+    return hpBase+con+dec*(perDec+con)+(talentCount('duravel')*con*(1+dec))+fortunaBonus;
   }
   function magicSacrificeTotal(){return ['for','des','con'].reduce((t,k)=>t+magicSacrifice(k),0)}
   function rawEnergyMax(){
@@ -197,7 +199,16 @@ window.FichaMotor = function criarMotor(DADOS, ganchos) {
       return decadeEnergy+sacrificeEnergy;
     }
     const e=system.energy||{},base=Number(e.base??100)+(state.roma?.successorOfRebento?Number(system.rebentos?.successor?.energyBaseBonus??25):0),every=Math.max(1,Number(e.everyLevels??5)),inc=Number(e.increment??25);
-    return base+Math.floor(state.level/every)*inc+(state.magic?.enabled?magicSacrificeTotal()*(Number(magicRules.sacrificeEnergyEach)||25):0);
+    return base+Math.floor(state.level/every)*inc+(state.magic?.enabled?magicSacrificeTotal()*(Number(magicRules.sacrificeEnergyEach)||25)+magicEnergyBonus():0);
+  }
+  // Despertar mágico (09/12/2026): +20 de Energia máxima e +5 a cada 5 níveis; afinidade arcana (Jano, Libitina,
+  // Trívia e Somnium) soma +20 e +7 a cada 5 níveis. Conta pelo nível atual, então despertar tarde já vem completo.
+  function magicEnergyBonus(){
+    const aw=magicRules.awakening||{},af=magicRules.arcaneAffinity||{},passos=Math.floor(state.level/5);
+    const afinidade=(af.deities||magicRules.divineAbilityProgression?.magicalAffinityDeities||[]).map(x=>String(x).toLowerCase());
+    let bonus=Number(aw.energyBonus??20)+passos*Number(aw.energyPerFiveLevels??5);
+    if(afinidade.includes(String(state.godId||'').toLowerCase()))bonus+=Number(af.energyBonus??20)+passos*Number(af.energyPerFiveLevels??7);
+    return bonus;
   }
   function hpMax(){return state.exhaustion>=5?Math.max(1,Math.floor(rawHpMax()/2)):rawHpMax()}
   function energyMax(){const raw=rawEnergyMax();return state.exhaustion>=5&&raw>0?Math.max(1,Math.floor(raw/2)):raw}
@@ -745,17 +756,11 @@ window.FichaMotor = function criarMotor(DADOS, ganchos) {
   function lineageAbilityTitle(){if(isMortal())return 'Mortal da Névoa';const a=primaryGod(),b=secondaryGod(),t=state.lineage?.type||'normal';if(t==='compound'&&b)return `${a.name} · legado de ${b.name}`;if(t==='direct'&&b)return `${a.name} + ${b.name} · Legado Direto`;return a.name}
   function magicAbilityStakeMax(a){
     if(!state.magic?.enabled)return 30;
-    const source=String(a?.sourceGodId||state.godId||'').toLowerCase();
-    const affinity=magicRules?.divineAbilityProgression?.magicalAffinityDeities||['jano','libitina','trivia','somnia'];
-    const aliases=magicRules?.divineAbilityProgression?.additionalAcceptedAliases||['janus','somnium'];
-    const exempt=new Set([...affinity,...aliases].map(x=>String(x).toLowerCase()));
-    if(!exempt.has(source))return 29;
-    if(a?.type==='passive')return 30;
-    const set=abilitiesDb[source]||abilitiesDb[state.godId];
-    const actives=(set?.actives||[]).filter(x=>!x.isExtra&&x.coreCategory!=='extra');
-    const index=actives.findIndex(x=>x.id===a?.id);
-    if(a?.type==='active'&&((index>=0&&index<4)||(Number(a?.slot)>=1&&Number(a?.slot)<=4)))return 30;
-    return 29;
+    // Mágico (09/12/2026): habilidades com estacas vão só até a segunda (29). Passivas não têm esse limite, e a
+    // afinidade arcana não isenta ninguém.
+    const dap=magicRules?.divineAbilityProgression||{};
+    if(a?.type==='passive'&&dap.exemptPassiveAbilities!==false)return 30;
+    return Number(dap.magicalCharacterDefaultMaximumStake)||29;
   }
   function coreSubStakeKey(a,variantId,subId){return `${abilityKey(a)}:core:${variantId}:${subId}`}
   function coreStakeValue(key){return clamp(Number(state.abilityStakes?.[key]||0),0,30)}

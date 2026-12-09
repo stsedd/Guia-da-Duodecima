@@ -271,7 +271,9 @@ const BASE_MAGIC = {
   sacrificialAttributes: ['for','des','con'],
   sacrificeCanGoBelowZero: true,
   divineBonusesSacrificable: false,
-  hpProgressionPenalty: 2,
+  // Despertar (Core magia.json, 09/12/2026): +20 de Energia e +5 a cada 5 níveis; HP de mago 20 e +3 a cada 10 níveis.
+  awakening: { energyBonus: 20, energyPerFiveLevels: 5, hp: { base: 20, perDecade: 3 } },
+  arcaneAffinity: { deities: ['jano','libitina','trivia','somnos','somnia','fantaso','fobetor'], energyBonus: 20, energyPerFiveLevels: 7 },
   castingAttributes: ['int','fe','car'],
   highCircleUses: {6:2,7:2,8:1,9:1},
   divineAbilityProgression: {
@@ -279,9 +281,10 @@ const BASE_MAGIC = {
     // Reserva (o Core manda a lista em magia.json). Somnium = deuses do sonho: Somnos, Somnia, Fântaso e Fobetor (Staff, 04/12/2026).
     magicalAffinityDeities: ['jano','libitina','trivia','somnos','somnia','fantaso','fobetor'],
     additionalAcceptedAliases: ['janus','somnium','somnus','phantasos','phantasus','phobetor'],
+    // Desde 09/12/2026 a afinidade arcana não isenta do limite: mágico para na segunda estaca, menos nas passivas.
     exemptPassiveAbilities: true,
-    exemptFirstActiveAbilities: 4,
-    magicalAffinityMaximumStake: 30
+    exemptFirstActiveAbilities: 0,
+    magicalAffinityMaximumStake: 29
   }
 };
 const BASE_ROMA = {
@@ -380,6 +383,8 @@ function montar(bundle, origem) {
       sacrificeCanGoBelowZero: magicCore.canReduceBelowZero !== false,
       divineBonusesSacrificable: magicCore.divineBonusesSacrificable === true,
       sacrificialAttributes: [...(magicCore.sacrificialAttributes || ['for', 'des', 'con'])],
+      awakening: { ...BASE_MAGIC.awakening, ...(bundle.magic?.awakening || {}) },
+      arcaneAffinity: { ...BASE_MAGIC.arcaneAffinity, ...(bundle.magic?.arcaneAffinity || {}) },
       // Quem passa da segunda estaca sendo mágico vem do Core (magia.json); sem ele, vale a reserva acima.
       divineAbilityProgression: Array.isArray(bundle.magic?.divineAbilityProgression?.magicalAffinityDeities)
         ? { ...BASE_MAGIC.divineAbilityProgression, ...bundle.magic.divineAbilityProgression }

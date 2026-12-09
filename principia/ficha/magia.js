@@ -50,7 +50,7 @@
             <span class="fg-kicker">Magia</span>
             <h2>Personagem não despertado</h2>
             <p>Ative só quando o personagem realmente tiver acesso ao sistema de Magia. Isso libera círculos, magias, concentração, rituais e sacrifícios físicos.</p>
-            <p class="fg-note" style="text-align:left">Ao despertar, a progressão de HP perde ${Number(D.magic.hpProgressionPenalty) || 2} pontos a cada 10 níveis, inclusive de forma retroativa. Dá para sacrificar até ${Number(D.magic.maxSacrifices) || 3} pontos entre FOR, DES e CON; cada ponto rende ${Number(D.magic.sacrificeEnergyEach) || 25} de Energia.</p>
+            <p class="fg-note" style="text-align:left">Ao despertar, a Energia máxima ganha +${Number(D.magic.awakening?.energyBonus ?? 20)} e +${Number(D.magic.awakening?.energyPerFiveLevels ?? 5)} a cada 5 níveis (Jano, Libitina, Trívia e Somnium ganham ainda +${Number(D.magic.arcaneAffinity?.energyBonus ?? 20)} e +${Number(D.magic.arcaneAffinity?.energyPerFiveLevels ?? 7)}), e o HP passa a ser o de mago: ${Number(D.magic.awakening?.hp?.base ?? 20)} inicial e +${Number(D.magic.awakening?.hp?.perDecade ?? 3)} a cada 10 níveis, mais a CON, contado desde o nível 1. Dá para sacrificar até ${Number(D.magic.maxSacrifices) || 3} pontos entre FOR, DES e CON; cada ponto rende ${Number(D.magic.sacrificeEnergyEach) || 25} de Energia.</p>
             <div class="fg-actions" style="justify-content:center"><button class="fg-btn fg-btn--pri" type="button" data-a="magia-despertar">Despertar para a Magia</button><button class="fg-btn fg-btn--ghost" type="button" data-a="regra" data-p="magia" data-anc="introducao">Regras de Magia</button></div>
           </div>`;
         }
@@ -237,13 +237,19 @@
     };
 
     acoes['magia-despertar'] = async () => {
-      const ok = await FG.confirmar('Despertar para a Magia?', 'A progressão de HP muda e passam a valer sacrifícios e círculos. Dá para desativar depois.', 'Despertar');
+      const ok = await FG.confirmar('Despertar para a Magia?', 'A Energia máxima sobe, o HP passa a ser o de mago e passam a valer sacrifícios e círculos. Dá para desativar depois.', 'Despertar');
       if (!ok) return;
       const M = S.M;
+      const antes = M.rawEnergyMax();
       M.state.magic.enabled = true;
       M.ensureMagicStarters();
+      // O ganho do primeiro despertar (+20 e +5 a cada 5 níveis, mais a afinidade arcana) entra também na Energia
+      // atual; desativar e reativar a magia não repete o acréscimo.
+      const ganho = M.rawEnergyMax() - antes;
+      if (ganho > 0 && M.state.currentEnergy != null && !M.state.magic.awakeningEnergyGiven) M.state.currentEnergy = Number(M.state.currentEnergy) + ganho;
+      M.state.magic.awakeningEnergyGiven = true;
       M.syncCurrentCaps(); FG.salvar(); FG.render();
-      window.PRINCIPIA.api.toast('Magia ativada.');
+      window.PRINCIPIA.api.toast(ganho > 0 ? `Magia ativada: +${ganho} de Energia máxima.` : 'Magia ativada.');
     };
     acoes['magia-desativar'] = async () => {
       const ok = await FG.confirmar('Desativar a Magia?', 'As magias ficam guardadas, mas sacrifícios e penalidades deixam de valer.', 'Desativar', true);
