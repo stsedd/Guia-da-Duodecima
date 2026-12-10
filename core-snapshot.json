@@ -67710,7 +67710,7 @@
             "origin": "nova",
             "mode": "fixo",
             "summary": "O animal sagrado do deus.",
-            "effect": "Quando uma criatura lhe causar dano, o seu próximo ataque com arma, até o fim do seu próximo turno, causa +2 de dano.",
+            "effect": "Quando uma criatura lhe causar dano, o seu próximo ataque com arma, até o fim do seu próximo turno, causa +2 de dano. Não acumula: mesmo que várias criaturas causem dano a você antes do ataque, o bônus continua +2.",
             "polished": false
           },
           {
@@ -68475,6 +68475,9 @@
                 },
                 {
                   "ability": "r-pancracio"
+                },
+                {
+                  "ability": "r-danca-dos-salios"
                 }
               ]
             },
@@ -100799,5 +100802,5 @@
       }
     ]
   },
-  "generatedAt": "2026-12-09T19:07:45.894Z"
+  "generatedAt": "2026-12-10T21:01:44.778Z"
 }
