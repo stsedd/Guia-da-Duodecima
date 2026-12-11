@@ -1,0 +1,31 @@
+/* ==========================================================================
+   GUIA DA DUODÉCIMA · Celular (atualização mobile, 11/12/2026)
+   Tudo aqui vale só para telas de celular (até 759 px, a mesma quebra do shell)
+   ou para toque. O desktop não é afetado por nenhuma regra deste arquivo.
+   ========================================================================== */
+
+/* ---------- Fase 1 · desempenho: efeitos fixos no celular ---------- */
+@media (max-width:759px){
+  .os-wall-grain{animation:none}
+  .os-home-search{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(25,10,13,.74)!important}
+  .os-dock{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(24,8,11,.86)!important}
+  .content .kt-lazy{min-height:240px;display:grid;place-items:center;color:var(--fg-3);font:500 14px/1.4 var(--f-body,Inter,sans-serif)}
+}
+.content .kt-lazy{min-height:200px;display:grid;place-items:center;color:var(--fg-3)}
+
+/* ---------- Fase 2 · árvore de habilidades no celular ---------- */
+@media (max-width:759px){
+  @container kt (max-width:639px){
+    /* Todas as trilhas à vista, em linhas, em vez de uma faixa lateral cortada ("Legião e C…"). */
+    .content .kt-filtros{flex-wrap:wrap;overflow:visible;scroll-snap-type:none;gap:8px}
+    .content .kt-pill{min-height:44px;padding-inline:14px}
+    /* Ordem de consulta: ativas H1–H10 primeiro, depois as passivas, depois as extras. */
+    .content .kt-mapa{display:flex;flex-direction:column}
+    .content .kt-mapa>*{order:1}
+    .content .kt-linha[data-kt-h="p"]{order:2}
+    .content .kt-linha[data-kt-h="x"]{order:3}
+    /* Carta aberta: texto legível e um alvo de toque maior. */
+    .content .kt-carta>summary{min-height:60px}
+    .content .kt-corpo{font-size:15px;line-height:1.55}
+  }
+}

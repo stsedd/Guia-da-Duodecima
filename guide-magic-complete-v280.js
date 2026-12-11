@@ -110,7 +110,7 @@
   ));
   page.html='<div class="magic-opening"><div class="magic-opening-copy"><small>LEGIO XII FULMINATA · ARS ARCANA</small><h1>Sistema de Magia</h1><p>Aprendizado, sacrifícios, círculos, conjuração, rituais e os limites entre magia e poder divino.</p></div></div>'+rules.join('');
   const entries=rules.map(html=>{
-    const holder=document.createElement('div');holder.innerHTML=html;
+    const holder=(window.__duoInerte||document).createElement('div');holder.innerHTML=html;
     const el=holder.querySelector('section');
     return {page:'magia',anchor:el.id,deity:null,title:el.dataset.title,text:el.textContent.replace(/\s+/g,' ').trim()};
   });

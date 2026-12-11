@@ -385,7 +385,7 @@
       const kt = modal && modal.contains(ir) ? modal._origem : ir.closest('.kt');
       const alvo = kt?.querySelector(`.kt-carta[data-kt-id="${CSS.escape(ir.dataset.ktIr)}"]`);
       if (!alvo) return;
-      if (alvo.classList.contains('is-fora')) filtrar(kt, largo(kt) ? 'todas' : alvo.dataset.ktT);
+      if (alvo.classList.contains('is-fora') || (!largo(kt) && !kt.dataset.ktSel && alvo.dataset.ktT !== '1')) filtrar(kt, largo(kt) ? 'todas' : alvo.dataset.ktT);
       if (modal || largo(kt)) abrir(alvo);
       else { alvo.open = true; alvo.scrollIntoView({ block: 'start', behavior: reduzido() ? 'auto' : 'smooth' }); }
       return;
@@ -398,9 +398,101 @@
     abrir(c);
   });
 
+  /* ---------------------------------------------------------------- montagem sob demanda (11/12/2026)
+     Com os 51 kits no HTML da página, Deuses tinha 73 mil elementos e 4 MB: abrir a aba travava o
+     celular por mais de 1 s. Agora a página leva só um marcador por deus; o kit é montado quando a
+     seção do deus aparece ou quando algo procura uma carta dele (link direto, pré-requisito, busca).
+     A busca indexa todas as cartas a partir dos dados (indice()), sem precisar delas na página. */
+  const GUARDADOS = new Map();   // slug do deus → { h, secId }
+  let indiceCache = null;
+  const conteudo = document.getElementById('content');
+  const qsOriginal = conteudo ? conteudo.querySelector.bind(conteudo) : null;
+  function hidratar(slug) {
+    if (!qsOriginal || !GUARDADOS.has(slug)) return false;
+    const marcador = qsOriginal(`.kt-lazy[data-kt-lazy="${CSS.escape(slug)}"]`);
+    if (!marcador) return false;
+    const largura = marcador.parentElement?.clientWidth || ((conteudo?.clientWidth || innerWidth) - 48);
+    marcador.insertAdjacentHTML('afterend', GUARDADOS.get(slug).h);
+    const kt = marcador.nextElementSibling;
+    marcador.remove();
+    // Celular: a primeira trilha vem escolhida de verdade (antes era só aparência do CSS, e por isso
+    // pré-requisitos e links de outras trilhas abriam cartas que continuavam escondidas).
+    if (kt?.matches('.kt[data-kt-deus]') && largura < LARGO && !kt.dataset.ktSel) filtrar(kt, '1');
+    return true;
+  }
+  // Carta procurada por link ou busca: imagens que terminam de carregar acima dela empurram a página
+  // depois da rolagem. Confere três vezes enquanto a página assenta; para se a pessoa mexer na tela.
+  let mexeu = 0;
+  ['pointerdown', 'wheel', 'touchstart', 'keydown'].forEach(t => addEventListener(t, () => { mexeu = performance.now(); }, { capture: true, passive: true }));
+  function garantirVisivel(carta) {
+    if (!carta) return;
+    const desde = performance.now();
+    [450, 1000, 1700].forEach(ms => setTimeout(() => {
+      if (mexeu > desde || !carta.isConnected || !carta.getClientRects().length) return;
+      const r = carta.getBoundingClientRect();
+      if (r.top < 0 || r.top > innerHeight * .6) carta.scrollIntoView({ block: 'start', behavior: 'auto' });
+    }, ms));
+  }
+  // Uma carta procurada (link direto, busca, pré-requisito) que está fora do filtro: mostra a trilha dela.
+  function revelar(carta) {
+    if (!carta?.classList.contains('is-fora')) return;
+    const kt = carta.closest('.kt');
+    if (kt) filtrar(kt, largo(kt) ? 'todas' : carta.dataset.ktT);
+  }
+  function hidratarDentro(el) { el?.querySelectorAll?.('.kt-lazy[data-kt-lazy]').forEach(m => hidratar(m.dataset.ktLazy)); }
+  const desescapar = s => s.replace(/\\([0-9a-f]{1,6})\s?/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/\\(.)/g, '$1');
+  function hidratarPorId(id) {
+    if (!id) return;
+    const i = id.indexOf('-kit-');
+    if (i > 0) { hidratar(id.slice(0, i)); const c = qsOriginal?.('#' + CSS.escape(id)); revelar(c); garantirVisivel(c); return; }
+    if (id.startsWith('deus-') && qsOriginal) hidratarDentro(qsOriginal('#' + CSS.escape(id)));
+  }
+  if (conteudo) {
+    // O motor procura âncoras com content.querySelector('#id'): antes de responder, monta o kit dono do id.
+    conteudo.querySelector = function (sel) {
+      if (typeof sel === 'string') { const m = /^#((?:\\.|[^\s.#\[:>~+,()])+)$/.exec(sel); if (m) hidratarPorId(desescapar(m[1])); }
+      return qsOriginal(sel);
+    };
+    const geid = document.getElementById.bind(document);
+    document.getElementById = function (id) { if (typeof id === 'string' && id.includes('-kit-')) hidratarPorId(id); return geid(id); };
+    // Seção de um deus que aparece (o motor tira o hidden): monta o kit dela.
+    new MutationObserver(muts => {
+      for (const m of muts) if (m.target.classList?.contains('deity-detail') && !m.target.hidden) hidratarDentro(m.target);
+    }).observe(conteudo, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+  }
+  // Texto com espaço entre os blocos (textContent juntava "H9 · 115 En" com "nível 70", virando "70115").
+  function textoSeparado(el) {
+    const w = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const partes = [];
+    for (let n = w.nextNode(); n; n = w.nextNode()) { const t = n.nodeValue.trim(); if (t) partes.push(t); }
+    return partes.join(' ').replace(/\s+/g, ' ');
+  }
+  function indice() {
+    if (indiceCache) return indiceCache;
+    const doc = document.implementation.createHTMLDocument('');   // documento inerte: nada é baixado
+    const out = [];
+    for (const [, g] of GUARDADOS) {
+      const box = doc.createElement('div');
+      box.innerHTML = g.h;
+      box.querySelectorAll('.kt-carta[id]').forEach(c => out.push({ page: 'deuses', anchor: c.id, deity: g.secId || null, title: c.dataset.title || c.querySelector('.kt-nome')?.textContent.trim() || c.id, text: textoSeparado(c).replace(/\bCD\b/g, 'DT').slice(0, 4000) }));
+    }
+    return (indiceCache = out);
+  }
+
   window.KitsArvore = {
     usar,
-    html(coreDeus, core) { if (core?.kits) usar(core.kits); return KITS ? html(coreDeus) || semKit(coreDeus) : null; },
+    html(coreDeus, core, secId) {
+      if (core?.kits) usar(core.kits);
+      if (!KITS) return null;
+      const h = html(coreDeus);
+      if (!h) return semKit(coreDeus);
+      const slug = String(coreDeus.id).replace(/[^a-z0-9-]/gi, '');
+      GUARDADOS.set(slug, { h, secId: secId || null });
+      indiceCache = null;
+      return `<div class="kt-lazy" data-kt-lazy="${esc(slug)}" aria-busy="true"><p>Carregando as habilidades de ${esc(coreDeus.name)}…</p></div>`;
+    },
+    indice,
+    hidratar,
     get dados() { return KITS; },
     deus: id => porDeus.get(norm(id)) || null,
     fechar

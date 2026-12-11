@@ -15,7 +15,7 @@
   function patchStored(){
     const page=window.GUIA_CONTENT?.sistema;
     if(!page?.html)return;
-    const box=document.createElement('div');
+    const box=(window.__duoInerte||document).createElement('div');
     box.innerHTML=page.html;
     patchRoot(box);
     page.html=box.innerHTML;

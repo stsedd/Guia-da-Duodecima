@@ -118,14 +118,14 @@
       const lineage=await loadLineage();
       const source=window.GUIA_CONTENT?.sistema?.html;
       if(!source)return;
-      const box=document.createElement('div');box.innerHTML=source;
+      const box=(window.__duoInerte||document).createElement('div');box.innerHTML=source;
       const sec=box.querySelector('#legados');
       if(!sec)return;
       sec.classList.add('lineage-core-enhanced');
       sec.querySelector('.lineage-creation-guide')?.remove();
       patchDefinitionCards(sec);
       const intro=[...sec.children].find(el=>el.matches?.('.paper-card,.feature,.legacy,.notice'));
-      const holder=document.createElement('div');holder.innerHTML=buildGuide(lineage);
+      const holder=(window.__duoInerte||document).createElement('div');holder.innerHTML=buildGuide(lineage);
       const guide=holder.firstElementChild;
       if(intro)intro.insertAdjacentElement('afterend',guide);else sec.querySelector('.section-head')?.insertAdjacentElement('afterend',guide);
       window.GUIA_CONTENT.sistema.html=box.innerHTML;

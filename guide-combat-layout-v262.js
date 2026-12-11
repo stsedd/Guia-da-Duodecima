@@ -9,7 +9,7 @@
   function patchCombat(){
     const page=window.GUIA_CONTENT?.combate;
     if(!page?.html)return;
-    const root=document.createElement('div');
+    const root=(window.__duoInerte||document).createElement('div');
     root.innerHTML=page.html;
 
     const opening=root.querySelector('.rules-opening');

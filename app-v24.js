@@ -474,7 +474,10 @@
     const q=norm(rawQuery.trim()); if(q.length<2){closeSearch();return;}
     const tokens=q.split(/\s+/).filter(Boolean);const found=[];
     for(const item of searchIndex){
-      const hay=norm(item.title+' '+item.text);
+      // Texto normalizado guardado no próprio registro: normalizar milhares de textos a cada tecla custava até 200 ms no celular.
+      const base=item.title+' '+item.text;
+      if(item._hayDe!==base){item._hay=norm(base);item._hayDe=base;}
+      const hay=item._hay;
       if(tokens.every(t=>hay.includes(t))){const titleNorm=norm(item.title);let score=tokens.reduce((n,t)=>n+(titleNorm.includes(t)?6:1),0);if(item.deity)score+=1;found.push({...item,score});}
     }
     found.sort((a,b)=>b.score-a.score||a.title.localeCompare(b.title));

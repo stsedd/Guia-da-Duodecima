@@ -242,12 +242,14 @@
 
   T.push({ page: 'cursus', fn(root) {
     for (const simbolo of root.querySelectorAll('.money-card .coin-symbol')) {
-      const foto = new Image();
+      const foto = (simbolo.ownerDocument || document).createElement('img');   // no documento da página: só baixa quando aparece
       foto.alt = '';
       foto.width = foto.height = 70;
       foto.style.objectFit = 'contain';
       foto.src = simbolo.closest('.money-card').classList.contains('gold')
-        ? 'principia/aureo.png' : 'principia/denario.png';
+        ? 'principia/aureo.webp' : 'principia/denario.webp';   // 210 px em WebP (~10 KB; o PNG tinha 155 KB)
+      foto.loading = 'lazy';
+      foto.decoding = 'async';
       simbolo.replaceWith(foto);
     }
   } });

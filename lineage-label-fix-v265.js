@@ -50,7 +50,7 @@
   function patchSource(){
     const source=window.GUIA_CONTENT?.sistema?.html;
     if(!source)return;
-    const box=document.createElement('div');
+    const box=(window.__duoInerte||document).createElement('div');
     box.innerHTML=source;
     const changed=fixSection(box.querySelector('#legados'));
     if(changed)window.GUIA_CONTENT.sistema.html=box.innerHTML;

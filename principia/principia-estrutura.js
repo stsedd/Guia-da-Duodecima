@@ -70,7 +70,7 @@
   const isSection = el => el.matches?.('section[id]');
   const topSections = f => [...f.children].filter(isSection);
   function leadOf(f) { const out = []; for (const el of f.children) { if (isSection(el)) break; out.push(el); } return out; }
-  function html(nodes) { const d = document.createElement('div'); nodes.forEach(n => d.append(n)); return d.innerHTML; }
+  function html(nodes) { const d = (window.__duoInerte||document).createElement('div'); nodes.forEach(n => d.append(n)); return d.innerHTML; }
   function replaceText(root, re, to) {
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     let n; while ((n = w.nextNode())) { if (re.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(re, to); re.lastIndex = 0; }
@@ -227,7 +227,7 @@
       const [src, rest] = item.split('@');
       pickAll(cache, src, rest === '*' ? '' : rest.replace(/\*$/, '')).forEach(s => out.append(s));
     }
-    const root = document.createElement('div');
+    const root = (window.__duoInerte||document).createElement('div');
     root.className = 'page-' + page;
     root.append(out);
     FIX[page]?.(root);

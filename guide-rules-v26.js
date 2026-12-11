@@ -22,7 +22,7 @@
   }
   function card(title,body,cls=''){return `<article class="paper-card ${cls}"><h3>${title}</h3>${body}</article>`;}
   function list(items){return `<ul class="guide-rule-list">${items.map(x=>`<li>${x}</li>`).join('')}</ul>`;}
-  function pageRoot(key){const d=document.createElement('div');d.innerHTML=window.GUIA_CONTENT?.[key]?.html||'';return d;}
+  function pageRoot(key){const d=(window.__duoInerte||document).createElement('div');d.innerHTML=window.GUIA_CONTENT?.[key]?.html||'';return d;}
   function saveRoot(key,d){if(window.GUIA_CONTENT?.[key])window.GUIA_CONTENT[key].html=d.innerHTML;}
 
   function buildCombat(sys,conditions){
@@ -161,7 +161,7 @@
   function rebuildSearch(){
     const out=[];
     for(const [page,obj] of Object.entries(window.GUIA_CONTENT||{})){
-      const root=document.createElement('div');root.innerHTML=obj.html;
+      const root=(window.__duoInerte||document).createElement('div');root.innerHTML=obj.html;
       root.querySelectorAll('.searchable[id]').forEach(el=>out.push({page,anchor:el.id,deity:el.closest('.deity-detail')?.id||null,title:el.dataset.title||el.querySelector('h2,h3,summary')?.textContent.trim()||el.id,text:el.textContent.replace(/\s+/g,' ').trim()}));
     }
     window.GUIA_SEARCH=out;

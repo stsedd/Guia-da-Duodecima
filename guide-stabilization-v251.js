@@ -230,7 +230,7 @@
   function rebuildSearch(){
     const out=[];
     for(const [page,obj] of Object.entries(window.GUIA_CONTENT||{})){
-      const root=document.createElement('div');root.innerHTML=obj.html;
+      const root=(window.__duoInerte||document).createElement('div');root.innerHTML=obj.html;
       root.querySelectorAll('.searchable[id]').forEach(el=>{
         const deity=el.closest('.deity-detail');
         const title=el.dataset.title||el.querySelector('h2,h3,summary')?.textContent.trim()||el.id;
@@ -242,7 +242,7 @@
 
   function patchContent(extras){
     for(const [page,obj] of Object.entries(window.GUIA_CONTENT||{})){
-      const box=document.createElement('div');box.innerHTML=obj.html;
+      const box=(window.__duoInerte||document).createElement('div');box.innerHTML=obj.html;
       patchLinks(box);patchCeltic(box,extras.origins);patchMaterials(box,extras.equipment);patchTalentPolicies(box,extras.talentPolicies);
       if(page==='magia')patchMagic(box,extras.magic);
       patchEditorialClasses(box);

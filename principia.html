@@ -25,7 +25,11 @@
     }catch(_){d.dataset.theme='dark';}
     var boot='full';
     try{
-      if(localStorage.getItem('principia_boot')==='off') boot='short';
+      var bootPref=localStorage.getItem('principia_boot');
+      if(bootPref==='off') boot='short';
+      /* Celular (11/12/2026): boot curto por padrão; o completo segurava a tela por 2,8 a 5,2 s.
+         Quem quiser a abertura completa liga em Preferências (fica salvo como 'full'). */
+      if(window.matchMedia&&matchMedia('(max-width: 759px), (pointer: coarse) and (max-width: 1024px)').matches&&bootPref!=='full') boot='short';
       if(sessionStorage.getItem('principia_booted')==='1') boot='short';
       var wall=localStorage.getItem('principia_wall');
       if(wall) d.dataset.wall=wall;
@@ -57,6 +61,8 @@
   <link rel="stylesheet" href="principia/ficha/macros.css?v=51b12a1c">
   <link rel="stylesheet" href="principia/ficha/texto.css?v=83b0c5de">
   <link rel="stylesheet" href="principia/magias-cartas.css?v=a30cd8e1">
+  <!-- Celular: regras só para telas pequenas e toque (atualização mobile). -->
+  <link rel="stylesheet" href="principia/principia-mobile.css?v=1">
   <!-- Cor do tema: roda depois das folhas para recolorir antes da primeira pintura. -->
   <script src="principia/principia-tema.js?v=d27106e3"></script>
 </head>

@@ -270,7 +270,7 @@ function patchStored(){
  try{
    for(const key of ['sistema','roma']){
      const page=window.GUIA_CONTENT?.[key];if(!page?.html)continue;
-     const detached=document.createElement('div');detached.className='page-'+key;detached.innerHTML=page.html;
+     const detached=(window.__duoInerte||document).createElement('div');detached.className='page-'+key;detached.innerHTML=page.html;
      patch(detached);
      page.html=detached.innerHTML;
      if(key==='sistema')page.html=page.html.replace(/Os celtas existem na trama, mas seguem indisponíveis para criação por enquanto\./gi,'Os celtas estão liberados como estrangeiros, conforme as regras de origem.');

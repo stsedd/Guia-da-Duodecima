@@ -188,7 +188,7 @@
   function stored(){
     const page=window.GUIA_CONTENT?.roma;
     if(!page?.html)return false;
-    const root=document.createElement('div');root.className='page-roma';root.innerHTML=page.html;
+    const root=(window.__duoInerte||document).createElement('div');root.className='page-roma';root.innerHTML=page.html;
     apply(root);
     if(root.innerHTML!==page.html){page.html=root.innerHTML;return true}
     return false;

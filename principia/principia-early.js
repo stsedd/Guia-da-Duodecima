@@ -8,6 +8,11 @@
   var doc=document.documentElement;
   var P=window.PRINCIPIA=window.PRINCIPIA||{};
   P.initialHash=location.hash||'';
+  /* Documento inerte (11/12/2026): as camadas do Guia leem e reescrevem o HTML das páginas em <div>s
+     fora da tela. Num <div> do documento de verdade, cada <img> começa a baixar na hora (3,6 MB de
+     mapas e artes de páginas fechadas na abertura do celular). Neste documento nada é baixado; as
+     imagens só carregam quando a página aparece de fato. */
+  try{window.__duoInerte=document.implementation.createHTMLDocument('');}catch(e){}
   /* Login que volta com a sessão no endereço (#access_token=…, usado no login pelo app do Discord):
      o motor do Guia troca qualquer endereço desconhecido por #page:sistema assim que carrega, antes
      de o cliente das contas existir. Guarda aqui e limpa o endereço; principia-online.js usa depois. */
@@ -69,15 +74,26 @@
      window.GUIA_SEARCH por listas novas, e o motor continuava pesquisando na primeira (por isso a
      busca mostrava textos antigos). Aqui a primeira lista é atualizada no lugar a cada troca. */
   var searchRef=null;
+  /* Cartas dos kits: a página Deuses só monta o kit do deus aberto (kits-arvore.js), então as
+     habilidades entram no índice a partir dos dados, sem duplicar as que já estiverem lá. */
+  function comKits(arr){
+    try{
+      var K=window.KitsArvore;if(!Array.isArray(arr)||!K||!K.indice)return;
+      var extra=K.indice();if(!extra.length)return;
+      var tem={};for(var i=0;i<arr.length;i++)if(arr[i]&&arr[i].page==='deuses')tem[arr[i].anchor]=1;
+      for(var j=0;j<extra.length;j++)if(!tem[extra[j].anchor])arr.push(extra[j]);
+    }catch(e){}
+  }
   try{
     Object.defineProperty(window,'GUIA_SEARCH',{configurable:true,enumerable:true,
       get:function(){return searchRef;},
       set:function(v){
-        if(!Array.isArray(v)||!Array.isArray(searchRef)){searchRef=v;return;}
-        if(v===searchRef)return;
+        if(!Array.isArray(v)||!Array.isArray(searchRef)){searchRef=v;comKits(searchRef);return;}
+        if(v===searchRef){comKits(searchRef);return;}
         var copy=v.slice();
         searchRef.length=0;
         for(var i=0;i<copy.length;i++)searchRef.push(copy[i]);
+        comKits(searchRef);
       }
     });
   }catch(err){console.warn('[Guia] Não foi possível acompanhar o índice de busca.',err);}

@@ -20,6 +20,8 @@
   const nextFrame = () => new Promise(r => requestAnimationFrame(() => r()));
   const mqMobile = matchMedia('(max-width: 759px)');
   const isMobile = () => mqMobile.matches;
+  // Mesma regra do <head> de principia.html: no celular o boot completo só roda se a pessoa pediu ('full').
+  const bootCelular = () => matchMedia('(max-width: 759px), (pointer: coarse) and (max-width: 1024px)').matches;
   const reduced = () => html.dataset.motion === 'reduce';
   const store = {
     get(k, d = null) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch { return d; } },
@@ -1288,7 +1290,7 @@
     const wall = html.dataset.wall || 'spqr';
     $$('[data-wall-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.wallSet === wall)));
     $('#osPrefMotion').checked = reduced();
-    $('#osPrefBoot').checked = store.get('principia_boot', 'on') !== 'off';
+    $('#osPrefBoot').checked = bootCelular() ? store.get('principia_boot', 'on') === 'full' : store.get('principia_boot', 'on') !== 'off';
     syncCor();
   }
   /* Cor do tema (principia/principia-tema.js): predefinidas + qualquer hex. */
@@ -1350,7 +1352,7 @@
     if (e.target.checked) { html.dataset.motion = 'reduce'; store.set('principia_motion', 'reduce'); }
     else { delete html.dataset.motion; store.set('principia_motion', 'full'); }
   });
-  $('#osPrefBoot').addEventListener('change', e => store.set('principia_boot', e.target.checked ? 'on' : 'off'));
+  $('#osPrefBoot').addEventListener('change', e => store.set('principia_boot', e.target.checked ? (bootCelular() ? 'full' : 'on') : 'off'));
   new MutationObserver(() => { syncPrefs(); if (WM.isOpen('sobre')) renderAbout(); }).observe(html, { attributes: true, attributeFilter: ['data-theme', 'data-wall'] });
 
   // Notae (caderno com várias notas e notas adesivas na área de trabalho): principia/principia-notas.js.
@@ -1726,7 +1728,7 @@
     updateRunning();
     if (!bootEl) return;
     desktop.classList.remove('is-ready');
-    html.dataset.boot = store.get('principia_boot', 'on') === 'off' ? 'short' : 'full';
+    html.dataset.boot = store.get('principia_boot', 'on') === 'off' || (bootCelular() && store.get('principia_boot', 'on') !== 'full') ? 'short' : 'full';
     $$('p', $('#osBootLog')).slice(4).forEach(p => p.remove());
     $('#osBootBar').style.setProperty('--boot', '.08');
     $('#osBootStatus').textContent = 'abrindo os arquivos do guia…';
