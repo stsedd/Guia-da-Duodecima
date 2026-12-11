@@ -452,3 +452,17 @@ html[data-theme="light"] .im-autor[class*="im-cor-"]{filter:none}
 .im-foto-x:hover,.im-foto-x:focus-visible{background:rgba(255,255,255,.24)}
 @keyframes im-foto-in{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.im-foto-tela,.im-foto-tela.is-saindo{animation:none}}
+
+/* ---------- Emojis comuns na gaveta (11/12/2026) ---------- */
+.im-figs-abas{display:flex;gap:4px;padding:2px;border-radius:999px;background:var(--os-win-soft);align-self:flex-start}
+.im-figs-abas button{all:unset;cursor:pointer;padding:7px 14px;border-radius:999px;font:600 12.5px/1 var(--os-font-ui);color:var(--os-win-muted);min-height:20px}
+.im-figs-abas button[aria-selected="true"]{background:var(--os-win-bg);color:var(--os-win-ink);box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.im-emo-grade{max-height:236px;overflow:auto;display:flex;flex-direction:column;gap:4px}
+.im-emo-grade[hidden],.im-figs-grade[hidden],.im-figs-pe[hidden]{display:none}
+.im-emo-tit{font:700 10px/1.2 var(--os-font-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--os-win-muted);margin:6px 4px 2px}
+.im-emo-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr))}
+.im-emo-lista button{all:unset;box-sizing:border-box;display:grid;place-items:center;aspect-ratio:1;border-radius:10px;cursor:pointer;font-size:26px;line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.im-emo-lista button:hover,.im-emo-lista button:focus-visible{background:var(--os-win-soft)}
+/* Mensagem só de emojis: grande, sem balão (como no WhatsApp). */
+.im-msg.is-emoji .im-bolha{background:none!important;border-color:transparent!important;box-shadow:none!important;padding:2px 4px;font-size:44px;line-height:1.15}
+.im-msg.is-emoji .im-bolha-meta{font-size:11px}

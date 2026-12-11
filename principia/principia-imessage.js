@@ -32,6 +32,16 @@
      reservado, então seguem as mesmas regras do banco (quem lê, limite de envio, tempo real).
      As figurinhas são os emojis animados Noto, do Google (CC BY 4.0): na gaveta, a versão estática
      leve; na conversa, a animada, carregada só quando aparece. */
+  /* Emojis comuns (11/12/2026), como no WhatsApp: entram no texto, onde está o cursor. Os usados por último
+     ficam no começo (só neste aparelho). Mensagem só de emojis (até 3) aparece grande. */
+  const EMOJIS = [
+    ['Rostos', '😀 😃 😄 😁 😆 😅 🤣 😂 🙂 🙃 😉 😊 😇 🥰 😍 🤩 😘 😗 😚 😙 😋 😛 😜 🤪 😝 🤑 🤗 🤭 🤫 🤔 🤐 🤨 😐 😑 😶 😏 😒 🙄 😬 😮‍💨 🤥 😌 😔 😪 🤤 😴 😷 🤒 🤕 🤢 🤮 🥵 🥶 🥴 😵 🤯 🤠 🥳 😎 🤓 🧐 😕 😟 🙁 😮 😯 😲 😳 🥺 😦 😧 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠 🤬 😈 👿 💀 ☠️ 💩 🤡 👹 👺 👻 👽 🤖 😺 😸 😹 😻 😼 😽 🙀 😿 😾'],
+    ['Gestos', '👋 🤚 🖐️ ✋ 🖖 👌 🤌 🤏 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ 👍 👎 ✊ 👊 🤛 🤜 👏 🙌 👐 🤲 🤝 🙏 ✍️ 💅 💪 🦾 👀 👁️ 👅 👄 🫶 🫡 🫠 🫣'],
+    ['Corações', '❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 ❣️ 💕 💞 💓 💗 💖 💘 💝 💟 ♥️ 💋 💯 💢 💥 💫 💦 💨 🔥 ✨ ⭐ 🌟 ⚡'],
+    ['Coisas', '⚔️ 🗡️ 🛡️ 🏹 🔱 👑 💎 🏛️ 🏺 📜 🕯️ 🗝️ 🔮 🧿 💰 🪙 🍷 🍇 🫒 🌿 🌹 🥀 🌙 ☀️ 🌊 ⛈️ 🐺 🦅 🐍 🦉 🐎 🦁 🎭 🎲 🎉 🎶 📌 ⏳ 💤 ✅ ❌ ❓ ❗ ‼️ ⚠️']
+  ];
+  const CHAVE_EMO = 'imsg_emojis_recentes';
+  const soEmojis = t => { const s = String(t || '').trim(); if (!s || s.length > 32) return false; const sem = s.replace(/\p{Extended_Pictographic}|\p{Emoji_Modifier}|\uFE0F|\u200D|\s/gu, ''); const n = (s.match(/\p{Extended_Pictographic}/gu) || []).length; return !sem && n >= 1 && n <= 3; };
   const FIGS = [
     ['1f602', 'Chorando de rir'], ['1f923', 'Rolando de rir'], ['1f60a', 'Sorriso'], ['1f609', 'Piscadinha'],
     ['1f60d', 'Apaixonado'], ['1f970', 'Fofo'], ['1f618', 'Beijo'], ['1f917', 'Abraço'],
@@ -722,7 +732,7 @@
         }
         const quemLeu = ehUltima && grupo && lg ? lg.outros.filter(o => (o.lida_ate || 0) >= m.id).map(o => o.nome).join(', ') : '';
         const nomeAutor = autorNome ? autorNome(m) : grupo && !m.minha && !continua ? (m.autor_nome || 'perfil excluído') : '';
-        html += `<div class="im-msg${m.minha ? ' is-minha' : ''}${m.apagada ? ' is-apagada' : ''}${esp?.tipo === 'fig' ? ' is-fig' : ''}${mesmoLado && !ehUltima ? ' is-seguida' : ''}${grupo && !m.minha ? ' is-grupo' : ''}" data-msg="${m.id}">
+        html += `<div class="im-msg${m.minha ? ' is-minha' : ''}${m.apagada ? ' is-apagada' : ''}${esp?.tipo === 'fig' ? ' is-fig' : ''}${!esp && !m.apagada && soEmojis(m.texto) ? ' is-emoji' : ''}${mesmoLado && !ehUltima ? ' is-seguida' : ''}${grupo && !m.minha ? ' is-grupo' : ''}" data-msg="${m.id}">
           ${grupo && !m.minha ? `<span class="im-msg-av">${mesmoLado ? '' : avatar({ nome: m.autor_nome, cor: m.autor_cor, foto: m.autor_foto })}</span>` : ''}
           <div class="im-msg-col">
             ${nomeAutor ? `<small class="im-autor${grupo ? ' im-cor-' + esc(m.autor_cor || 'cinza') : ''}">${esc(nomeAutor)}</small>` : ''}
@@ -749,12 +759,17 @@
           <div class="im-digitando" aria-hidden="true" hidden><span></span><span></span><span></span></div>
           <div class="im-resp" hidden><div class="im-resp-txt"><b></b><span></span></div><button type="button" class="im-resp-x" data-im="cancelar-resp" aria-label="Cancelar a resposta">×</button></div>
           <form class="im-compor" data-im-form="enviar">
-            <div class="im-figs" role="dialog" aria-label="Figurinhas" hidden>
-              <div class="im-figs-grade">${FIGS.map(([id, nome]) => `<button type="button" data-im="fig" data-id="${id}" title="${esc(nome)}" aria-label="Enviar figurinha: ${esc(nome)}"><img data-src="${figParada(id)}" alt="" width="40" height="40" decoding="async"></button>`).join('')}</div>
-              <small class="im-figs-pe">Figurinhas animadas Noto Emoji, do Google (CC BY 4.0)</small>
+            <div class="im-figs" role="dialog" aria-label="Emojis e figurinhas" hidden>
+              <div class="im-figs-abas" role="tablist">
+                <button type="button" role="tab" data-im="aba-emo" data-aba="emo" aria-selected="true">Emojis</button>
+                <button type="button" role="tab" data-im="aba-emo" data-aba="fig" aria-selected="false">Figurinhas</button>
+              </div>
+              <div class="im-emo-grade" data-painel="emo"></div>
+              <div class="im-figs-grade" data-painel="fig" hidden>${FIGS.map(([id, nome]) => `<button type="button" data-im="fig" data-id="${id}" title="${esc(nome)}" aria-label="Enviar figurinha: ${esc(nome)}"><img data-src="${figParada(id)}" alt="" width="40" height="40" decoding="async"></button>`).join('')}</div>
+              <small class="im-figs-pe" data-painel="fig" hidden>Figurinhas animadas Noto Emoji, do Google (CC BY 4.0)</small>
             </div>
             <div class="im-extras">
-              <button class="im-extra" type="button" data-im="figurinhas" aria-expanded="false" title="Figurinhas" aria-label="Figurinhas">${ICONE_FIG}</button>
+              <button class="im-extra" type="button" data-im="figurinhas" aria-expanded="false" title="Emojis e figurinhas" aria-label="Emojis e figurinhas">${ICONE_FIG}</button>
               <button class="im-extra" type="button" data-im="chamar" title="Chamar a atenção (faz a tela do contato tremer)" aria-label="Chamar a atenção">${ICONE_SINO}</button>
             </div>
             <label class="os-vh" for="imTexto">Mensagem</label>
@@ -1126,13 +1141,48 @@
     }
 
     /* ---------------------------------------------------------------- figurinhas e chamar atenção */
+    body.addEventListener('focusout', e => { if (e.target?.id === 'imTexto') cursorTexto = [e.target.selectionStart, e.target.selectionEnd]; });
+    body.addEventListener('input', e => { if (e.target?.id === 'imTexto' && document.activeElement === e.target) cursorTexto = null; });
+    // Cursor do texto: guardado ao sair do campo, para o emoji entrar no lugar certo (no celular o campo perde o foco).
+    let cursorTexto = null;
+    function gradeEmojis() {
+      const g = $('.im-emo-grade', body);
+      if (!g) return;
+      let rec = [];
+      try { rec = JSON.parse(lerLocal(CHAVE_EMO, '[]')) || []; } catch {}
+      const bloco = (t, l) => `<b class="im-emo-tit">${esc(t)}</b><div class="im-emo-lista">${l.map(e => `<button type="button" data-im="emoji" data-e="${esc(e)}" aria-label="${esc(e)}">${e}</button>`).join('')}</div>`;
+      g.innerHTML = (rec.length ? bloco('Recentes', rec) : '') + EMOJIS.map(([t, l]) => bloco(t, l.split(' '))).join('');
+    }
+    function porEmoji(e) {
+      const ta = $('#imTexto', body);
+      if (!ta) return;
+      const ini = cursorTexto?.[0] ?? ta.value.length, fim = cursorTexto?.[1] ?? ini;
+      if (ta.value.length + e.length > LIMITE) return;
+      ta.value = ta.value.slice(0, ini) + e + ta.value.slice(fim);
+      cursorTexto = [ini + e.length, ini + e.length];
+      if (!toque.matches) { ta.focus(); ta.setSelectionRange(cursorTexto[0], cursorTexto[1]); }
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      try {
+        let rec = JSON.parse(lerLocal(CHAVE_EMO, '[]')) || [];
+        rec = [e, ...rec.filter(x => x !== e)].slice(0, 16);
+        gravarLocal(CHAVE_EMO, JSON.stringify(rec));
+      } catch {}
+    }
+    function abaEmo(qual) {
+      const g = $('.im-figs', body);
+      if (!g) return;
+      $$('[data-im="aba-emo"]', g).forEach(b => b.setAttribute('aria-selected', String(b.dataset.aba === qual)));
+      $$('[data-painel]', g).forEach(p => { p.hidden = p.dataset.painel !== qual; });
+      if (qual === 'fig') $$('img[data-src]', g).forEach(img => { img.src = img.dataset.src; img.removeAttribute('data-src'); });
+      else if (!$('.im-emo-grade', g).children.length) gradeEmojis();
+    }
     function gavetaFigs(abrir) {
       const g = $('.im-figs', body);
       if (!g) return;
       const vai = abrir ?? g.hidden;
       g.hidden = !vai;
-      // As imagens da gaveta só carregam na primeira vez que ela abre.
-      if (vai) $$('img[data-src]', g).forEach(img => { img.src = img.dataset.src; img.removeAttribute('data-src'); });
+      if (vai) { const ta = $('#imTexto', body); if (ta && document.activeElement === ta) cursorTexto = [ta.selectionStart, ta.selectionEnd]; gradeEmojis(); if (toque.matches) ta?.blur(); }
+      // As imagens das figurinhas só carregam quando a aba delas abre.
       $('[data-im="figurinhas"]', body)?.setAttribute('aria-expanded', String(vai));
       if (vai) $('.im-figs button', g)?.focus({ preventScroll: true });
     }
@@ -1284,6 +1334,8 @@
       if (act !== 'mais-menu') M.menuMais = false;
       try {
         if (act === 'figurinhas') return gavetaFigs();
+        if (act === 'aba-emo') return abaEmo(b.dataset.aba);
+        if (act === 'emoji') return porEmoji(b.dataset.e);
         if (act === 'fig') { gavetaFigs(false); await mandar(codFig(id), $('.im-compor', body)); if (!toque.matches) $('#imTexto', body)?.focus(); return; }
         if (act === 'chamar') return chamar();
         if (act === 'responder') return responderA(Number(id));
