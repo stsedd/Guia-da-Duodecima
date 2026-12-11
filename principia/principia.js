@@ -27,17 +27,32 @@
   if (window.visualViewport) {
     const vv = window.visualViewport;
     let ultimo = '';
+    // No iPhone (Safari e navegador do Discord) o innerHeight acompanha a parte visível, então a referência é a
+    // altura do layout, que não muda com o teclado (11/12/2026: a primeira versão comparava com innerHeight e
+    // nunca percebia o teclado no iOS).
+    const digitando = () => { const el = document.activeElement; return !!el && (el.isContentEditable || /^(TEXTAREA|SELECT)$/.test(el.tagName) || (el.tagName === 'INPUT' && !/^(checkbox|radio|range|button|submit|file|color)$/i.test(el.type))); };
     const ajustar = () => {
-      const teclado = mqMobile.matches && innerHeight - vv.height > 80;
+      const base = Math.max(document.documentElement.clientHeight || 0, innerHeight || 0);
+      const teclado = mqMobile.matches && digitando() && base - vv.height > 120;
       const val = teclado ? `${Math.round(vv.height)}|${Math.round(vv.offsetTop)}` : '';
       if (val === ultimo) return;
+      const abriu = teclado && !ultimo;
       ultimo = val;
-      document.documentElement.classList.toggle('teclado-aberto', teclado);
-      if (teclado) { document.documentElement.style.setProperty('--vv-h', vv.height + 'px'); document.documentElement.style.setProperty('--vv-top', vv.offsetTop + 'px'); }
-      else { document.documentElement.style.removeProperty('--vv-h'); document.documentElement.style.removeProperty('--vv-top'); }
+      const raiz = document.documentElement;
+      raiz.classList.toggle('teclado-aberto', teclado);
+      if (teclado) { raiz.style.setProperty('--vv-h', vv.height + 'px'); raiz.style.setProperty('--vv-top', vv.offsetTop + 'px'); }
+      else { raiz.style.removeProperty('--vv-h'); raiz.style.removeProperty('--vv-top'); }
+      if (abriu) requestAnimationFrame(() => {
+        // Conversa: o fim da conversa e o campo de digitação ficam à vista acima do teclado.
+        const msgs = document.querySelector('.os-win.is-open .im-msgs');
+        if (msgs && msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 240) msgs.scrollTop = msgs.scrollHeight;
+        document.activeElement?.scrollIntoView?.({ block: 'nearest' });
+      });
     };
     vv.addEventListener('resize', ajustar);
     vv.addEventListener('scroll', ajustar);
+    document.addEventListener('focusin', () => setTimeout(ajustar, 60));
+    document.addEventListener('focusout', () => setTimeout(ajustar, 120));
   }
   const bootCelular = () => matchMedia('(max-width: 759px), (pointer: coarse) and (max-width: 1024px)').matches;
   const reduced = () => html.dataset.motion === 'reduce';

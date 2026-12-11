@@ -780,3 +780,20 @@ html[data-theme="light"] .fg-arvp{--arv-c5:#6b4fb0;--arv-c6:#1f7f79}
   .fg-arvp-casa,.fg-arvp-op,.fg-arvp-seta,.fg-arvp-marca{transition:none}
   .fg-arvp-casa:hover,.fg-arvp-op:not(.is-off):hover,.fg-arvp-artes-grade button:hover{transform:none}
 }
+
+/* ---------- Legado direto na árvore e na Linhagem (11/12/2026) ---------- */
+.fg-arvp-origem{white-space:nowrap;display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;margin-right:4px;font:700 10px/1.3 Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;background:var(--os-win-soft);border:1px solid var(--os-win-line);color:var(--os-win-ink)}
+.fg-arvp-origem--leg{background:color-mix(in srgb,var(--fg-gold) 22%,transparent);border-color:color-mix(in srgb,var(--fg-gold) 60%,transparent)}
+.fg-arvp-origem-tit{display:flex;align-items:center;gap:4px;margin:14px 0 2px}
+.fg-arvp-grupo--leg{margin-top:18px;padding-top:14px;border-top:1px dashed color-mix(in srgb,var(--fg-gold) 50%,var(--os-win-line))}
+.fg-arvp-grupo--leg>.fg-label{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.fg-arvp-leg-txt{margin:6px 0 10px;font-size:13px}
+.fg-arvp-leg-pend{margin:0 0 10px}
+.fg-arvp-op--leg{box-shadow:inset 3px 0 0 var(--fg-gold)}
+.fg-arvp-op-req{display:block;margin-top:4px;color:var(--os-win-muted);font-size:11.5px}
+.fg-leg-cartas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.fg-leg-carta{display:flex;flex-direction:column;gap:4px;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid var(--os-win-line);background:var(--os-win-soft)}
+.fg-leg-carta.is-entra{border-color:color-mix(in srgb,var(--fg-gold) 55%,var(--os-win-line))}
+.fg-leg-carta>b{font:700 14px/1.25 Inter,sans-serif}
+.fg-leg-carta>span{font-size:12.5px;line-height:1.45;color:var(--os-win-muted)}
+@container (max-width:560px){.fg-leg-cartas{grid-template-columns:1fr}}

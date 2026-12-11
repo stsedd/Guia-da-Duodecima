@@ -171,6 +171,18 @@
           <label><small>Entra de ${esc(subGod.name)}</small><select class="fg-in" data-a="leg-troca" data-t="${t}" data-i="${i}" data-c="secondaryId" aria-label="${t === 'p' ? 'Passiva' : 'Ativa'} ${i + 1}: habilidade de ${esc(subGod.name)} que entra"${alvo ? '' : ' disabled'}><option value="">${alvo ? `Escolha a ${NOME_T[t]}…` : `Escolha antes a que sai`}</option>${cands.map(x => `<option value="${esc(x.id)}"${r.secondaryId === x.id ? ' selected' : ''}${entram.has(x.id) ? ' disabled' : ''}>${esc(rotLeg(x))}${entram.has(x.id) ? ' · já escolhida' : ''}</option>`).join('')}</select></label>
         </div>
         ${nota ? `<small class="fg-leg-nota">${nota}</small>` : ''}
+        ${alvo || her ? `<div class="fg-leg-cartas">${alvo ? cartaLeg(alvo, `Sai · ${g.name}`, false) : ''}${her ? cartaLeg(her, `Entra · ${subGod.name}`, true) : ''}</div>` : ''}
+      </div>`;
+    }
+    // Texto da habilidade na troca (11/12/2026): antes só aparecia o nome, e era preciso abrir Deuses para saber o que trocava.
+    function cartaLeg(x, rotulo, entra) {
+      const estacas = x.tiers ? ['low', 'mid', 'high'].map((k, i) => x.tiers[k] ? `<div><b>${['0–15', '16–29', '30+'][i]}</b><span>${esc(x.tiers[k]).replace(/\n/g, '<br>')}</span></div>` : '').join('') : '';
+      const corpo = [estacas ? `<div class="fg-arvp-estacas">${estacas}</div>` : '', x.extra ? `<p>${esc(x.extra).replace(/\n/g, '<br>')}</p>` : '', x.description && !x.summary ? `<p>${esc(x.description)}</p>` : ''].join('');
+      return `<div class="fg-leg-carta${entra ? ' is-entra' : ''}">
+        <small class="fg-label">${esc(rotulo)}</small>
+        <b>${esc(x.name)}</b>
+        ${x.summary ? `<span>${esc(x.summary)}</span>` : ''}
+        ${corpo ? `<details class="fg-arvp-ler"><summary>Ler a habilidade</summary><div class="fg-arvp-ler-corpo">${corpo}</div></details>` : ''}
       </div>`;
     }
 

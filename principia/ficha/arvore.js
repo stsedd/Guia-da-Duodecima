@@ -108,6 +108,81 @@
     }
     const notaTroca = a => a ? `<small class="fg-arvp-leg"><i aria-hidden="true"></i>No baralho: <b>${esc(a.name)}</b>, legado de ${esc(nomeDeus(a.legacyFrom))}</small>` : '';
 
+    /* Legado direto na própria árvore (11/12/2026): no espaço de H1 a H5, as ativas do deus do legado aparecem
+       junto com as do deus principal, com o texto inteiro. A regra continua a da Linhagem (motor.js): até 2 trocas,
+       a herdada ocupa a vaga (nível, espaço e custo) da ativa do deus principal escolhida naquele espaço, que segue
+       valendo para os pré-requisitos da árvore. Os dados ficam no mesmo lugar (lineage.compoundActiveReplacements). */
+    const VAGAS_LEG = () => Number(S.D?.system?.lineage?.direct?.activeReplacementSlotsMax ?? 5) || 5;
+    const MAX_LEG = () => Number(S.D?.system?.lineage?.direct?.activeReplacementsMax ?? 2) || 2;
+    function linhasLeg(M) {
+      const l = M.state.lineage || (M.state.lineage = {});
+      const atual = Array.isArray(l.compoundActiveReplacements) ? l.compoundActiveReplacements : [];
+      return Array.from({ length: MAX_LEG() }, (_, i) => {
+        const r = atual[i] || {};
+        const vazioIdx = r.primaryIndex === '' || r.primaryIndex == null || Number.isNaN(Number(r.primaryIndex));
+        return { primaryIndex: vazioIdx ? '' : Number(r.primaryIndex), secondaryId: String(r.secondaryId || '') };
+      });
+    }
+    // Posição da ativa do espaço h na lista do motor (só as escolhidas, em ordem de espaço; a troca vale nas cinco primeiras).
+    function idxDoEspaco(M, h) {
+      const base = M.baseAbilitySet(M.state.godId);
+      const i = (base?.actives || []).findIndex(a => Number(a.slot) === Number(h) && !a.isExtra);
+      return i >= 0 && i < VAGAS_LEG() ? i : -1;
+    }
+    function trocaDoEspaco(M, h) {
+      const i = idxDoEspaco(M, h);
+      if (i < 0) return null;
+      const rows = linhasLeg(M), j = rows.findIndex(r => r.primaryIndex === i && r.secondaryId);
+      return j < 0 ? null : { linha: j, id: rows[j].secondaryId };
+    }
+    function grupoLegado(M, k, arv, h, nivel) {
+      const u = S.arvUi || {};
+      const subId = M.state.lineage?.secondaryGodId, kl = kitDe(M, subId);
+      if (!kl || h > VAGAS_LEG()) return '';
+      const nomeSub = kl.name || nomeDeus(subId);
+      const nivelH = Number(casa(h)?.level || 0);
+      const temPrincipal = !!arv.ativas?.[h];
+      const atualTroca = trocaDoEspaco(M, h);
+      const rows = linhasLeg(M);
+      const usadas = rows.filter((r, j) => r.secondaryId && r.primaryIndex !== '' && (!atualTroca || j !== atualTroca.linha));
+      const usadasIds = new Set(usadas.map(r => r.secondaryId));
+      const cheio = usadas.length >= MAX_LEG();
+      const pend = u.legPend && u.legPend.h === h ? u.legPend.id : null;
+      const ops = kl.abilities.filter(a => a.kind !== 'passive' && a.slot && !(FD()?.soDaProle?.(kl, a)))
+        .map(a => ({ a, nv: Number(casa(a.slot)?.level || 0) }))
+        .filter(x => x.nv <= nivelH)
+        .sort((x, y) => y.a.slot - x.a.slot || x.a.name.localeCompare(y.a.name));
+      if (!ops.length) return '';
+      const cards = ops.map(({ a }) => {
+        const on = atualTroca?.id === a.id || pend === a.id;
+        const motivo = !on && usadasIds.has(a.id) ? 'Já entrou em outro espaço'
+          : !on && cheio ? `Limite de ${MAX_LEG()} trocas de ativas usado: desfaça uma para trocar aqui` : '';
+        const corpo = texto(a);
+        const req = a.prereq ? `<small class="fg-arvp-op-req">Em ${esc(nomeSub)}, pede ${esc(textoReq(kl, a.prereq))} (confere o mestre)</small>` : '';
+        return `<article class="fg-arvp-op fg-arvp-op--leg${on ? ' is-on' : ''}${motivo ? ' is-off' : ''}" style="${cor(kl, a.domain)}">
+          <button class="fg-arvp-pick" type="button" data-a="arv-legado" data-h="${h}" data-id="${esc(a.id)}" aria-pressed="${on}"${motivo ? ' disabled' : ''}>
+            <span class="fg-arvp-op-topo"><b class="fg-arvp-op-nome">${esc(a.name)}</b><span class="fg-arvp-marca" aria-hidden="true">${OK}</span></span>
+            <small class="fg-arvp-op-meta"><i aria-hidden="true"></i><span class="fg-arvp-origem fg-arvp-origem--leg">Legado · ${esc(nomeSub)}</span> ${esc([nomeTrilha(kl, a.domain), `H${a.slot} em ${nomeSub}`].join(' · '))}</small>
+            ${a.summary ? `<span class="fg-arvp-op-resumo">${esc(a.summary)}</span>` : ''}
+            ${req}${motivo ? `<small class="fg-arvp-motivo">${esc(motivo)}</small>` : ''}
+          </button>
+          ${corpo ? `<details class="fg-arvp-ler"><summary>Ler a habilidade</summary><div class="fg-arvp-ler-corpo">${corpo}</div></details>` : ''}
+        </article>`;
+      }).join('');
+      const principal = k.abilities.find(x => x.id === arv.ativas?.[h]);
+      const herd = atualTroca ? kl.abilities.find(x => x.id === atualTroca.id) : null;
+      const aviso = pend
+        ? `<p class="fg-note fg-arvp-leg-pend"><b>${esc(kl.abilities.find(x => x.id === pend)?.name || '')}</b> (${esc(nomeSub)}) vai ocupar o H${h}. Agora escolha acima a ativa de ${esc(k.name)} que ela substitui neste espaço: é a que conta para os pré-requisitos da árvore.</p>`
+        : herd && principal ? `<p class="fg-note fg-arvp-leg-pend">No baralho, o H${h} é <b>${esc(herd.name)}</b> (${esc(nomeSub)}), no lugar de <b>${esc(principal.name)}</b> (${esc(k.name)}). Toque nela de novo para voltar à de ${esc(k.name)}.</p>`
+        : '';
+      return `<div class="fg-arvp-grupo fg-arvp-grupo--leg">
+        <b class="fg-label"><span class="fg-arvp-origem fg-arvp-origem--leg">Legado · ${esc(nomeSub)}</span> ativas que podem ocupar o H${h}</b>
+        <p class="fg-muted fg-arvp-leg-txt">No Legado Direto, até ${MAX_LEG()} espaços do H1 ao H${VAGAS_LEG()} podem ficar com uma ativa de ${esc(nomeSub)}, do mesmo nível ou menor. Ela assume o nível e o custo deste espaço (${esc(casa(h)?.cost ?? '—')} de Energia).${temPrincipal ? '' : ` Escolha também a ativa de ${esc(k.name)} que ela substitui.`} Trocas feitas: ${usadas.length + (atualTroca ? 1 : 0)} de ${MAX_LEG()}.</p>
+        ${aviso}
+        <div class="fg-arvp-ops">${cards}</div>
+      </div>`;
+    }
+
     /* ---------------------------------------------------------------- regras */
     // O que o personagem já tem antes de escolher o espaço h: ativas dos espaços anteriores e as passivas.
     function antesDe(k, arv, h) {
@@ -240,6 +315,8 @@
         if (g.length) grupos.push(`<div class="fg-arvp-grupo"><b class="fg-label">Marco H${m}${m === h ? ' · deste espaço' : ''}</b><div class="fg-arvp-ops">${g.map(a => opcao(k, arv, a, { h, nivel })).join('')}</div></div>`);
       }
       const futuro = Number(c.level) > nivel;
+      const M = S.M, T = M && atual(M);
+      const leg = M && direto(M) && T?.lado === 'principal' ? grupoLegado(M, k, arv, h, nivel) : '';
       return `<div class="fg-arvp-esc" role="region" aria-label="Escolha do espaço H${h}">
         <div class="fg-arvp-esc-cab">
           <div><span class="fg-kicker">Espaço H${h} · nível ${esc(c.level)} · ${esc(c.cost)} de Energia</span>
@@ -248,7 +325,9 @@
           <button class="fg-btn fg-btn--sm fg-btn--icon" type="button" data-a="arv-casa" data-h="${h}" aria-label="Fechar a escolha do H${h}">${ICO.close}</button>
         </div>
         ${pilulas(k, trilhasDe(k, todas), u)}
+        ${leg ? `<b class="fg-label fg-arvp-origem-tit"><span class="fg-arvp-origem">${esc(k.name)}</span> ativas do seu kit</b>` : ''}
         ${grupos.join('') || '<p class="fg-empty-line">Nenhuma habilidade desta trilha cabe neste espaço.</p>'}
+        ${leg}
       </div>`;
     }
 
@@ -470,14 +549,74 @@
       const arv = minhaDe(M, T);
       arv.ativas = { ...(arv.ativas || {}) };
       const tirou = arv.ativas[h] === id;
+      // Legado direto: a troca é guardada pela posição da ativa na lista do motor, que muda quando um espaço
+      // anterior é esvaziado ou preenchido. Anota as trocas por espaço e regrava depois da mudança.
+      const leg = direto(M) && T.lado === 'principal';
+      const porEspaco = leg ? Array.from({ length: VAGAS_LEG() }, (_, i) => [i + 1, trocaDoEspaco(M, i + 1)]).filter(([, t]) => t) : [];
       if (tirou) delete arv.ativas[h]; else arv.ativas[h] = id;
-      // Escolheu: segue para o próximo espaço liberado que ainda está vazio.
-      if (!tirou) { u.h = proximo(M, h, T); u.trilha = 'todas'; }
+      const pend = !tirou && u.legPend?.h === h ? u.legPend.id : null;
+      // Escolheu: segue para o próximo espaço liberado que ainda está vazio (com troca pendente, fica no espaço).
+      if (!tirou && !pend) { u.h = proximo(M, h, T); u.trilha = 'todas'; }
       // Veio de uma carta do baralho: escolheu, volta ao baralho com a carta nova no lugar.
-      const volta = !tirou && u.doBaralho;
+      const volta = !tirou && !pend && u.doBaralho;
       if (volta) { u.vista = 'baralho'; u.doBaralho = false; }
+      if (leg && (porEspaco.length || pend)) {
+        u.legPend = null;
+        FG.recriarMotor();
+        const N = S.M, vazias = () => Array.from({ length: MAX_LEG() }, () => ({ primaryIndex: '', secondaryId: '' }));
+        N.state.lineage.compoundActiveReplacements = vazias();
+        // Espaço esvaziado perde a troca (a herdada não teria vaga); os outros seguem no mesmo espaço.
+        for (const [hh, t] of porEspaco) if (!(tirou && hh === h)) gravarTroca(N, hh, t.id);
+        if (pend) {
+          if (gravarTroca(N, h, pend)) toast(`H${h}: a ativa do legado entra no lugar da que você escolheu.`);
+          else toast(`Limite de ${MAX_LEG()} trocas de ativas: a do legado não entrou.`);
+        }
+        aplicar();
+        if (!tirou && !volta) mostrarAberto();
+        return;
+      }
       aplicar();
       if (!tirou && !volta) mostrarAberto();
+    };
+    // Legado direto: uma ativa do deus do legado ocupa o espaço h (ou volta a ser a do deus principal).
+    function gravarTroca(M, h, id) {
+      const i = idxDoEspaco(M, h);
+      if (i < 0) return false;
+      const rows = linhasLeg(M);
+      const atualT = trocaDoEspaco(M, h);
+      let j = atualT ? atualT.linha : rows.findIndex(r => !r.secondaryId && (r.primaryIndex === '' || r.primaryIndex === i));
+      if (j < 0) j = rows.findIndex(r => !r.secondaryId);
+      if (j < 0) return false;
+      rows[j] = { primaryIndex: i, secondaryId: id };
+      M.state.lineage.compoundActiveReplacements = rows;
+      return true;
+    }
+    acoes['arv-legado'] = el => {
+      const M = S.M, u = ui(M), T = atual(M);
+      const h = Number(el.dataset.h), id = el.dataset.id;
+      if (!T || T.lado !== 'principal' || !direto(M) || !h || !id) return;
+      const arv = minhaDe(M, T);
+      const atualT = trocaDoEspaco(M, h);
+      const nomeSub = kitDe(M, M.state.lineage.secondaryGodId)?.name || 'o legado';
+      if (u.legPend?.h === h && u.legPend.id === id) { u.legPend = null; FG.renderAgora(); return; }
+      if (atualT && atualT.id === id) {
+        const rows = linhasLeg(M);
+        rows[atualT.linha] = { primaryIndex: '', secondaryId: '' };
+        M.state.lineage.compoundActiveReplacements = rows;
+        toast(`O H${h} voltou a ser de ${T.k.name}.`);
+        aplicar();
+        return;
+      }
+      if (!arv.ativas?.[h]) {
+        // Espaço ainda vazio: guarda a escolha e pede a ativa do deus principal que ela substitui.
+        u.legPend = { h, id };
+        FG.renderAgora();
+        return;
+      }
+      if (!gravarTroca(M, h, id)) { toast(`Limite de ${MAX_LEG()} trocas de ativas: desfaça uma para trocar aqui.`); return; }
+      toast(`H${h}: ${kitDe(M, M.state.lineage.secondaryGodId)?.abilities.find(a => a.id === id)?.name || 'a ativa'} (${nomeSub}) entra no lugar da de ${T.k.name}.`);
+      u.h = h;
+      aplicar();
     };
     acoes['arv-passiva'] = el => {
       const M = S.M, T = atual(M);
