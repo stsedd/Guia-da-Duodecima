@@ -112,7 +112,7 @@
     domus: { kind: 'page', title: 'Domus Memoriae', short: 'Domus', art: ICON('domus'), tilt: -2 },
     tabularium: { kind: 'win', win: 'tabularium', title: 'Tabularium', art: ICON('tabularium'), tilt: 3 },
     mapa: { kind: 'menu', menu: 'mapas', title: 'Mapas', route: EST ? ['casa-do-lobo', 'mapa-acampamento'] : ['roma', 'mapa-acampamento'], art: ICON('mapa'), tilt: -2 },
-    minhaficha: { kind: 'win', win: 'ficha', title: 'Minhas Fichas', art: ICON('ficha'), tilt: -2 },
+    minhaficha: { kind: 'win', win: 'ficha', title: 'Minhas Fichas', short: 'Ficha', art: ICON('ficha'), tilt: -2 },
     ficha: { kind: 'external', title: 'Ficha Oficial', href: FICHA_URL, glyph: 'book', tilt: 2 },
     imessage: { kind: 'win', win: 'imessage', title: 'iMessage', custom: 'phone', glyph: 'phone', tilt: -2 },
     notes: { kind: 'win', win: 'notes', title: 'Notae · Bloco de notas', short: 'Notae', glyph: 'quill', tilt: 0 },
@@ -165,8 +165,23 @@
     // Esquerda: os arquivos do Guia e os apps de uso do jogador; direita: utilitários.
     $('#osIconsLeft').innerHTML = [...PAGES, 'imessage', 'minhaficha'].map((k, i) => iconHTML(k, i)).join('');
     $('#osIconsRight').innerHTML = ['tabularium', 'notes', 'famae', 'mapa', 'papel', 'contubernium', 'praetorium'].map((k, i) => iconHTML(k, i + 2)).join('');
-    $('#osHomeGrid').innerHTML = [...PAGES, 'conta', 'mapa', 'tabularium', 'notes', 'prefs', 'papel', 'contubernium', 'praetorium'].map((k, i) => iconHTML(k, i, { short: true })).join('');
-    $('#osDock').innerHTML = ['imessage', 'minhaficha', 'famae', 'buscar'].map((k, i) => iconHTML(k, i + 10, { short: true })).join('');
+    // Tela inicial do celular (11/12/2026): apps agrupados por uso, em vez de 20 ícones de mesmo peso.
+    // Nenhum app saiu: o que não está num grupo vai para "Ferramentas".
+    const REGRAS = ['personagem', 'combate', 'magia', 'deuses', 'crafting', 'familiares', 'cursus', 'extras', 'sistema', 'roma'];
+    const ROMA = ['roma-hoje', 'casa-do-lobo', 'domus', 'mapa'];
+    const regras = REGRAS.filter(k => PAGES.includes(k));
+    const roma = ROMA.filter(k => k === 'mapa' || PAGES.includes(k));
+    const resto = PAGES.filter(k => !regras.includes(k) && !roma.includes(k));
+    const grupos = [['Regras e sistema', regras], ['Roma e comunidade', roma], ['Ferramentas', [...resto, 'tabularium', 'notes', 'contubernium', 'conta', 'prefs', 'papel', 'praetorium']]];
+    let n = 0;
+    $('#osHomeGrid').innerHTML = grupos.filter(([, l]) => l.length).map(([t, l]) => `<h2 class="os-home-grupo">${esc(t)}</h2>` + l.map(k => iconHTML(k, n++, { short: true })).join('')).join('');
+    $('#osDock').innerHTML = ['minhaficha', 'imessage', 'buscar', 'famae'].map((k, i) => iconHTML(k, i + 10, { short: true })).join('');
+    if (store.get('principia_seen')) $('#osHome')?.classList.add('ja-visitou');
+    const casa = $('#osHome');
+    if (casa && !casa.dataset.rola) {
+      casa.dataset.rola = '1';
+      casa.addEventListener('scroll', () => html.classList.toggle('home-rolada', casa.scrollTop > 24), { passive: true });
+    }
     $('#osReaderTabs').innerHTML = PAGES.map(k => `<button class="os-reader-tab" type="button" data-app="${k}" title="${esc(appTitle(k))}">${miniArt(k)}<span>${esc(shortTitle(k))}</span></button>`).join('');
     $('#osSpotApps').innerHTML = [...PAGES, 'minhaficha', 'famae', 'conta', 'tabularium', 'mapa', 'imessage', 'leiame', 'notes', 'papel', 'contubernium', 'praetorium'].map(k => APPS[k].kind === 'external'
       ? `<a class="os-spot-app" href="${APPS[k].href}" target="_blank" rel="noopener noreferrer" data-app="${k}">${miniArt(k)}${esc(appTitle(k))}<span class="os-spot-ext">↗</span></a>`
@@ -1363,6 +1378,7 @@
     if (win === 'sobre') renderAbout();
     if (win === 'prefs') syncPrefs();
     if (win === 'leiame') store.set('principia_seen', '1');
+    if (isMobile() && !store.get('principia_seen')) store.set('principia_seen', '1');   // celular: o "Leia-me" da tela inicial some depois do primeiro uso
     try { P.hooks?.[win]?.open?.(); } catch (err) { console.warn('[Principia]', err); }
     await WM.open(win, { from });
     updateRunning();

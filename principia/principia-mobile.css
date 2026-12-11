@@ -29,3 +29,55 @@
     .content .kt-corpo{font-size:15px;line-height:1.55}
   }
 }
+
+/* ---------- Fase 3 · tela inicial ---------- */
+@media (max-width:759px){
+  /* Cabeçalho mais baixo: a busca e os apps sobem para a metade de cima da tela. */
+  .os-home{gap:14px;padding-top:calc(var(--os-bar-h) + env(safe-area-inset-top) + 14px);padding-bottom:calc(env(safe-area-inset-bottom) + 150px)}
+  .os-home-hero h1{margin:6px 0 4px;font-size:clamp(30px,9.5vw,40px)}
+  .os-home-hero p{font-size:12.5px}
+  .os-home-hero p b{font-size:13.5px}
+  .os-home-search{height:50px;font-size:15px!important}
+  .os-home.ja-visitou .os-home-hint{display:none}
+  /* Grupos: títulos que ocupam a linha inteira da grade. */
+  .os-home-grid{gap:12px 4px}
+  .os-home-grupo{grid-column:1/-1;margin:10px 2px -2px;font:700 10.5px/1.2 var(--os-font-ui);letter-spacing:.18em;text-transform:uppercase;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+  .os-home-grupo:first-child{margin-top:2px}
+  /* Sem inclinação decorativa: ícones alinhados leem mais rápido. */
+  .os-home-grid .os-ico-art,.os-dock .os-ico-art{transform:none!important;rotate:none!important}
+  /* Rótulos com contraste em qualquer papel de parede, até duas linhas. */
+  .os-home-grid .os-ico-label{background:rgba(12,3,5,.72);line-height:1.15;white-space:normal;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  /* Dock com nomes. */
+  .os-dock{padding:8px 4px 6px}
+  .os-dock .os-ico{gap:4px;padding:2px 0}
+  .os-dock .os-ico-art{width:50px;height:50px;border-radius:14px}
+  .os-dock .os-ico-label{display:block;font:600 11px/1.1 var(--os-font-ui);color:#fff;background:none;padding:0;margin:0;text-shadow:none}
+}
+@media (max-width:359px){
+  .os-home-grid .os-ico-art{width:54px;height:54px;border-radius:15px}
+  .os-home-grid .os-ico-label{font-size:10.5px}
+  .os-dock .os-ico-art{width:44px;height:44px}
+  .os-dock .os-ico-label{font-size:10px}
+}
+@media (max-width:759px){
+  /* Ao rolar a tela inicial, a barra do topo ganha fundo e o botão Entrar sai da frente dos ícones. */
+  html.home-rolada .os-bar{background:linear-gradient(180deg,rgba(14,3,5,.92),rgba(14,3,5,.78))}
+  html.home-rolada .on-chip.is-out{opacity:0;pointer-events:none;transform:translateY(-6px)}
+  .on-chip{transition:opacity .2s,transform .2s}
+  .os-home-search{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* ---------- Leitura: o conteúdo começa mais cedo ---------- */
+  .content .pg-cover{max-height:30vh}
+  .content .pg-cover img{max-height:30vh;object-fit:cover}
+  .content .pg-cover--frieze img{aspect-ratio:auto;height:15vh}
+  .content .pg-cover[data-title]{max-height:none}
+  .content .pg-cover[data-title]::after{font-size:clamp(44px,15cqi,72px)!important}
+  .content :is(.rules-opening,.crafting-opening,.about-opening,.gods-opening,.magic-opening-copy)>h1{font-size:clamp(44px,15cqi,68px)!important}
+  .content .pg-chapter-marquee{display:none}
+  /* Título da página no topo: cabe inteiro nas telas estreitas. */
+  #pageTitle{font-size:clamp(14px,4.4vw,18px)}
+}
+@media (max-width:359px){
+  #menuBtn{font-size:0!important;padding:0 10px!important}
+  .os-tbtn--ficha .os-tbtn-label{display:none}
+}
