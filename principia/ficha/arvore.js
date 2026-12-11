@@ -135,6 +135,54 @@
       const rows = linhasLeg(M), j = rows.findIndex(r => r.primaryIndex === i && r.secondaryId);
       return j < 0 ? null : { linha: j, id: rows[j].secondaryId };
     }
+    /* Passivas do legado direto na aba Passivas: tocar numa de Victoria e depois na de Timor (já escolhida) que sai.
+       Mesmo lugar dos dados da Linhagem (lineage.compoundPassiveReplacements, posição na lista de passivas do kit). */
+    const MAX_LEG_P = () => Number(S.D?.system?.lineage?.direct?.passiveReplacementsMax ?? 3) || 3;
+    function linhasLegP(M) {
+      const l = M.state.lineage || (M.state.lineage = {});
+      const atual = Array.isArray(l.compoundPassiveReplacements) ? l.compoundPassiveReplacements : [];
+      return Array.from({ length: MAX_LEG_P() }, (_, i) => {
+        const r = atual[i] || {};
+        const v = r.primaryIndex === '' || r.primaryIndex == null || Number.isNaN(Number(r.primaryIndex));
+        return { primaryIndex: v ? '' : Number(r.primaryIndex), secondaryId: String(r.secondaryId || '') };
+      });
+    }
+    const idxPassiva = (M, id) => (M.baseAbilitySet(M.state.godId)?.passives || []).findIndex(a => a.id === id);
+    function grupoLegadoP(M, k, arv) {
+      const u = S.arvUi || {};
+      const subId = M.state.lineage?.secondaryGodId, kl = kitDe(M, subId);
+      if (!kl) return '';
+      const nomeSub = kl.name || nomeDeus(subId);
+      const rows = linhasLegP(M), usadas = rows.filter(r => r.secondaryId && r.primaryIndex !== '');
+      const base = M.baseAbilitySet(M.state.godId)?.passives || [];
+      const pend = u.legPendP || null;
+      const ops = kl.abilities.filter(a => a.kind === 'passive' && !(FD()?.soDaProle?.(kl, a)));
+      if (!ops.length) return '';
+      const cards = ops.map(a => {
+        const r = usadas.find(x => x.secondaryId === a.id);
+        const on = !!r || pend === a.id;
+        const motivo = !on && usadas.length >= MAX_LEG_P() ? `Limite de ${MAX_LEG_P()} passivas do legado usado: desfaça uma para trocar` : '';
+        const sai = r ? base[r.primaryIndex] : null;
+        const corpo = texto(a);
+        return `<article class="fg-arvp-op fg-arvp-op--leg${on ? ' is-on' : ''}${motivo ? ' is-off' : ''}" style="${cor(kl, a.domain)}">
+          <button class="fg-arvp-pick" type="button" data-a="arv-legado-p" data-id="${esc(a.id)}" aria-pressed="${on}"${motivo ? ' disabled' : ''}>
+            <span class="fg-arvp-op-topo"><b class="fg-arvp-op-nome">${esc(a.name)}</b><span class="fg-arvp-marca" aria-hidden="true">${OK}</span></span>
+            <small class="fg-arvp-op-meta"><i aria-hidden="true"></i><span class="fg-arvp-origem fg-arvp-origem--leg">Legado · ${esc(nomeSub)}</span> ${esc(nomeTrilha(kl, a.domain))}${a.minLevel ? ` · nível ${a.minLevel}+` : ''}</small>
+            ${a.summary ? `<span class="fg-arvp-op-resumo">${esc(a.summary)}</span>` : ''}
+            ${sai ? `<small class="fg-arvp-leg"><i aria-hidden="true"></i>No lugar de <b>${esc(sai.name)}</b> (${esc(k.name)}) · toque para desfazer</small>` : ''}
+            ${motivo ? `<small class="fg-arvp-motivo">${esc(motivo)}</small>` : ''}
+          </button>
+          ${corpo ? `<details class="fg-arvp-ler"><summary>Ler a habilidade</summary><div class="fg-arvp-ler-corpo">${corpo}</div></details>` : ''}
+        </article>`;
+      }).join('');
+      const aviso = pend ? `<p class="fg-note fg-arvp-leg-pend"><b>${esc(kl.abilities.find(x => x.id === pend)?.name || '')}</b> (${esc(nomeSub)}) vai entrar. Agora toque acima numa passiva de ${esc(k.name)} já escolhida: é ela que sai. Toque de novo na de ${esc(nomeSub)} para cancelar.</p>` : '';
+      return `<div class="fg-arvp-grupo fg-arvp-grupo--leg">
+        <b class="fg-label"><span class="fg-arvp-origem fg-arvp-origem--leg">Legado · ${esc(nomeSub)}</span> passivas que podem entrar</b>
+        <p class="fg-muted fg-arvp-leg-txt">No Legado Direto, até ${MAX_LEG_P()} passivas escolhidas de ${esc(k.name)} podem dar lugar a passivas de ${esc(nomeSub)}. Trocas feitas: ${usadas.length} de ${MAX_LEG_P()}.</p>
+        ${aviso}
+        <div class="fg-arvp-ops">${cards}</div>
+      </div>`;
+    }
     function grupoLegado(M, k, arv, h, nivel) {
       const u = S.arvUi || {};
       const subId = M.state.lineage?.secondaryGodId, kl = kitDe(M, subId);
@@ -376,7 +424,9 @@
         }).join('');
         conteudo = `<div class="fg-arvp-pas">
           <div class="fg-arvp-pas-cab"><p class="fg-muted">Toque para pôr ou tirar. ${nP >= lim ? `<b>Limite de ${lim} atingido:</b> tire uma para trocar.` : `Faltam ${lim - nP} de ${lim}.`} Algumas pedem outra habilidade antes ou só abrem num nível.</p>${pilulas(k, trilhasDe(k, todas), u)}</div>
+          ${direto(M) && T.lado === 'principal' ? `<b class="fg-label fg-arvp-origem-tit"><span class="fg-arvp-origem">${esc(k.name)}</span> passivas do seu kit</b>` : ''}
           ${grupos || '<p class="fg-empty-line">Nenhuma passiva nesta trilha.</p>'}
+          ${direto(M) && T.lado === 'principal' ? grupoLegadoP(M, k, arv) : ''}
         </div>`;
       } else {
         const casas = [];
@@ -618,10 +668,38 @@
       u.h = h;
       aplicar();
     };
+    acoes['arv-legado-p'] = el => {
+      const M = S.M, u = ui(M), T = atual(M), id = el.dataset.id;
+      if (!T || T.lado !== 'principal' || !direto(M) || !id) return;
+      const rows = linhasLegP(M), j = rows.findIndex(r => r.secondaryId === id);
+      if (j >= 0) { rows[j] = { primaryIndex: '', secondaryId: '' }; M.state.lineage.compoundPassiveReplacements = rows; u.legPendP = null; toast('A passiva voltou a ser do seu kit.'); aplicar(); return; }
+      u.legPendP = u.legPendP === id ? null : id;
+      FG.renderAgora();
+    };
     acoes['arv-passiva'] = el => {
       const M = S.M, T = atual(M);
       if (!T || T.comp) return;
       const k = T.k, arv = minhaDe(M, T), set = new Set(arv.passivas || []), id = el.dataset.id;
+      const u = ui(M);
+      // Legado direto: com uma passiva do legado escolhida, tocar numa passiva já marcada do deus principal faz a troca.
+      if (u.legPendP && direto(M) && T.lado === 'principal' && set.has(id)) {
+        const i = idxPassiva(M, id);
+        const rows = linhasLegP(M);
+        let j = rows.findIndex(r => r.primaryIndex === i && r.secondaryId);
+        if (j < 0) j = rows.findIndex(r => !r.secondaryId);
+        if (i < 0 || j < 0) { toast(`Limite de ${MAX_LEG_P()} passivas do legado.`); return; }
+        rows[j] = { primaryIndex: i, secondaryId: u.legPendP };
+        M.state.lineage.compoundPassiveReplacements = rows;
+        u.legPendP = null;
+        toast('Troca feita: a passiva do legado entra no lugar desta.');
+        aplicar();
+        return;
+      }
+      // Tirar uma passiva trocada desfaz a troca dela.
+      if (set.has(id) && direto(M) && T.lado === 'principal') {
+        const i = idxPassiva(M, id), rows = linhasLegP(M), j = rows.findIndex(r => r.primaryIndex === i && r.secondaryId);
+        if (j >= 0) { rows[j] = { primaryIndex: '', secondaryId: '' }; M.state.lineage.compoundPassiveReplacements = rows; }
+      }
       if (set.has(id)) set.delete(id);
       else if (set.size < limiteP(k)) set.add(id);
       else { toast(`O limite de ${k.name} é ${limiteP(k)} passivas. Tire uma para trocar.`); return; }

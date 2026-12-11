@@ -172,7 +172,35 @@
         </div>
         ${nota ? `<small class="fg-leg-nota">${nota}</small>` : ''}
         ${alvo || her ? `<div class="fg-leg-cartas">${alvo ? cartaLeg(alvo, `Sai · ${g.name}`, false) : ''}${her ? cartaLeg(her, `Entra · ${subGod.name}`, true) : ''}</div>` : ''}
+        ${escolhaComTexto(M, t, r, i, rows, base, cands, saem, entram, g, subGod, alvo, her)}
       </div>`;
+    }
+    // Escolher vendo o texto (11/12/2026): a lista nativa do celular só mostra nomes. Aqui as opções viram cartas
+    // com resumo e texto completo; tocar numa carta faz o mesmo que escolher na lista acima.
+    function escolhaComTexto(M, t, r, i, rows, base, cands, saem, entram, g, subGod, alvo, her) {
+      const rot = x => t === 'a' ? (daArvore(x) && x.slot ? `H${x.slot} · ${custo(x)} EN` : `Nv ${x.level} · ${custo(x)} EN`) : '';
+      const botao = (x, c, v, on, rotulo, entra) => `<button type="button" class="fg-leg-op${on ? ' is-on' : ''}${entra ? ' is-entra' : ''}" data-a="leg-cartao" data-t="${t}" data-i="${i}" data-c="${c}" data-v="${esc(String(v))}" aria-pressed="${on}">
+          <span class="fg-leg-op-topo"><b>${esc(x.name)}</b>${rot(x) ? `<small>${esc(rot(x))}</small>` : ''}</span>
+          ${x.summary ? `<span class="fg-leg-op-resumo">${esc(x.summary)}</span>` : ''}
+          <small class="fg-leg-op-orig">${esc(rotulo)}</small>
+        </button>${lerHab(x)}`;
+      const sai = base.map((x, j) => saem.has(j) ? '' : `<div class="fg-leg-op-caixa">${botao(x, 'primaryIndex', j, !vazio(r.primaryIndex) && Number(r.primaryIndex) === j, g.name, false)}</div>`).join('');
+      const entra = alvo ? cands.filter(x => !entram.has(x.id)).map(x => `<div class="fg-leg-op-caixa">${botao(x, 'secondaryId', x.id, her?.id === x.id, `Legado · ${subGod.name}`, true)}</div>`).join('') : '';
+      const aberta = !her;
+      return `<details class="fg-leg-escolha"${aberta ? ' open' : ''}>
+        <summary>${her ? 'Ver as outras opções com o texto' : 'Escolher vendo o texto das habilidades'}</summary>
+        <div class="fg-leg-escolha-corpo">
+          <b class="fg-label">1 · Sai de ${esc(g.name)}</b>
+          <div class="fg-leg-ops">${sai || '<p class="fg-muted">Nenhuma disponível.</p>'}</div>
+          <b class="fg-label">2 · Entra de ${esc(subGod.name)}</b>
+          ${alvo ? `<div class="fg-leg-ops">${entra || '<p class="fg-muted">Nenhuma cabe neste lugar.</p>'}</div>` : `<p class="fg-muted">Escolha antes, acima, a de ${esc(g.name)} que sai.</p>`}
+        </div>
+      </details>`;
+    }
+    function lerHab(x) {
+      const estacas = x.tiers ? ['low', 'mid', 'high'].map((k, i) => x.tiers[k] ? `<div><b>${['0–15', '16–29', '30+'][i]}</b><span>${esc(x.tiers[k]).replace(/\n/g, '<br>')}</span></div>` : '').join('') : '';
+      const corpo = [estacas ? `<div class="fg-arvp-estacas">${estacas}</div>` : '', x.extra ? `<p>${esc(x.extra).replace(/\n/g, '<br>')}</p>` : '', x.description && !x.summary ? `<p>${esc(x.description)}</p>` : ''].join('');
+      return corpo ? `<details class="fg-arvp-ler"><summary>Ler a habilidade</summary><div class="fg-arvp-ler-corpo">${corpo}</div></details>` : '';
     }
     // Texto da habilidade na troca (11/12/2026): antes só aparecia o nome, e era preciso abrir Deuses para saber o que trocava.
     function cartaLeg(x, rotulo, entra) {
@@ -314,6 +342,11 @@
       aplicar();
     };
 
+    acoes['leg-cartao'] = el => {
+      // Tocar de novo na escolhida desfaz (volta a "Sem troca" ou "Escolha…").
+      const v = el.getAttribute('aria-pressed') === 'true' ? '' : el.dataset.v;
+      acoes['leg-troca']({ dataset: { t: el.dataset.t, i: el.dataset.i, c: el.dataset.c }, value: v });
+    };
     acoes['leg-limpar'] = () => {
       const M = S.M;
       normalizar(M, { inteira: true });
