@@ -126,3 +126,13 @@
   .fg-icard-foot{position:static;margin:10px 10px 10px;padding-top:4px}
   .fg-icard:hover{transform:none}
 }
+
+/* ---------- Fase 5 · teclado e apps secundários ---------- */
+@media (max-width:759px){
+  /* Teclado aberto: a janela ocupa só a parte visível, e o campo de digitação fica acima do teclado. */
+  html.teclado-aberto .os-win.is-open{height:var(--vv-h,100%)!important;top:var(--vv-top,0px)!important}
+  html.teclado-aberto .os-dock{display:none}
+  /* Tabularium: a faixa de pastas mostra que continua para o lado. */
+  .os-tree{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
+  .os-tree button{min-height:40px}
+}

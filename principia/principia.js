@@ -21,6 +21,24 @@
   const mqMobile = matchMedia('(max-width: 759px)');
   const isMobile = () => mqMobile.matches;
   // Mesma regra do <head> de principia.html: no celular o boot completo só roda se a pessoa pediu ('full').
+  /* Teclado no celular (11/12/2026): no iPhone o teclado não encolhe a página, só a parte visível.
+     As janelas (iMessage, notas, ficha) passam a ter a altura da parte visível, para o campo de
+     digitação e o botão de enviar ficarem acima do teclado. No desktop nada muda. */
+  if (window.visualViewport) {
+    const vv = window.visualViewport;
+    let ultimo = '';
+    const ajustar = () => {
+      const teclado = mqMobile.matches && innerHeight - vv.height > 80;
+      const val = teclado ? `${Math.round(vv.height)}|${Math.round(vv.offsetTop)}` : '';
+      if (val === ultimo) return;
+      ultimo = val;
+      document.documentElement.classList.toggle('teclado-aberto', teclado);
+      if (teclado) { document.documentElement.style.setProperty('--vv-h', vv.height + 'px'); document.documentElement.style.setProperty('--vv-top', vv.offsetTop + 'px'); }
+      else { document.documentElement.style.removeProperty('--vv-h'); document.documentElement.style.removeProperty('--vv-top'); }
+    };
+    vv.addEventListener('resize', ajustar);
+    vv.addEventListener('scroll', ajustar);
+  }
   const bootCelular = () => matchMedia('(max-width: 759px), (pointer: coarse) and (max-width: 1024px)').matches;
   const reduced = () => html.dataset.motion === 'reduce';
   const store = {
