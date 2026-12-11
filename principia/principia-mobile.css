@@ -81,3 +81,48 @@
   #menuBtn{font-size:0!important;padding:0 10px!important}
   .os-tbtn--ficha .os-tbtn-label{display:none}
 }
+
+/* ---------- Fase 4 · ficha no celular ---------- */
+.fg-so-toque{display:none}
+@media (hover:none){.fg-so-mouse{display:none}.fg-so-toque{display:inline}}
+@media (max-width:759px){
+  /* Campos com 16 px: o iPhone não dá zoom ao tocar. */
+  .os-body :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea){font-size:16px!important}
+
+  /* Cabeçalho do personagem mais baixo: recursos e abas aparecem antes. */
+  .fg-capa{height:clamp(96px,28cqi,130px)!important}
+  .fg-hero{--fg-pt:72px}
+  .fg-name{font-size:clamp(26px,8cqi,34px)!important}
+
+  /* Painel de recursos compacto e preso ao topo; tocar em Vida, Energia ou Sanidade abre o ajuste. */
+  .fg-hud:not(.is-open){position:sticky;top:0;padding:6px 8px;gap:5px;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .fg-hud:not(.is-open) .fg-stat{padding:6px 8px;gap:4px;min-height:0}
+  .fg-hud:not(.is-open) .fg-stat[data-a]{cursor:pointer}
+  .fg-hud:not(.is-open) .fg-stat-num b{font-size:21px}
+  .fg-hud:not(.is-open) .fg-stat-num small{font-size:11px}
+  .fg-hud:not(.is-open) .fg-stat-editor{display:none}
+  .fg-hud:not(.is-open) .fg-stat-top .fg-label{font-size:9.5px}
+  .fg-hud:not(.is-open) .fg-hud-topo{order:9}
+  /* Aberto, o painel rola com a página (antes ocupava metade da tela o tempo todo). */
+  .fg-hud.is-open{position:static}
+  .fg-hud.is-open .fg-stat-note{white-space:normal;overflow:visible}
+  .fg-hud-topo .fg-btn{min-height:40px}
+  .fg-stat-editor input{min-height:44px}
+  .fg-edit-stat{min-width:44px;min-height:44px}
+  .fg-stat-adj button{min-width:44px;height:40px}
+
+  /* Abas: todas à vista, em linhas, em vez de uma faixa com só três visíveis. */
+  .fg-tabs{flex-wrap:wrap;overflow:visible;padding:4px 8px;gap:2px}
+  .fg-tab{flex:1 1 auto;justify-content:center;padding:13px 10px;min-height:44px}
+
+  /* Alvos de toque nos botões da ficha. */
+  .fg .fg-btn,.fg button.fg-chip,.fg .fg-pill,.fg-top .fg-btn,.fg-save--btn{min-height:40px}
+  .fg-top{gap:6px}
+
+  /* Cartas do Arsenal: altura pelo conteúdo, para nome e dados não se sobreporem. */
+  .fg-icard{height:auto!important;min-height:270px}
+  .fg-icard-in{height:auto;min-height:258px;display:flex;flex-direction:column}
+  .fg-icard-art{height:108px;flex:none}
+  .fg-icard-foot{position:static;margin:10px 10px 10px;padding-top:4px}
+  .fg-icard:hover{transform:none}
+}

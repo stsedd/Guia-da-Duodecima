@@ -194,7 +194,7 @@
         return `<div class="fg-cols2 fg-cols2--painel-dir">
           <div>
             <div class="fg-sec">
-              <div class="fg-sec-head"><div style="display:flex;flex-direction:column;gap:8px"><span class="fg-kicker">Baralho de combate</span><h2 class="fg-h fg-h--big">Equipado</h2></div><span class="fg-muted" style="font-size:12.5px;max-width:320px;text-align:right">Toque para editar. Arraste uma carta para reorganizar.</span></div>
+              <div class="fg-sec-head"><div style="display:flex;flex-direction:column;gap:8px"><span class="fg-kicker">Baralho de combate</span><h2 class="fg-h fg-h--big">Equipado</h2></div><span class="fg-muted" style="font-size:12.5px;max-width:320px;text-align:right">Toque para editar. <span class="fg-so-mouse">Arraste uma carta</span><span class="fg-so-toque">Deslize uma carta para o lado</span> para reorganizar.</span></div>
               <div class="fg-items" data-baralho="arsenalOrder">${baralho(c, armas) || '<p class="fg-empty-line">Nada no arsenal. Adicione pela biblioteca ao lado.</p>'}</div>
             </div>
             <div class="fg-sec">

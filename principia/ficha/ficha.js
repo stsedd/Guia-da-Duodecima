@@ -71,7 +71,9 @@
       aba: (a => a === 'evolucao' ? 'geral' : a)(store.get('guia_ficha_aba', 'geral')),
       drawer: null, dialog: null, menu: false,
       criando: null, oficial: [], salvoEm: null, salvando: false,
-      fx: {}, prev: {}, versaoSessao: new Set(), hudAberto: true
+      fx: {}, prev: {}, versaoSessao: new Set(),
+      // Celular (11/12/2026): o painel de recursos começa compacto; tocar num recurso abre o ajuste.
+      hudAberto: !matchMedia('(max-width: 759px)').matches
     };
     const FG = window.FichaGuia = { S, abas: {}, acoes: {}, ICO, esc, VERSAO };
 
@@ -87,7 +89,7 @@
     const principal = { id: 'ficha', win, body, layer, subEl, estado: null, timer: null, principal: true };
     const janelas = [principal];
     let ativa = principal;
-    const estadoNovo = () => ({ atual: null, rec: null, M: null, D: S.dados, aba: store.get('guia_ficha_aba', 'geral'), drawer: null, dialog: null, menu: false, criando: null, salvoEm: null, salvando: false, fx: {}, prev: {}, hudAberto: true });
+    const estadoNovo = () => ({ atual: null, rec: null, M: null, D: S.dados, aba: store.get('guia_ficha_aba', 'geral'), drawer: null, dialog: null, menu: false, criando: null, salvoEm: null, salvando: false, fx: {}, prev: {}, hudAberto: !matchMedia('(max-width: 759px)').matches });
     const estadoDe = j => (j === ativa ? S : j.estado);
     function ativar(j) {
       if (!j || j === ativa || !janelas.includes(j)) return;
@@ -655,7 +657,7 @@
 
     function stat(kind, rotulo, icone, valor, max, nota, notaCls, barra, ajuste) {
       const fx = S.fx[kind] || '';
-      return `<div class="fg-stat ${fx}" data-stat="${kind}">
+      return `<div class="fg-stat ${fx}" data-stat="${kind}"${['hp', 'en', 'san'].includes(kind) ? ' data-a="stat-toque"' : ''}>
         <div class="fg-stat-top"><span class="fg-label" style="display:inline-flex;align-items:center;gap:6px">${icone}${esc(rotulo)}</span>${ajuste && !['hp','en','san'].includes(kind) ? '<span class="fg-label" aria-hidden="true" style="opacity:.6">±</span>' : ''}</div>
         <div class="fg-stat-num"><b>${valor}</b>${max != null ? `<small>/ ${max}</small>` : ''}</div>
         ${barra || ''}
@@ -667,6 +669,8 @@
       <input type="text" inputmode="text" enterkeyhint="done" data-a="ajuste-campo" data-tecla data-alvo="${alvo}" placeholder="−7 / +3" aria-label="Variação de ${({hp:'vida',en:'energia',san:'sanidade'})[alvo]}">
       <button type="button" class="fg-edit-stat" data-a="aplicar-recurso" aria-label="Aplicar ajuste">✓</button>
     </div>`;
+    // Celular: recolhido, o painel mostra os números compactos (sem os campos de ajuste).
+    const celularFicha = () => matchMedia('(max-width: 759px)').matches;
     function hud() {
       const M = S.M, s = M.state;
       const hpM = M.hpMax(), enM = M.energyMax();
@@ -691,7 +695,7 @@
       partes.push(stat('def', 'Defesa', ICO.shield, sinal(M.defenseBonus()), null, `RD ${M.damageReduction()} · rolar 1d20 ${sinal(M.defenseBonus())}`, '', ''));
       partes.push(stat('dt', M.hasSheetCasting() ? 'DT' : 'Iniciativa', ICO.target, M.hasSheetCasting() ? M.castDT() : sinal(M.initiativeBonus()), null,
         M.hasSheetCasting() ? `Conjuração 1d20 ${sinal(M.castAttack())}${M.fortuneSuffix()}` : 'Sem conjuração', '', ''));
-      return `<div class="fg-hud${S.hudAberto ? ' is-open' : ''}" aria-label="Recursos da ficha"><div class="fg-hud-topo"><button type="button" class="fg-btn fg-btn--sm fg-descansar" data-a="descansar" title="Descanso curto ou longo">${ICO_LUA}Descansar</button><button type="button" class="fg-btn fg-btn--sm fg-hud-toggle" data-a="hud-alternar" aria-expanded="${S.hudAberto}">${S.hudAberto ? '▴ Recolher recursos' : '▾ Mostrar recursos'}</button></div>${S.hudAberto ? partes.join('') : ''}</div>`;
+      return `<div class="fg-hud${S.hudAberto ? ' is-open' : ''}" aria-label="Recursos da ficha"><div class="fg-hud-topo"><button type="button" class="fg-btn fg-btn--sm fg-descansar" data-a="descansar" title="Descanso curto ou longo">${ICO_LUA}Descansar</button><button type="button" class="fg-btn fg-btn--sm fg-hud-toggle" data-a="hud-alternar" aria-expanded="${S.hudAberto}">${S.hudAberto ? '▴ Recolher recursos' : celularFicha() ? '▾ Ajustar recursos' : '▾ Mostrar recursos'}</button></div>${S.hudAberto || celularFicha() ? partes.join('') : ''}</div>`;
     }
     const ICO_LUA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px;height:15px"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
 
@@ -973,6 +977,15 @@
     };
     acoes['aviso-conta-fechar'] = () => { if (S.rec) store.set('guia_ficha_aviso_conta_' + S.rec.id, '1'); render(); };
     acoes['nivel-foco'] = () => { const i = body.querySelector('.fg-nivel input'); if (i) { i.focus(); i.select(); } };
+    // Celular: com o painel compacto, tocar em Vida, Energia ou Sanidade abre o painel já no campo do ajuste.
+    acoes['stat-toque'] = (el, ev) => {
+      if (ev.type !== 'click' || S.hudAberto || !matchMedia('(max-width: 759px)').matches) return;
+      const alvo = el.dataset.stat;
+      S.hudAberto = true;
+      render();
+      const campo = body.querySelector(`[data-a="ajuste-campo"][data-alvo="${alvo}"]`);
+      if (campo) { campo.focus({ preventScroll: true }); campo.closest('.fg-hud')?.scrollIntoView({ block: 'nearest' }); }
+    };
     acoes['hud-alternar'] = () => {
       S.hudAberto = !S.hudAberto;
       render();
