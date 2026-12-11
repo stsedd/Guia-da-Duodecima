@@ -289,6 +289,12 @@
     const win = modal._origem?.closest('.os-win');
     const r = win ? win.getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight };
     Object.assign(modal.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+    /* A janela (.os-win) tem contain:layout, então vira a referência do
+       position:fixed: o left/top acima seria somado duas vezes. Mede onde o
+       pop-up caiu e desconta a diferença (11/12/2026). */
+    const m = modal.getBoundingClientRect();
+    const dx = m.left - r.left, dy = m.top - r.top;
+    if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) Object.assign(modal.style, { left: (r.left - dx) + 'px', top: (r.top - dy) + 'px' });
   }
   function fechar() {
     if (!modal) return;

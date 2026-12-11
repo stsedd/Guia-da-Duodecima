@@ -1,0 +1,37 @@
+name: Versão automática dos arquivos
+
+# A cada push no main que mexa em .js/.css, atualiza o "?v=" dos links nas páginas
+# (impressão digital do conteúdo), para ninguém ficar com arquivo velho no cache.
+# Não mexe em dados, no banco nem no backup. Commits deste fluxo não disparam outros fluxos.
+
+on:
+  push:
+    branches: [main]
+    paths: ['**.js', '**.css', '**.webmanifest', '*.html', 'scripts/versionar.mjs', '.github/workflows/versionar.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: versionar
+  cancel-in-progress: false
+
+jobs:
+  versionar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: node scripts/versionar.mjs
+      - name: Gravar se mudou
+        run: |
+          if git diff --quiet -- '*.html'; then echo 'Nada a atualizar.'; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- '*.html'
+          git commit -m 'chore: versão automática dos arquivos (cache)'
+          git pull --rebase origin main
+          git push

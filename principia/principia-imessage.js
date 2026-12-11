@@ -15,6 +15,9 @@
    - Tempo real pelo Supabase; sem ele, o app confere sozinho de tempos em tempos.
      "Digitando…" passa pelo canal de transmissão (nada vai para o banco).
    - Só texto (fotos só no perfil e no grupo).
+   - Reações (11/12/2026): uma por perfil por mensagem, como no iMessage (imsg_reagir,
+     imsg_reacoes_de, imsg_reacoes_recebidas). Reação recebida entra no selo do ícone.
+   - Foto de perfil/grupo: tocar abre em tela cheia.
    ========================================================================== */
 (() => {
   'use strict';
@@ -22,6 +25,8 @@
   const CORES = [['vermelho', 'Vermelho'], ['ouro', 'Ouro'], ['verde', 'Verde'], ['azul', 'Azul'], ['violeta', 'Violeta'], ['cinza', 'Cinza']];
   const LIMITE = 2000;
   const CHAVE_PERFIL = 'imsg_perfil';
+  const REACOES = ['❤️', '👍', '👎', '😂', '😮', '😢', '🔥', '❓'];
+  const CHAVE_REAC = 'imsg_reac_vistas';
 
   /* Figurinhas animadas e "chamar atenção" (como no MSN). Vão como mensagens comuns com um código
      reservado, então seguem as mesmas regras do banco (quem lê, limite de envio, tempo real).
@@ -114,6 +119,8 @@
       rascunhos: {}, respostas: {}, enviando: false,
       leitura: null,             // conversa a dois: até onde o outro lado recebeu/leu
       contato: false,            // painel do contato / dados do grupo aberto
+      reacoes: new Map(),        // id da mensagem → [{ emoji, perfil, nome, minha }] (conversa aberta)
+      recebidas: [],             // reações novas que outras pessoas deixaram nas minhas mensagens
       addGrupo: false,           // escolhendo contatos para o grupo aberto
       digitando: {},             // perfil → { nome, ate }
       enviandoFoto: false,
@@ -131,11 +138,11 @@
     // Fotos ficam no bucket público "imsg-fotos" (foto de personagem ou de grupo, on-game).
     const CFG = window.DUODECIMA_ONLINE || {};
     const fotoUrl = caminho => caminho ? `${CFG.supabaseUrl}/storage/v1/object/public/imsg-fotos/${caminho.split('/').map(encodeURIComponent).join('/')}` : '';
-    const avatar = (p, cls = '') => `<span class="im-av im-cor-${esc(p?.cor || 'cinza')}${cls ? ' ' + cls : ''}${p?.foto ? ' tem-foto' : ''}" aria-hidden="true">${p?.foto ? `<img src="${esc(fotoUrl(p.foto))}" alt="" loading="lazy" decoding="async">` : esc(ini(p?.nome))}</span>`;
+    const avatar = (p, cls = '') => `<span class="im-av im-cor-${esc(p?.cor || 'cinza')}${cls ? ' ' + cls : ''}${p?.foto ? ' tem-foto' : ''}" aria-hidden="true"${p?.foto ? ` data-nome="${esc(p?.nome || '')}"` : ''}>${p?.foto ? `<img src="${esc(fotoUrl(p.foto))}" alt="" loading="lazy" decoding="async">` : esc(ini(p?.nome))}</span>`;
     const ICONE_GRUPO = '<svg class="os-svg" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.2"/><path d="M3.5 19c.8-3.2 3-5 5.5-5s4.7 1.8 5.5 5"/><circle cx="16.5" cy="8" r="2.6"/><path d="M15.5 13.2c2.6-.3 4.4 1.3 5 4.3"/></svg>';
     const ICONE_SINO = '<svg class="os-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/><path d="M3 7.5 1.5 6M21 7.5 22.5 6M2.5 12H1M21.5 12H23"/></svg>';
     const ICONE_FIG = '<svg class="os-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c.9 1.4 2.1 2 3.5 2s2.6-.6 3.5-2"/><circle cx="9" cy="10" r=".9" fill="currentColor"/><circle cx="15" cy="10" r=".9" fill="currentColor"/></svg>';
-    const avatarGrupo = (g, cls = '') => `<span class="im-av im-av--grupo${cls ? ' ' + cls : ''}${g?.foto ? ' tem-foto' : ''}" aria-hidden="true">${g?.foto ? `<img src="${esc(fotoUrl(g.foto))}" alt="" loading="lazy" decoding="async">` : ICONE_GRUPO}</span>`;
+    const avatarGrupo = (g, cls = '') => `<span class="im-av im-av--grupo${cls ? ' ' + cls : ''}${g?.foto ? ' tem-foto' : ''}" aria-hidden="true"${g?.foto ? ` data-nome="${esc(g?.nome || '')}"` : ''}>${g?.foto ? `<img src="${esc(fotoUrl(g.foto))}" alt="" loading="lazy" decoding="async">` : ICONE_GRUPO}</span>`;
     // Vistos: um tique = enviada, dois = entregue, dois coloridos = visualizada.
     const TIQUE = '<svg viewBox="0 0 18 12" aria-hidden="true"><path d="M1.5 6.5 5 10l7-8"/></svg>';
     const TIQUES = '<svg viewBox="0 0 22 12" aria-hidden="true"><path d="M1.5 6.5 5 10l7-8"/><path d="M9.5 9.2 10.3 10l7-8"/></svg>';
@@ -235,7 +242,7 @@
 
     /* ---------------------------------------------------------------- selo */
     function atualizarSelo() {
-      const total = M.perfis.reduce((s, p) => s + (p.nao_lidas || 0), 0);
+      const total = M.perfis.reduce((s, p) => s + (p.nao_lidas || 0), 0) + M.recebidas.length;
       A.badge?.('imessage', total);
       const t = $('#imWinSub', win);
       if (t) t.textContent = total ? `${nItens(total, 'mensagem não lida', 'mensagens não lidas')}` : 'Mensagens entre personagens';
@@ -277,7 +284,96 @@
         if (M.conversa !== id) return;
         M.mais = lote.length >= 60;
         M.msgs = antes ? [...lote, ...M.msgs] : lote;
+        await carregarReacoes(id, tipo).catch(() => {});
       } finally { M.carregandoMsgs = false; }
+    }
+    /* ---------------------------------------------------------------- reações */
+    async function carregarReacoes(id = M.conversa, tipo = M.tipo) {
+      const ids = M.msgs.filter(m => m.tipo !== 'sistema').map(m => m.id);
+      if (!id || M.modo !== 'perfil' || !ids.length) { M.reacoes = new Map(); return; }
+      const r = await rpc('imsg_reacoes_de', { perfil: M.perfil, conversa: tipo === 'grupo' ? null : id, grupo: tipo === 'grupo' ? id : null, de_id: Math.min(...ids), ate_id: Math.max(...ids) });
+      if (M.conversa !== id) return;
+      const mapa = new Map();
+      (r || []).forEach(x => { if (!mapa.has(x.msg)) mapa.set(x.msg, []); mapa.get(x.msg).push(x); });
+      M.reacoes = mapa;
+    }
+    const chaveReac = x => x.conversa || x.grupo;
+    const lerVistas = () => { try { return JSON.parse(lerLocal(CHAVE_REAC, 'null')); } catch { return null; } };
+    const gravarVistas = v => gravarLocal(CHAVE_REAC, JSON.stringify(v));
+    // Reações que outras pessoas deixaram nas minhas mensagens. Na primeira vez neste aparelho, o que já existe conta como visto.
+    async function carregarRecebidas(avisar) {
+      if (!uid() || !membro()) { M.recebidas = []; return; }
+      const r = await rpc('imsg_reacoes_recebidas', { depois: 0 }) || [];
+      let v = lerVistas();
+      if (!v || typeof v !== 'object') { v = {}; r.forEach(x => { v[chaveReac(x)] = Math.max(v[chaveReac(x)] || 0, x.id); }); }
+      const aberta = M.modo === 'perfil' && M.tela === 'conversa' && WM.isOpen('imessage') && document.visibilityState === 'visible' ? M.conversa : null;
+      if (aberta) r.filter(x => chaveReac(x) === aberta).forEach(x => { v[aberta] = Math.max(v[aberta] || 0, x.id); });
+      gravarVistas(v);
+      const antes = new Set(M.recebidas.map(x => x.id));
+      M.recebidas = r.filter(x => x.id > (v[chaveReac(x)] || 0));
+      if (avisar) {
+        const nova = M.recebidas.filter(x => !antes.has(x.id)).pop();
+        if (nova) toast(`${nova.quem} reagiu ${nova.emoji} à sua mensagem`);
+      }
+      atualizarSelo();
+      if (WM.isOpen('imessage')) renderLista();
+    }
+    function reacoesVistas(id) {
+      const minhas = M.recebidas.filter(x => chaveReac(x) === id);
+      if (!minhas.length) return;
+      const v = lerVistas() || {};
+      v[id] = Math.max(v[id] || 0, ...minhas.map(x => x.id));
+      gravarVistas(v);
+      M.recebidas = M.recebidas.filter(x => chaveReac(x) !== id);
+      atualizarSelo();
+      renderLista();
+    }
+    const reacNova = id => { const l = M.recebidas.filter(x => chaveReac(x) === id); return l.length ? `<em class="im-reac-nova" title="${esc(l.length === 1 ? `${l[0].quem} reagiu ${l[0].emoji}` : `${l.length} reações novas`)}">${esc(l[l.length - 1].emoji)}</em>` : ''; };
+    function podeReagir() {
+      const c = abertaAtual(), p = perfilAtual();
+      if (!c || !p?.ativo || M.modo !== 'perfil') return false;
+      return M.tipo === 'grupo' ? !!c.ativo : !c.bloqueada;
+    }
+    function chipsReacao(id) {
+      const l = M.reacoes.get(id);
+      if (!l?.length) return '';
+      const por = new Map();
+      l.forEach(x => { if (!por.has(x.emoji)) por.set(x.emoji, []); por.get(x.emoji).push(x); });
+      return `<div class="im-reacoes">${[...por].map(([e, q]) => {
+        const minha = q.some(x => x.minha);
+        const nomes = q.map(x => x.minha ? 'Você' : x.nome || '?').join(', ');
+        return `<button type="button" class="im-reacao${minha ? ' is-minha' : ''}" data-im="reacao" data-id="${id}" data-emoji="${esc(e)}" title="${esc(nomes)}" aria-label="${esc(e)} de ${esc(nomes)}${minha ? ' (toque para tirar a sua)' : ''}"${podeReagir() ? '' : ' disabled'}>${esc(e)}${q.length > 1 ? `<b>${q.length}</b>` : ''}</button>`;
+      }).join('')}</div>`;
+    }
+    function fecharBarra() { $$('.im-reagir-barra', body).forEach(x => x.remove()); }
+    function abrirBarra(id) {
+      fecharBarra();
+      const msg = $(`.im-msgs .im-msg[data-msg="${id}"]`, body);
+      const col = msg && $('.im-msg-col', msg);
+      if (!col || !podeReagir()) return;
+      const minha = (M.reacoes.get(id) || []).find(x => x.minha)?.emoji;
+      const barra = document.createElement('div');
+      barra.className = 'im-reagir-barra';
+      barra.setAttribute('role', 'toolbar');
+      barra.setAttribute('aria-label', 'Reagir à mensagem');
+      barra.innerHTML = REACOES.map(e => `<button type="button" data-im="reacao" data-id="${id}" data-emoji="${e}" aria-pressed="${e === minha}" title="${e === minha ? 'Tirar a reação' : 'Reagir com ' + e}">${e}</button>`).join('');
+      col.append(barra);
+      const box = $('.im-msgs', body);
+      const r = barra.getBoundingClientRect(), rb = box?.getBoundingClientRect();
+      if (rb && r.top < rb.top + 4) barra.classList.add('is-baixo');
+      barra.querySelector('[aria-pressed="true"], button')?.focus({ preventScroll: true });
+    }
+    async function reagir(id, emoji) {
+      if (!podeReagir() || !REACOES.includes(emoji)) return;
+      const p = perfilAtual();
+      const l = (M.reacoes.get(id) || []).filter(x => !x.minha);
+      const antes = (M.reacoes.get(id) || []).find(x => x.minha)?.emoji;
+      if (antes !== emoji) l.push({ msg: id, emoji, perfil: M.perfil, nome: p?.nome, minha: true });
+      M.reacoes.set(id, l);
+      fecharBarra();
+      renderMsgs();
+      try { await rpc('imsg_reagir', { perfil: M.perfil, mensagem: id, grupo: M.tipo === 'grupo', emoji }); }
+      catch (err) { toast(msgErro(err)); await carregarReacoes().catch(() => {}); renderMsgs(); }
     }
     async function carregarLeitura() {
       if (!M.conversa || M.modo !== 'perfil') return;
@@ -317,6 +413,7 @@
           if (M.perfis.some(p => p.nao_lidas)) rpc('imsg_marcar_entregue').catch(() => {});
           if (M.modo === 'perfil') {
             await carregarConversas();
+            await carregarRecebidas(false).catch(() => {});
             if (M.conversa && !abertaAtual()) { M.conversa = null; M.msgs = []; if (M.tela === 'conversa') M.tela = 'lista'; }
           } else if (dono()) await carregarAdm();
         } catch (err) { M.erro = msgErro(err); }
@@ -418,7 +515,7 @@
       return `<button class="im-item${c.id === M.conversa && M.tipo === 'dm' && M.tela === 'conversa' ? ' is-atual' : ''}${c.nao_lidas && !c.bloqueei ? ' is-nova' : ''}" type="button" role="listitem" data-im="abrir" data-id="${esc(c.id)}">
           ${avatar(c.outro)}
           <span class="im-item-txt"><b>${esc(c.outro.nome)}</b><small>${dig ? '<i class="im-digitando-txt">digitando…</i>' : `${c.bloqueada ? '<i>Bloqueada</i> · ' : ''}${c.ultima?.minha && !c.ultima.apagada ? tiques(estadoVisto(c.ultima.id, { lida_ate: c.outro_lida_ate || 0, entregue_ate: c.outro_entregue_ate || 0 })) : ''}${esc(previa(c))}`}</small></span>
-          <span class="im-item-meta"><small>${esc(quando(c.ultima?.em || c.ultima_em, true))}</small>${c.nao_lidas && !c.bloqueei ? `<em class="im-n">${c.nao_lidas > 99 ? '99+' : c.nao_lidas}</em>` : ''}</span>
+          <span class="im-item-meta"><small>${esc(quando(c.ultima?.em || c.ultima_em, true))}</small>${reacNova(c.id)}${c.nao_lidas && !c.bloqueei ? `<em class="im-n">${c.nao_lidas > 99 ? '99+' : c.nao_lidas}</em>` : ''}</span>
         </button>`;
     }
     function itemGrupo(g) {
@@ -426,7 +523,7 @@
       return `<button class="im-item${g.id === M.conversa && M.tipo === 'grupo' && M.tela === 'conversa' ? ' is-atual' : ''}${g.nao_lidas ? ' is-nova' : ''}${g.ativo ? '' : ' is-inativo'}" type="button" role="listitem" data-im="abrir-grupo" data-id="${esc(g.id)}">
           ${avatarGrupo(g)}
           <span class="im-item-txt"><b>${esc(g.nome)}</b><small>${dig.length ? `<i class="im-digitando-txt">${esc(dig.length === 1 ? dig[0] + ' está digitando…' : dig.length + ' pessoas digitando…')}</i>` : previaGrupo(g)}</small></span>
-          <span class="im-item-meta"><small>${esc(quando(g.ultima?.em || g.ultima_em, true))}</small>${g.nao_lidas ? `<em class="im-n">${g.nao_lidas > 99 ? '99+' : g.nao_lidas}</em>` : ''}</span>
+          <span class="im-item-meta"><small>${esc(quando(g.ultima?.em || g.ultima_em, true))}</small>${reacNova(g.id)}${g.nao_lidas ? `<em class="im-n">${g.nao_lidas > 99 ? '99+' : g.nao_lidas}</em>` : ''}</span>
         </button>`;
     }
     function listaPerfil() {
@@ -630,7 +727,8 @@
           <div class="im-msg-col">
             ${nomeAutor ? `<small class="im-autor${grupo ? ' im-cor-' + esc(m.autor_cor || 'cinza') : ''}">${esc(nomeAutor)}</small>` : ''}
             <div class="im-bolha">${m.apagada ? '' : citacao(m.texto, msgs, autorNome)}${m.apagada && !autorNome ? '<i>Mensagem apagada</i>' : esp?.tipo === 'fig' ? `<img class="im-fig" src="${semMovimento.matches ? figParada(esp.id) : figAnimada(esp.id)}" alt="Figurinha: ${esc(esp.nome)}" title="${esc(esp.nome)}" width="128" height="128" loading="lazy" decoding="async">` : formatar(semResposta(m.texto))}${m.apagada && autorNome ? ' <em class="im-tag">apagada</em>' : ''}${estado ? `<span class="im-bolha-meta">${esc(hora(m.em))}${tiques(estado)}</span>` : ''}</div>
-            <span class="im-hora">${legenda ? `<b class="im-visto is-${estado}"${quemLeu ? ` title="Visualizada por: ${esc(quemLeu)}"` : ''}>${esc(legenda)}</b>` : estado ? '' : esc(quando(m.em))}${!m.apagada && !autorNome ? `<button type="button" class="im-apagar im-responder" data-im="responder" data-id="${m.id}" title="Responder a esta mensagem (ou clique duas vezes no balão)">Responder</button>` : ''}${m.minha && !m.apagada && !autorNome ? `<button type="button" class="im-apagar" data-im="apagar" data-id="${m.id}" title="Apagar para todos">Apagar</button>` : ''}</span>
+            ${!autorNome && !m.apagada ? chipsReacao(m.id) : ''}
+            <span class="im-hora">${legenda ? `<b class="im-visto is-${estado}"${quemLeu ? ` title="Visualizada por: ${esc(quemLeu)}"` : ''}>${esc(legenda)}</b>` : estado ? '' : esc(quando(m.em))}${!m.apagada && !autorNome && podeReagir() ? `<button type="button" class="im-apagar im-reagir" data-im="reagir" data-id="${m.id}" title="Reagir (ou segure o balão, no celular)">Reagir</button>` : ''}${!m.apagada && !autorNome ? `<button type="button" class="im-apagar im-responder" data-im="responder" data-id="${m.id}" title="Responder a esta mensagem (ou clique duas vezes no balão)">Responder</button>` : ''}${m.minha && !m.apagada && !autorNome ? `<button type="button" class="im-apagar" data-im="apagar" data-id="${m.id}" title="Apagar para todos">Apagar</button>` : ''}</span>
           </div>
         </div>`;
       });
@@ -811,7 +909,7 @@
         i.src = url;
       });
       const lado = Math.min(img.naturalWidth, img.naturalHeight);
-      const tam = Math.min(320, lado);
+      const tam = Math.min(720, lado);   // 720 px: nítida em tela cheia (era 320)
       const tela = document.createElement('canvas');
       tela.width = tela.height = tam;
       const g = tela.getContext('2d');
@@ -951,6 +1049,7 @@
       M.msgs = [];
       M.mais = false;
       M.leitura = null;
+      M.reacoes = new Map();
       M.addGrupo = false;
       if (tipo !== 'grupo' || M.grupoDet?.id !== id) M.grupoDet = null;
       M.contato = M.contato && innerWidth >= 1100;
@@ -962,6 +1061,7 @@
       renderContato($('.im-main', body));
       renderMsgs('fim');
       marcarLida();
+      reacoesVistas(id);
       if (!toque.matches) $('#imTexto', body)?.focus();
     }
     const abrirConversa = id => abrir(id, 'dm');
@@ -1173,6 +1273,7 @@
     body.addEventListener('click', async e => {
       const b = e.target.closest('[data-im]');
       if (!e.target.closest('.im-figs, [data-im="figurinhas"]') && !$('.im-figs', body)?.hidden) gavetaFigs(false);
+      if (!e.target.closest('.im-reagir-barra, [data-im="reagir"]')) fecharBarra();
       if (!b || !body.contains(b)) {
         if ((M.menu && !e.target.closest('.im-menu')) || (M.menuMais && !e.target.closest('.im-menu'))) { M.menu = false; M.menuMais = false; renderLado(); }
         return;
@@ -1186,6 +1287,8 @@
         if (act === 'fig') { gavetaFigs(false); await mandar(codFig(id), $('.im-compor', body)); if (!toque.matches) $('#imTexto', body)?.focus(); return; }
         if (act === 'chamar') return chamar();
         if (act === 'responder') return responderA(Number(id));
+        if (act === 'reagir') { const aberta = $(`.im-msg[data-msg="${id}"] .im-reagir-barra`, body); return aberta ? fecharBarra() : abrirBarra(Number(id)); }
+        if (act === 'reacao') return reagir(Number(id), b.dataset.emoji);
         if (act === 'cancelar-resp') { const c = abertaAtual(); if (c) delete M.respostas[c.id]; renderResp(); $('#imTexto', body)?.focus(); return; }
         if (act === 'ir-msg') return irParaMsg(id);
         if (act === 'tema-im') { if (M.perfil && valido(id)) { $$('[data-im="tema-im"]', body).forEach(x => x.setAttribute('aria-checked', String(x.dataset.id === id))); await escolherTema(M.perfil, id); } return; }
@@ -1460,6 +1563,18 @@
       Object.assign(m, { lida_ate: l.lida_ate || 0, entregue_ate: l.entregue_ate || 0, lida_em: l.lida_em || null });
       if (WM.isOpen('imessage')) renderMsgs();
     }
+    // Alguém reagiu (ou tirou a reação): recarrega as da conversa aberta e as recebidas.
+    let tReac = null;
+    function aoReagir() {
+      clearTimeout(tReac);
+      tReac = setTimeout(async () => {
+        if (M.modo === 'perfil' && M.tela === 'conversa' && M.conversa) {
+          await carregarReacoes().catch(() => {});
+          if (WM.isOpen('imessage')) renderMsgs();
+        }
+        await carregarRecebidas(true).catch(() => {});
+      }, 350);
+    }
     function ligarCanal() {
       const c = sb();
       const quem = uid() && membro() ? uid() : null;
@@ -1473,6 +1588,7 @@
           .on('postgres_changes', { event: '*', schema: 'public', table: 'imsg_leituras' }, aoLer)
           .on('postgres_changes', { event: '*', schema: 'public', table: 'imsg_grupo_mensagens' }, aoChegarGrupo)
           .on('postgres_changes', { event: '*', schema: 'public', table: 'imsg_grupo_membros' }, aoLerGrupo)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'imsg_reacoes' }, aoReagir)
           .subscribe(st => { canalOk = st === 'SUBSCRIBED'; });
       } catch { canal = null; canalOk = false; }
     }
@@ -1528,6 +1644,47 @@
         responderA(id);
       } else toqueAnt = id ? { id, t: agora, x: e.clientX, y: e.clientY } : null;
     });
+
+    // Segurar o balão (toque) abre as reações.
+    let segurar = null;
+    const cancelarSegurar = () => { if (segurar) { clearTimeout(segurar.t); segurar = null; } };
+    body.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse') return;
+      const bolha = e.target.closest?.('.im-bolha');
+      const msg = bolha?.closest('.im-msg[data-msg]');
+      if (!msg || !msg.querySelector('[data-im="reagir"]') || e.target.closest('a, button')) return;
+      cancelarSegurar();
+      segurar = { x: e.clientX, y: e.clientY, t: setTimeout(() => { segurar = null; navigator.vibrate?.(12); abrirBarra(Number(msg.dataset.msg)); }, 480) };
+    });
+    body.addEventListener('pointermove', e => { if (segurar && Math.hypot(e.clientX - segurar.x, e.clientY - segurar.y) > 10) cancelarSegurar(); });
+    ['pointerup', 'pointercancel', 'scroll'].forEach(t => body.addEventListener(t, cancelarSegurar, true));
+    body.addEventListener('contextmenu', e => { if (e.target.closest?.('.im-bolha') && toque.matches) e.preventDefault(); });
+    body.addEventListener('keydown', e => { if (e.key === 'Escape' && $('.im-reagir-barra', body)) { e.preventDefault(); e.stopPropagation(); fecharBarra(); } }, true);
+
+    // Foto de perfil ou de grupo: abre em tela cheia (menos na lista de conversas, onde o toque abre a conversa).
+    function verFoto(img, nome) {
+      $('.im-foto-tela')?.remove();
+      const voltar = document.activeElement;
+      const tela = document.createElement('div');
+      tela.className = 'im-foto-tela';
+      tela.setAttribute('role', 'dialog');
+      tela.setAttribute('aria-modal', 'true');
+      tela.setAttribute('aria-label', nome ? `Foto de ${nome}` : 'Foto');
+      tela.innerHTML = `<figure><img alt="${esc(nome ? 'Foto de ' + nome : 'Foto')}"><figcaption>${esc(nome || '')}</figcaption></figure><button type="button" class="im-foto-x" aria-label="Fechar">×</button>`;
+      $('img', tela).src = img.currentSrc || img.src;
+      const fechar = () => { document.removeEventListener('keydown', tecla, true); tela.classList.add('is-saindo'); setTimeout(() => tela.remove(), 160); voltar?.focus?.({ preventScroll: true }); };
+      const tecla = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); fechar(); } };
+      tela.addEventListener('click', fechar);
+      document.addEventListener('keydown', tecla, true);
+      document.body.append(tela);
+      $('.im-foto-x', tela).focus({ preventScroll: true });
+    }
+    body.addEventListener('click', e => {
+      const img = e.target.closest?.('.im-av.tem-foto img');
+      if (!img || img.closest('label, button:not(.im-thread-contato)')) return;   // lista, menus e seleção: o toque segue sendo do botão
+      e.preventDefault(); e.stopPropagation();
+      verFoto(img, img.closest('.im-av')?.dataset.nome || '');
+    }, true);
 
     // Spoiler: toque (ou Enter/Espaço) revela.
     const revelar = ev => {

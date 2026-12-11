@@ -122,7 +122,6 @@
     famae: { kind: 'win', win: 'famae', title: 'Tabula Famae', short: 'Famae', glyph: 'laurel', tilt: -2 },
     praetorium: { kind: 'win', win: 'praetorium', title: 'Praetorium', glyph: 'shield', tilt: 3 },
     contubernium: { kind: 'win', win: 'contubernium', title: 'Mesa', glyph: 'tenda', tilt: -2 },
-    kits: { kind: 'win', win: 'kits', title: 'Kits Divinos', short: 'Kits', glyph: 'trilha', tilt: 2 },
     buscar: { kind: 'action', action: 'search', title: 'Buscar', glyph: 'search', tilt: 0 }
   };
   const pagesData = () => window.GUIA_CONTENT || {};
@@ -163,11 +162,11 @@
   function renderShell() {
     // Esquerda: os arquivos do Guia e os apps de uso do jogador; direita: utilitários.
     $('#osIconsLeft').innerHTML = [...PAGES, 'imessage', 'minhaficha'].map((k, i) => iconHTML(k, i)).join('');
-    $('#osIconsRight').innerHTML = ['tabularium', 'notes', 'famae', 'mapa', 'papel', 'contubernium', 'kits', 'praetorium'].map((k, i) => iconHTML(k, i + 2)).join('');
-    $('#osHomeGrid').innerHTML = [...PAGES, 'conta', 'mapa', 'tabularium', 'notes', 'prefs', 'papel', 'contubernium', 'kits', 'praetorium'].map((k, i) => iconHTML(k, i, { short: true })).join('');
+    $('#osIconsRight').innerHTML = ['tabularium', 'notes', 'famae', 'mapa', 'papel', 'contubernium', 'praetorium'].map((k, i) => iconHTML(k, i + 2)).join('');
+    $('#osHomeGrid').innerHTML = [...PAGES, 'conta', 'mapa', 'tabularium', 'notes', 'prefs', 'papel', 'contubernium', 'praetorium'].map((k, i) => iconHTML(k, i, { short: true })).join('');
     $('#osDock').innerHTML = ['imessage', 'minhaficha', 'famae', 'buscar'].map((k, i) => iconHTML(k, i + 10, { short: true })).join('');
     $('#osReaderTabs').innerHTML = PAGES.map(k => `<button class="os-reader-tab" type="button" data-app="${k}" title="${esc(appTitle(k))}">${miniArt(k)}<span>${esc(shortTitle(k))}</span></button>`).join('');
-    $('#osSpotApps').innerHTML = [...PAGES, 'minhaficha', 'famae', 'conta', 'tabularium', 'mapa', 'imessage', 'leiame', 'notes', 'papel', 'contubernium', 'kits', 'praetorium'].map(k => APPS[k].kind === 'external'
+    $('#osSpotApps').innerHTML = [...PAGES, 'minhaficha', 'famae', 'conta', 'tabularium', 'mapa', 'imessage', 'leiame', 'notes', 'papel', 'contubernium', 'praetorium'].map(k => APPS[k].kind === 'external'
       ? `<a class="os-spot-app" href="${APPS[k].href}" target="_blank" rel="noopener noreferrer" data-app="${k}">${miniArt(k)}${esc(appTitle(k))}<span class="os-spot-ext">↗</span></a>`
       : `<button class="os-spot-app" type="button" data-app="${k}">${miniArt(k)}${esc(appTitle(k))}</button>`).join('');
     paintBadges();
@@ -192,7 +191,51 @@
   function badge(app, n) {
     BADGES[app] = Math.max(0, parseInt(n, 10) || 0);
     paintBadges();
+    selosFora();
   }
+
+  /* Selo fora da página (11/12/2026): no ícone do app instalado (barra de tarefas/dock, como o
+     Discord), no ícone da aba e no título "(3) …". Soma os selos de todos os apps. */
+  const iconeLink = document.querySelector('link[rel="icon"]');
+  const iconeOriginal = iconeLink?.href || '';
+  let iconeImg = null, totalFora = -1;
+  const RE_TITULO = /^\(\d+\+?\) /;
+  function tituloComSelo() {
+    const base = document.title.replace(RE_TITULO, '');
+    const t = totalFora > 0 ? `(${totalFora > 99 ? '99+' : totalFora}) ${base}` : base;
+    if (document.title !== t) document.title = t;
+  }
+  function iconeComSelo() {
+    if (!iconeLink || !iconeOriginal) return;
+    if (totalFora <= 0) { iconeLink.href = iconeOriginal; return; }
+    const desenhar = () => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 64;
+      const g = c.getContext('2d');
+      try { g.drawImage(iconeImg, 0, 0, 64, 64); } catch {}
+      const txt = totalFora > 9 ? '9+' : String(totalFora);
+      g.beginPath(); g.arc(44, 20, 19, 0, Math.PI * 2); g.fillStyle = '#e5172f'; g.fill();
+      g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke();
+      g.fillStyle = '#fff'; g.font = `800 ${txt.length > 1 ? 20 : 26}px Inter, Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(txt, 44, 21);
+      try { iconeLink.href = c.toDataURL('image/png'); } catch {}
+    };
+    if (iconeImg?.complete) desenhar();
+    else { iconeImg = new Image(); iconeImg.onload = desenhar; iconeImg.onerror = desenhar; iconeImg.src = iconeOriginal; }
+  }
+  function selosFora() {
+    const total = Object.values(BADGES).reduce((s, n) => s + n, 0);
+    if (total === totalFora) return;
+    totalFora = total;
+    try {
+      if ('setAppBadge' in navigator) (total ? navigator.setAppBadge(total) : navigator.clearAppBadge()).catch?.(() => {});
+    } catch {}
+    tituloComSelo();
+    iconeComSelo();
+  }
+  // Se alguma parte do site trocar o título, o número volta na frente.
+  const tituloEl = document.querySelector('title');
+  if (tituloEl) new MutationObserver(() => { if (totalFora > 0 && !RE_TITULO.test(document.title)) tituloComSelo(); }).observe(tituloEl, { childList: true, characterData: true, subtree: true });
 
   /* ---------- Índice de arquivos (menus e Tabularium) ---------- */
   let archiveCache = null;
@@ -250,7 +293,7 @@
   const WM = (() => {
     const wins = {};
     let z = 200;
-    const MIN = { reader: [640, 460], tabularium: [520, 380], leiame: [380, 320], prefs: [380, 380], papel: [360, 360], sobre: [340, 360], viewer: [320, 260], ficha: [420, 480], conta: [360, 400], famae: [380, 420], praetorium: [560, 440], notes: [460, 360], imessage: [380, 420], contubernium: [420, 460], kits: [400, 440] };
+    const MIN = { reader: [640, 460], tabularium: [520, 380], leiame: [380, 320], prefs: [380, 380], papel: [360, 360], sobre: [340, 360], viewer: [320, 260], ficha: [420, 480], conta: [360, 400], famae: [380, 420], praetorium: [560, 440], notes: [460, 360], imessage: [380, 420], contubernium: [420, 460] };
     let saved = {};
     try { saved = JSON.parse(store.get('principia_wins', '{}')) || {}; } catch { saved = {}; }
     const barH = () => isMobile() ? 0 : ($('#osBar')?.offsetHeight || 40);
@@ -271,7 +314,7 @@
         const w = Math.min(1300, vw - 236);
         return { x: Math.round((vw - w) / 2), y: bar + g, w, h: vh - bar - g * 2 };
       }
-      const sizes = { tabularium: [920, 620], leiame: [580, 640], prefs: [520, 640], papel: [720, 620], sobre: [420, 560], ficha: [1240, 900], conta: [560, 760], famae: [760, 800], praetorium: [1080, 820], notes: [780, 560], imessage: [960, 680], contubernium: [1180, 800], kits: [1320, 880], viewer: [Math.min(1100, vw * .82), Math.min(860, (vh - bar) * .88)] };
+      const sizes = { tabularium: [920, 620], leiame: [580, 640], prefs: [520, 640], papel: [720, 620], sobre: [420, 560], ficha: [1240, 900], conta: [560, 760], famae: [760, 800], praetorium: [1080, 820], notes: [780, 560], imessage: [960, 680], contubernium: [1180, 800], viewer: [Math.min(1100, vw * .82), Math.min(860, (vh - bar) * .88)] };
       const shift = { tabularium: 26, leiame: 70, prefs: 110, sobre: 0, viewer: 0, ficha: 0, conta: -60, famae: 40, praetorium: 0 }[id] || 0;
       const [w0, h0] = sizes[id] || [620, 480];
       const w = Math.round(Math.min(w0, vw - g * 2)), h = Math.round(Math.min(h0, vh - bar - g * 2));
@@ -669,7 +712,7 @@
   }
 
   const minimizedPages = new Map();
-  const windowLabel = w => w.label ? String(typeof w.label === 'function' ? w.label() : w.label) : w.id === 'reader' ? (appTitle(currentKey || HOME)) : ({tabularium:'Tabularium', notes:'Notae', ficha:'Minhas Fichas', prefs:'Preferências', papel:'Papel de parede', leiame:'Leia-me', sobre:'Sobre', viewer:'Imagem', conta:'Minha Conta', famae:'Tabula Famae', praetorium:'Praetorium', imessage:'iMessage', contubernium:'Mesa', kits:'Kits Divinos'}[w.id] || w.id);
+  const windowLabel = w => w.label ? String(typeof w.label === 'function' ? w.label() : w.label) : w.id === 'reader' ? (appTitle(currentKey || HOME)) : ({tabularium:'Tabularium', notes:'Notae', ficha:'Minhas Fichas', prefs:'Preferências', papel:'Papel de parede', leiame:'Leia-me', sobre:'Sobre', viewer:'Imagem', conta:'Minha Conta', famae:'Tabula Famae', praetorium:'Praetorium', imessage:'iMessage', contubernium:'Mesa'}[w.id] || w.id);
   // Minimizadas aparecem na barra de cima pelo nome e ícone, como uma barra de tarefas;
   // as que não cabem ficam no "+N", que abre a lista completa.
   const appDaJanela = id => Object.keys(APPS).find(k => APPS[k].kind === 'win' && APPS[k].win === id) || null;
@@ -1359,7 +1402,7 @@
     return openPage(key, anchor);
   }
 
-  for (const id of ['tabularium', 'leiame', 'prefs', 'papel', 'sobre', 'viewer', 'ficha', 'conta', 'famae', 'praetorium', 'notes', 'imessage', 'contubernium', 'kits']) {
+  for (const id of ['tabularium', 'leiame', 'prefs', 'papel', 'sobre', 'viewer', 'ficha', 'conta', 'famae', 'praetorium', 'notes', 'imessage', 'contubernium']) {
     const w = WM.get(id);
     if (!w) continue;
     w.onState = () => updateRunning();
