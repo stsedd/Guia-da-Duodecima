@@ -9,9 +9,10 @@
    Tudo vale só dentro da janela da ficha. As cores entram como variáveis no
    estilo da própria janela: o motor de cores do site (principia-tema.js) não
    reescreve estilos inline, então a ficha mantém o tema dela com qualquer tema
-   do site. O ambiente desenha só nas laterais da janela, nunca no meio do texto,
-   pausa com a janela fechada ou a aba escondida e fica parado com "Reduzir
-   animações" (do Guia ou do aparelho) ou com "Efeitos animados nas fichas" desligado.
+   do site. O ambiente fica só nas laterais da janela, nunca no meio do texto.
+   As partículas são elementos com animação de CSS (só movimento e transparência),
+   que o navegador anima sem JavaScript; ficam paradas com a janela fechada, com
+   "Reduzir animações" (do Guia ou do aparelho) ou com "Efeitos animados nas fichas" desligado.
    ========================================================================== */
 (() => {
   'use strict';
@@ -130,7 +131,7 @@
   function ambiente(win, tipo, opc) {
     let a = win.__fgAmb;
     if (tipo === 'nenhum') {
-      if (a) { a.el.remove(); instancias.delete(a); win.__fgAmb = null; }
+      if (a) { a.ro?.disconnect(); a.el.remove(); instancias.delete(a); win.__fgAmb = null; }
       delete win.dataset.fgAmb;
       return;
     }
@@ -138,10 +139,14 @@
       const el = document.createElement('div');
       el.className = 'fg-amb';
       el.setAttribute('aria-hidden', 'true');
-      el.innerHTML = '<div class="fg-amb-lado is-e"><canvas></canvas></div><div class="fg-amb-lado is-d"><canvas></canvas></div>';
+      el.innerHTML = '<div class="fg-amb-lado is-e"></div><div class="fg-amb-lado is-d"></div>';
       const camada = win.querySelector(':scope > .fg-layer');
       win.insertBefore(el, camada || win.querySelector(':scope > .os-resize'));
-      a = win.__fgAmb = { win, el, lados: [...el.querySelectorAll('.fg-amb-lado')].map((l, i) => ({ l, cv: l.firstChild, ctx: l.firstChild.getContext('2d'), esq: i === 0, w: 0, h: 0, ps: [] })), tipo: '', chave: '' };
+      a = win.__fgAmb = { win, el, lados: [...el.querySelectorAll('.fg-amb-lado')], chave: '', alt: 0 };
+      // A altura da janela muda (redimensionar, maximizar): as partículas que sobem são refeitas.
+      let t = 0;
+      a.ro = new ResizeObserver(() => { clearTimeout(t); t = setTimeout(() => { const h = a.el.clientHeight; if (h && Math.abs(h - a.alt) > a.alt * 0.15) semear(a); }, 250); });
+      a.ro.observe(el);
       instancias.add(a);
     }
     const rgb = hexRgb(opc.cor);
@@ -156,15 +161,73 @@
     a.el.style.setProperty('--fga-2', rgba(corAmb, forca[1] * k));
     a.el.style.setProperty('--fga-3', rgba(corAmb, 0));
     win.dataset.fgAmb = tipo;
-    const chave = [tipo, opc.cor, opc.dia, opc.metal && opc.metal[2]].join('|');
+    const chave = [tipo, opc.cor, opc.dia, opc.metal && opc.metal[2], mqCel.matches].join('|');
     if (chave !== a.chave) {
       a.chave = chave; a.tipo = tipo; a.dia = opc.dia;
-      a.cores = { rgb, brilho, ouro, fogo };
-      a.sprites = sprites(tipo, a.cores, opc.dia);
-      a.lados.forEach(L => { L.ps = []; });
-      a.semear = true;
+      const sp = imagens(chave, tipo, { rgb, brilho, ouro, fogo }, opc.dia);
+      a.el.style.setProperty('--fga-p', `url("${sp.p}")`);
+      a.el.style.setProperty('--fga-q', `url("${sp.q || sp.p}")`);
+      semear(a);
     }
-    acordar();
+  }
+
+  /* Partículas em CSS: cada uma é um elemento com uma imagem pronta e uma animação de movimento e
+     transparência. O navegador anima isso fora do JavaScript (no compositor), então rolar, digitar
+     e clicar na ficha não disputam com o ambiente. Nada é redesenhado a cada quadro. */
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const f1 = n => Math.round(n * 10) / 10;
+  function quantas(tipo) {
+    const n = { luz: 7, estrelas: 8, brasas: 11, bolhas: 5, poeira: 10 }[tipo] || 7;
+    return mqCel.matches ? Math.ceil(n / 2) : n;
+  }
+  function particula(tipo, esq, H) {
+    // x: só na metade de fora da faixa, mais densa perto da borda.
+    const x = f1(Math.pow(Math.random(), 1.5) * 55);
+    const lado = esq ? `left:${x}%` : `right:${x}%`;
+    let s, est, cls = 'fga-p', img = '';
+    if (tipo === 'brasas') {
+      s = rnd(12, 26); const d = rnd(3.2, 6);
+      est = `bottom:-12px;--y:${Math.round(-H * rnd(0.45, 0.95))}px;--d:${f1(d)}s;--dl:${f1(-rnd(0, d))}s;--sw:${f1(rnd(6, 16))}px;--sd:${f1(rnd(0.8, 1.7))}s;--fd:${f1(rnd(0.25, 0.5))}s`;
+      if (Math.random() < 0.45) img = 'q';
+      cls += ' fga-sobe fga-brasa';
+    } else if (tipo === 'bolhas') {
+      s = rnd(18, 46); const d = rnd(10, 17);
+      est = `bottom:-30px;--y:${Math.round(-H * rnd(0.5, 0.95))}px;--d:${f1(d)}s;--dl:${f1(-rnd(0, d))}s;--sw:${f1(rnd(5, 12))}px;--sd:${f1(rnd(2, 3.5))}s`;
+      cls += ' fga-sobe fga-bolha';
+    } else if (tipo === 'estrelas') {
+      const luz = Math.random() < 0.3;
+      s = luz ? rnd(8, 14) : rnd(16, 38); const d = rnd(2.6, 6.5);
+      est = `top:${f1(rnd(2, 96))}%;--d:${f1(d)}s;--dl:${f1(-rnd(0, d))}s`;
+      if (luz) img = 'q';
+      cls += ' fga-pisca';
+    } else if (tipo === 'poeira') {
+      const brilha = Math.random() < 0.22;
+      s = brilha ? rnd(20, 34) : rnd(8, 18); const d = rnd(10, 18);
+      est = `top:${f1(rnd(10, 98))}%;--y:${Math.round(-rnd(30, 90))}px;--dx:${Math.round((esq ? 1 : -1) * rnd(6, 26))}px;--d:${f1(d)}s;--dl:${f1(-rnd(0, d))}s;--sd:${f1(rnd(2.2, 4.5))}s`;
+      if (brilha) img = 'q';
+      cls += ' fga-paira' + (brilha ? ' fga-brilha' : '');
+    } else {
+      s = rnd(16, 32); const d = rnd(9, 16);
+      est = `top:${f1(rnd(12, 100))}%;--y:${Math.round(-rnd(70, 170))}px;--d:${f1(d)}s;--dl:${f1(-rnd(0, d))}s;--sw:${f1(rnd(4, 10))}px;--sd:${f1(rnd(3.5, 6.5))}s`;
+      cls += ' fga-sobe fga-mote';
+    }
+    s = Math.round(s);
+    return `<span class="${cls}" style="${lado};width:${s}px;height:${s}px;margin-${esq ? 'left' : 'right'}:${-s / 2}px;${est}"><i${img ? ' class="is-q"' : ''}></i></span>`;
+  }
+  function semear(a) {
+    const H = a.el.clientHeight || a.win.clientHeight || 800;
+    a.alt = H;
+    const n = quantas(a.tipo);
+    a.lados.forEach((l, i) => { let h = ''; for (let k = 0; k < n; k++) h += particula(a.tipo, i === 0, H); l.innerHTML = h; });
+  }
+  // As imagens das partículas são desenhadas uma vez por tema (e guardadas).
+  const cacheImg = new Map();
+  function imagens(chave, tipo, cores, dia) {
+    if (cacheImg.has(chave)) return cacheImg.get(chave);
+    const sp = sprites(tipo, cores, dia);
+    const out = { p: sp.p.toDataURL('image/png'), q: sp.q ? sp.q.toDataURL('image/png') : null };
+    cacheImg.set(chave, out);
+    return out;
   }
 
   /* Desenhos prontos (canvas pequenos) que cada partícula só carimba: barato e macio. */
@@ -220,127 +283,12 @@
     return { p: brilhoRedondo(c.rgb, dia) };   // luz
   }
 
-  /* Partículas: cada lado tem as suas, mais densas perto da borda de fora. */
-  const rnd = (a, b) => a + Math.random() * (b - a);
-  const naBorda = L => { const d = Math.pow(Math.random(), 1.6) * L.w; return L.esq ? d : L.w - d; };
-  function quantas(tipo) {
-    const n = { luz: 10, estrelas: 11, brasas: 18, bolhas: 7, poeira: 18 }[tipo] || 8;
-    return mqCel.matches ? Math.ceil(n / 2) : n;
-  }
-  function nova(tipo, L, inicio) {
-    const h = L.h, p = { x: naBorda(L), fase: rnd(0, Math.PI * 2) };
-    if (tipo === 'brasas') Object.assign(p, { y: inicio ? rnd(h * 0.3, h) : h + rnd(4, 30), vy: -rnd(28, 66), osc: rnd(6, 16), fr: rnd(0.8, 1.8), t: rnd(2.6, 5.2), vida: 0, s: rnd(7, 14), quente: Math.random() < 0.55 });
-    else if (tipo === 'bolhas') Object.assign(p, { y: inicio ? rnd(0, h) : h + rnd(10, 40), vy: -rnd(16, 34), osc: rnd(5, 12), fr: rnd(0.5, 1.1), s: rnd(10, 26), topo: rnd(0.04, 0.4) * h });
-    else if (tipo === 'estrelas') Object.assign(p, { y: rnd(0, h), vy: -rnd(1, 3), s: rnd(9, 20), fr: rnd(0.35, 0.9), luz: Math.random() < 0.3 });
-    else if (tipo === 'poeira') Object.assign(p, { y: rnd(0, h), vy: -rnd(2, 7), vx: (L.esq ? 1 : -1) * rnd(0.5, 3), s: rnd(5, 10), fr: rnd(0.4, 1.2), brilha: Math.random() < 0.22 });
-    else Object.assign(p, { y: inicio ? rnd(0, h) : h + rnd(4, 20), vy: -rnd(6, 15), osc: rnd(4, 10), fr: rnd(0.2, 0.5), s: rnd(8, 16) });
-    return p;
-  }
-  function passo(a, L, dt, t) {
-    const { ctx, w, h } = L, tipo = a.tipo, sp = a.sprites;
-    ctx.clearRect(0, 0, w, h);
-    ctx.globalCompositeOperation = a.dia ? 'source-over' : 'lighter';
-    const n = quantas(tipo);
-    while (L.ps.length < n) L.ps.push(nova(tipo, L, a.semear || !dt));
-    if (L.ps.length > n) L.ps.length = n;
-    for (let i = 0; i < L.ps.length; i++) {
-      const p = L.ps[i];
-      let alfa = 1, s = p.s, x = p.x, img = sp.p;
-      if (tipo === 'brasas') {
-        p.vida += dt; p.y += p.vy * dt;
-        x = p.x + Math.sin(t * p.fr + p.fase) * p.osc;
-        const v = p.vida / p.t;
-        alfa = (v < 0.12 ? v / 0.12 : 1 - Math.pow(Math.max(0, v - 0.12) / 0.88, 1.4)) * (0.72 + 0.28 * Math.sin(t * 13 + p.fase * 7));
-        s = p.s * (1 - v * 0.55);
-        if (!p.quente) img = sp.q;
-        if (v >= 1 || p.y < -10) { L.ps[i] = nova(tipo, L, false); continue; }
-      } else if (tipo === 'bolhas') {
-        p.y += p.vy * dt;
-        x = p.x + Math.sin(t * p.fr + p.fase) * p.osc;
-        alfa = p.y < p.topo + 40 ? Math.max(0, (p.y - p.topo) / 40) : Math.min(1, (h + 20 - p.y) / 60);
-        if (p.y <= p.topo) { L.ps[i] = nova(tipo, L, false); continue; }
-      } else if (tipo === 'estrelas') {
-        p.y += p.vy * dt;
-        if (p.y < -20) p.y = h + 20;
-        const c = Math.max(0, Math.sin(t * p.fr + p.fase));
-        alfa = 0.12 + 0.88 * Math.pow(c, 3);
-        s = p.s * (0.75 + 0.35 * Math.pow(c, 3));
-        if (p.luz) { img = sp.q; s = p.s * 0.45; alfa = 0.25 + 0.5 * c; }
-      } else if (tipo === 'poeira') {
-        p.y += p.vy * dt; p.x += p.vx * dt;
-        if (p.y < -10 || p.x < -10 || p.x > w + 10) { L.ps[i] = nova(tipo, L, true); L.ps[i].y = h + 6; continue; }
-        const c = Math.max(0, Math.sin(t * p.fr + p.fase));
-        alfa = 0.25 + 0.75 * c;
-        if (p.brilha && c > 0.92) { img = sp.q; s = p.s * 3.2; alfa = (c - 0.92) / 0.08; }
-      } else {
-        p.y += p.vy * dt;
-        x = p.x + Math.sin(t * p.fr + p.fase) * p.osc;
-        alfa = Math.min(1, (h - p.y) / 80, p.y / 120) * (0.55 + 0.45 * Math.sin(t * 0.9 + p.fase));
-        if (p.y < -10) { L.ps[i] = nova(tipo, L, false); continue; }
-      }
-      if (alfa <= 0.01) continue;
-      ctx.globalAlpha = Math.min(1, alfa) * (a.dia ? 0.75 : 1);
-      ctx.drawImage(img, x - s, p.y - s, s * 2, s * 2);
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  /* --------------------------------------------------------------- laço */
-  let quadro = 0, ultimo = 0, relogio = 0;
-  const visivel = a => a.win.isConnected && a.win.classList.contains('is-open') && document.visibilityState === 'visible';
-  function medir(a) {
-    const dpr = Math.min(window.devicePixelRatio || 1, mqCel.matches ? 1.25 : 1.75);
-    for (const L of a.lados) {
-      const r = L.l.getBoundingClientRect();
-      const w = Math.round(r.width), h = Math.round(r.height);
-      if (!w || !h) continue;
-      if (w !== L.w || h !== L.h || L.dpr !== dpr) {
-        L.w = w; L.h = h; L.dpr = dpr;
-        L.cv.width = Math.round(w * dpr); L.cv.height = Math.round(h * dpr);
-        L.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        L.ps = [];
-        a.semear = true;
-      }
-    }
-  }
-  function laco(agora) {
-    quadro = 0;
-    // 30 quadros por segundo bastam para partículas lentas e economizam bateria.
-    if (agora - ultimo < 32) { quadro = requestAnimationFrame(laco); return; }
-    const dt = Math.min(0.1, (agora - ultimo) / 1000 || 0.033);
-    ultimo = agora;
-    const t = agora / 1000;
-    const anima = !parado() && efeitosLigados();
-    let algum = false;
-    for (const a of instancias) {
-      if (!visivel(a)) continue;
-      if (!a.medidoEm || agora - a.medidoEm > 500) { medir(a); a.medidoEm = agora; }
-      if (!anima) {
-        // Parado: um quadro só, com as partículas espalhadas, e nada mais.
-        if (!a.estatico) { a.lados.forEach(L => { L.ps = []; if (L.w) { a.semear = true; passo(a, L, 0, 7.3); } }); a.estatico = true; a.semear = false; }
-        continue;
-      }
-      a.estatico = false;
-      a.lados.forEach(L => { if (L.w) passo(a, L, a.semear ? 0 : dt, t); });
-      a.semear = false;
-      algum = true;
-    }
-    if (algum) quadro = requestAnimationFrame(laco);
-    else { clearTimeout(relogio); relogio = setTimeout(acordar, 700); }   // janela fechada ou parada: confere de vez em quando
-  }
-  function acordar() {
-    if (!instancias.size) return;
-    if (!quadro) { ultimo = 0; quadro = requestAnimationFrame(laco); }
-  }
   const marcarFx = () => { if (efeitosLigados()) delete html.dataset.fgEfeitos; else html.dataset.fgEfeitos = 'off'; };
   marcarFx();
-  const reacordar = () => { marcarFx(); instancias.forEach(a => { a.estatico = false; }); acordar(); };
-  document.addEventListener('visibilitychange', reacordar);
-  mqMotion.addEventListener?.('change', reacordar);
-  mqCel.addEventListener?.('change', reacordar);
+  const reacordar = () => marcarFx();
   window.addEventListener('storage', e => { if (e.key === CHAVE_FX) reacordar(); });
   document.addEventListener('guia:efeitos', reacordar);
-  new MutationObserver(reacordar).observe(html, { attributes: true, attributeFilter: ['data-motion'] });
+  mqCel.addEventListener?.('change', () => instancias.forEach(a => { a.chave = ''; }));
 
   /* Miniatura de cada ambiente para o seletor: o mesmo desenho das partículas, num quadro parado. */
   const cachePrev = new Map();
