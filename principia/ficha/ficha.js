@@ -23,7 +23,11 @@
     { id: 'inferi', nome: 'Violeta dos Dii Inferi', c: '#8a63d6', dia: '#5b3aa8', ink: '#fff' },
     { id: 'alati', nome: 'Bronze dos Alati', c: '#e0702a', dia: '#a84a12', ink: '#1c0d04' },
     { id: 'ventis', nome: 'Azul dos Ventis', c: '#4a9ade', dia: '#21679f', ink: '#04121e' },
-    { id: 'numina', nome: 'Verde dos Numina', c: '#5aa866', dia: '#2f7a3d', ink: '#051207' }
+    { id: 'numina', nome: 'Verde dos Numina', c: '#5aa866', dia: '#2f7a3d', ink: '#051207' },
+    // Metais (12/12/2026): o tom exato e o degradê vêm de tema.js, conforme o fundo.
+    { id: 'prata', nome: 'Prata', c: '#c9ced4', dia: '#626a73', ink: '#0d0f12', metal: 'prata' },
+    { id: 'dourado', nome: 'Dourado', c: '#e6c66a', dia: '#866116', ink: '#1c1205', metal: 'dourado' },
+    { id: 'bronze', nome: 'Bronze', c: '#d08a4e', dia: '#77401a', ink: '#1c0d04', metal: 'bronze' }
   ];
   const ABAS = [
     ['geral', 'Visão geral'], ['poderes', 'Poderes'], ['arsenal', 'Arsenal'], ['magia', 'Magia'],
@@ -546,6 +550,8 @@
 
     function aplicarAcento() {
       const a = acentoDe(S.M?.state);
+      // Tema da ficha (fundo, destaque, metal e ambiente): principia/ficha/tema.js.
+      if (window.FichaTema) { FichaTema.aplicar(win, S.M?.state, a); return; }
       /* Vermelho da Legião = padrão: sai do estilo inline e segue a cor do tema do Guia (ficha.css + principia-tema.js). */
       if (a.id === 'legio') { win.style.removeProperty('--fg-accent'); win.style.removeProperty('--fg-accent-ink'); return; }
       const dia = document.documentElement.dataset.theme === 'light';
@@ -572,7 +578,7 @@
             ${nuvem ? `<button class="fg-btn" type="button" role="menuitem" data-a="nuvem">Ficha na conta${FG.nuvem.faltando?.() ? ` (${FG.nuvem.faltando()} para baixar)` : ''}</button>` : ''}
             ${S.M ? `<button class="fg-btn" type="button" role="menuitem" data-a="exportar">Exportar JSON</button><button class="fg-btn" type="button" role="menuitem" data-a="cartao">Cartão para compartilhar</button>
             <button class="fg-btn" type="button" role="menuitem" data-a="versoes">Versões salvas</button>
-            <button class="fg-btn" type="button" role="menuitem" data-a="aparencia">Cor de destaque</button>` : ''}
+            <button class="fg-btn" type="button" role="menuitem" data-a="aparencia">Tema da ficha</button>` : ''}
             ${S.oficial.length ? `<button class="fg-btn" type="button" role="menuitem" data-a="oficial">Trazer da Ficha Oficial (${S.oficial.length})</button>` : ''}
             <button class="fg-btn" type="button" role="menuitem" data-a="guia-ao-lado">Abrir o Guia ao lado</button>
             ${S.M ? `<button class="fg-btn fg-btn--danger" type="button" role="menuitem" data-a="excluir">Excluir esta ficha</button>` : ''}
@@ -641,7 +647,7 @@
       return `<header class="fg-hero">
         <div class="fg-capa">
           ${banner}
-          <div class="fg-hero-tools"><button class="fg-btn fg-btn--sm" type="button" data-a="aba" data-aba="diario">${ICO.edit}Capa e retrato</button></div>
+          <div class="fg-hero-tools">${S.rec?.temporaria ? '' : `<button class="fg-btn fg-btn--sm" type="button" data-a="aparencia">${ICO_TEMA}Tema</button>`}<button class="fg-btn fg-btn--sm" type="button" data-a="aba" data-aba="diario">${ICO.edit}Capa e retrato</button></div>
         </div>
         <div class="fg-hero-in">
           <div class="fg-portrait">${retrato}<button class="fg-lvl" type="button" data-a="nivel-foco" title="Mudar o nível" aria-label="Nível ${s.level}: mudar">${s.level}</button></div>
@@ -697,6 +703,7 @@
         M.hasSheetCasting() ? `Conjuração 1d20 ${sinal(M.castAttack())}${M.fortuneSuffix()}` : 'Sem conjuração', '', ''));
       return `<div class="fg-hud${S.hudAberto ? ' is-open' : ''}" aria-label="Recursos da ficha"><div class="fg-hud-topo"><button type="button" class="fg-btn fg-btn--sm fg-descansar" data-a="descansar" title="Descanso curto ou longo">${ICO_LUA}Descansar</button><button type="button" class="fg-btn fg-btn--sm fg-hud-toggle" data-a="hud-alternar" aria-expanded="${S.hudAberto}">${S.hudAberto ? '▴ Recolher recursos' : celularFicha() ? '▾ Ajustar recursos' : '▾ Mostrar recursos'}</button></div>${S.hudAberto || celularFicha() ? partes.join('') : ''}</div>`;
     }
+    const ICO_TEMA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.9 1.8-1.9 0-.5-.2-.9-.5-1.3-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.4-4-7.8-9-7.8z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7.3" r="1.2"/><circle cx="15" cy="7.8" r="1.2"/></svg>';
     const ICO_LUA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px;height:15px"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
 
     /* Descanso com um toque: mostra o que cada descanso devolve (regras do motor, valores do Core)
@@ -958,8 +965,21 @@
     };
     acoes.aparencia = () => { S.menu = false; render(); FG.abrirGaveta('aparencia'); };
     acoes['acento'] = el => {
+      if (S.rec?.temporaria) return;
       S.M.state.appearance = { ...(S.M.state.appearance || {}), guiaAccent: el.dataset.id };
       agendarSalvar(); render();
+    };
+    const guardarTema = (k, v) => {
+      if (!S.M || S.rec?.temporaria) return;
+      const ap = S.M.state.appearance || {};
+      S.M.state.appearance = { ...ap, guiaTema: { ...(window.FichaTema ? FichaTema.temaDe(S.M.state) : {}), ...(ap.guiaTema || {}), [k]: v } };
+      agendarSalvar(); render();
+    };
+    acoes['tema-base'] = el => guardarTema('base', el.dataset.id);
+    acoes['tema-amb'] = el => guardarTema('ambiente', el.dataset.id);
+    acoes['tema-efeitos'] = el => {
+      store.set(window.FichaTema?.CHAVE_FX || 'guia_efeitos_ficha', el.checked ? 'on' : 'off');
+      document.dispatchEvent(new CustomEvent('guia:efeitos'));
     };
     acoes['nivel-campo'] = (el, ev) => {
       if (!S.M || ev.type !== 'change') return;
@@ -1084,12 +1104,40 @@
       <div class="fg-rows">${(d.lista || []).map(v => `<div class="fg-row"><div class="fg-row-main"><b>${new Date(v.em).toLocaleString('pt-BR')}</b><small>${esc(v.motivo || '')} · nível ${num(v.data?.level) || 1} · ${num(v.data?.currentHp)} HP</small></div><button class="fg-btn fg-btn--sm" type="button" data-a="restaurar-versao" data-vid="${v.vid}">Restaurar</button></div>`).join('') || '<p class="fg-empty-line">Nenhuma versão ainda.</p>'}</div>
     </div>`;
     FG.gavetas.aparencia = c => {
+      const T = window.FichaTema;
       const atual = acentoDe(c.s).id;
+      const tema = T ? T.temaDe(c.s) : { base: 'site', ambiente: 'nenhum' };
+      const siteDia = document.documentElement.dataset.theme === 'light';
+      const baseAtual = T?.BASES.find(b => b.id === tema.base);
+      const dia = baseAtual?.v ? baseAtual.dia : siteDia;
+      const fundoDe = b => b.v ? b.v.bg : getComputedStyle(document.documentElement).getPropertyValue('--os-win-bg').trim() || '#0d0a0b';
+      const a = acentoDe(c.s);
+      const metal = a.metal && T ? (dia ? T.METAIS[a.metal].dia : T.METAIS[a.metal].noite) : null;
+      const corAgora = getComputedStyle(win).getPropertyValue('--fg-accent').trim() || a.c;
+      const ro = S.rec?.temporaria;
+      const fundos = (T?.BASES || []).map(b => {
+        const bg = fundoDe(b), ink = b.v ? b.v.ink : getComputedStyle(document.documentElement).getPropertyValue('--os-win-ink').trim();
+        return `<button class="fgt-op" type="button" data-a="tema-base" data-id="${b.id}" aria-pressed="${b.id === tema.base}"${ro ? ' disabled' : ''}><span class="fgt-prev" style="background:${bg}"><i style="background:${ink};opacity:.85"></i><i style="background:${corAgora}"></i></span><b>${esc(b.nome)}</b><small>${esc(b.desc)}</small></button>`;
+      }).join('');
+      const opCor = a0 => {
+        const x = a0.id === 'legio' && window.GUIA_TEMA && !GUIA_TEMA.padrao() ? { ...a0, nome: 'Cor do tema do Guia', c: GUIA_TEMA.mapear(a0.c) } : a0;
+        const fundo = x.metal && T ? T.gradMetal(T.METAIS[x.metal].noite, 120) : (dia ? x.dia : x.c);
+        return `<button class="fgt-op" type="button" data-a="acento" data-id="${x.id}" aria-pressed="${x.id === atual}"${ro ? ' disabled' : ''}><span class="fgt-sw${x.metal ? ' is-metal' : ''}" style="background:${fundo}"></span><b>${esc(x.nome)}</b></button>`;
+      };
+      const metais = ACENTOS.filter(x => x.metal).map(opCor).join('');
+      const cores = ACENTOS.filter(x => !x.metal).map(opCor).join('');
+      const bgAgora = fundoDe(baseAtual || {});
+      const ambientes = (T?.AMBIENTES || []).map(m => `<button class="fgt-op" type="button" data-a="tema-amb" data-id="${m.id}" aria-pressed="${m.id === tema.ambiente}"${ro ? ' disabled' : ''}><span class="fgt-prev" style="background-image:url('${T.previa(m.id, { cor: corAgora, dia, metal, fundo: bgAgora })}')"></span><b>${esc(m.nome)}</b><small>${esc(m.desc)}</small></button>`).join('');
+      const fx = T ? T.efeitosLigados() : true;
       return `<div class="fg-drawer-body">
         <div style="display:flex;justify-content:space-between;align-items:center"><span class="fg-kicker">Aparência</span><button class="fg-btn fg-btn--sm fg-btn--icon" type="button" data-a="fechar-gaveta" aria-label="Fechar">${ICO.close}</button></div>
-        <h3>Cor de destaque</h3>
-        <p class="fg-muted">Noite e Dia seguem o botão de tema do Guia. A cor de destaque é desta ficha: o padrão acompanha a cor do tema do Guia (o vermelho da Legião, se você não trocou em Preferências), e cada grupo de deuses tem a sua.</p>
-        <div class="fg-rows">${ACENTOS.map(a0 => { const a = a0.id === 'legio' && window.GUIA_TEMA && !GUIA_TEMA.padrao() ? { ...a0, nome: 'Cor do tema do Guia', c: GUIA_TEMA.mapear(a0.c) } : a0; return `<button class="fg-row" type="button" data-a="acento" data-id="${a.id}" aria-pressed="${a.id === atual}" style="cursor:pointer;text-align:left;${a.id === atual ? 'border-color:' + a.c : ''}"><i style="width:28px;height:28px;border-radius:8px;flex:none;background:${a.c}"></i><span class="fg-row-main"><b>${esc(a.nome)}</b></span>${a.id === atual ? '<small class="fg-label">em uso</small>' : ''}</button>`; }).join('')}</div>
+        <h3>Tema da ficha</h3>
+        <p class="fg-muted" style="font-size:12.5px">${ro ? 'Esta ficha está aberta só para consulta: você vê o tema que o dono escolheu.' : 'Vale só para esta ficha, fica salvo nela e aparece para quem abrir o personagem. O resto do Guia continua no seu tema.'}</p>
+        <section class="fgt-sec"><b class="fg-label">Fundo</b><div class="fgt-grid fgt-grid--fundo">${fundos}</div></section>
+        <section class="fgt-sec"><b class="fg-label">Metal</b><p class="fg-muted">Reflexo de metal no nome, no anel do retrato, no nível, nos números e nos botões.</p><div class="fgt-grid fgt-grid--cor">${metais}</div></section>
+        <section class="fgt-sec"><b class="fg-label">Cor</b><div class="fgt-grid fgt-grid--cor">${cores}</div></section>
+        <section class="fgt-sec"><b class="fg-label">Ambiente</b><p class="fg-muted">Aparece só nas laterais da janela, nunca por cima do texto do meio.</p><div class="fgt-grid">${ambientes}</div></section>
+        <label class="fgt-pref"><span>Efeitos animados nas fichas<br><small class="fg-muted">Neste aparelho. Desligado, o ambiente fica parado.</small></span><input type="checkbox" data-a="tema-efeitos"${fx ? ' checked' : ''}></label>
       </div>`;
     };
 

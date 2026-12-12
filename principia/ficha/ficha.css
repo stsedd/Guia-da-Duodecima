@@ -813,3 +813,85 @@ html[data-theme="light"] .fg-arvp{--arv-c5:#6b4fb0;--arv-c6:#1f7f79}
 .fg-leg-op-orig{font:700 10px/1.2 Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--os-win-muted)}
 .fg-leg-op.is-entra .fg-leg-op-orig{color:var(--fg-gold)}
 .fg-leg-op-caixa .fg-arvp-ler{padding:0 12px 8px}
+
+/* ==========================================================================
+   Tema da ficha (12/12/2026): metal, ambiente e seletor. As cores vêm de
+   variáveis que tema.js põe no estilo da janela (ver principia/ficha/tema.js).
+   ========================================================================== */
+
+/* ---------- Metal: Prata, Dourado, Bronze ---------- */
+/* Texto em metal: um reflexo que passa devagar (camada de cima) sobre o degradê fixo (camada de baixo). */
+.os-ficha[data-fg-metal] .fg-name,
+.os-ficha[data-fg-metal] .fg-kicker,
+.os-ficha[data-fg-metal] .fg-stat-num b,
+.os-ficha[data-fg-metal] .fg-hero-in .fg-anton{background-image:linear-gradient(105deg,transparent 44%,rgba(255,255,255,.85) 50%,transparent 56%),var(--fgm);background-size:260% 100%,100% 100%;background-repeat:no-repeat;background-position:0% 0,0 0;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.os-ficha[data-fg-metal][data-fg-dia="1"] .fg-name,
+.os-ficha[data-fg-metal][data-fg-dia="1"] .fg-kicker,
+.os-ficha[data-fg-metal][data-fg-dia="1"] .fg-stat-num b{background-image:linear-gradient(105deg,transparent 44%,rgba(255,255,255,.55) 50%,transparent 56%),var(--fgm)}
+.os-ficha[data-fg-metal] .fg-name{width:fit-content;max-width:100%;animation:fgm-varre 9s cubic-bezier(.45,.05,.35,1) 1.4s infinite;filter:drop-shadow(0 2px 0 rgba(0,0,0,.45)) drop-shadow(0 0 18px color-mix(in srgb,var(--fgm-c) 22%,transparent))}
+.os-ficha[data-fg-metal][data-fg-dia="1"] .fg-name{filter:drop-shadow(0 1px 0 rgba(255,255,255,.7))}
+.os-ficha[data-fg-metal] .fg-stat-num b{background-size:100% 100%,100% 100%;background-image:var(--fgm)}
+@keyframes fgm-varre{0%{background-position:0% 0,0 0}20%,100%{background-position:100% 0,0 0}}
+
+/* Anel do retrato e selo do nível em metal polido */
+.os-ficha[data-fg-metal] .fg-portrait::before{content:"";position:absolute;inset:-3px;border-radius:50%;background:var(--fgm-anel);box-shadow:0 0 22px color-mix(in srgb,var(--fgm-m) 30%,transparent)}
+.os-ficha[data-fg-metal] .fg-portrait img,.os-ficha[data-fg-metal] .fg-portrait .fg-ini{position:relative;box-shadow:0 12px 26px rgba(0,0,0,.35)}
+.os-ficha[data-fg-metal] .fg-lvl{z-index:2;background:radial-gradient(circle at 34% 28%,var(--fgm-r),var(--fgm-m) 28%,var(--fgm-c) 58%,var(--fgm-s));color:var(--fgm-ink);box-shadow:0 0 0 1.5px var(--fgm-s),0 5px 12px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.55);text-shadow:0 1px 0 rgba(255,255,255,.35)}
+
+/* Botão principal: chapa de metal com reflexo ao passar o mouse */
+.os-ficha[data-fg-metal] .fg-btn--pri{background-image:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.7) 50%,transparent 60%),var(--fgm);background-size:300% 100%,100% 100%;background-repeat:no-repeat;background-position:100% 0,0 0;color:var(--fgm-ink);box-shadow:0 3px 0 color-mix(in srgb,var(--fgm-s) 85%,#000),inset 0 1px 0 rgba(255,255,255,.5);text-shadow:0 1px 0 rgba(255,255,255,.3)}
+.os-ficha[data-fg-metal] .fg-btn--pri:hover{filter:none;background-position:0% 0,0 0;transition:background-position .7s ease,transform .2s}
+
+/* Aba ativa, barra de vida e linha da capa em metal */
+.os-ficha[data-fg-metal] .fg-tab::after{background:var(--fgm)}
+.os-ficha[data-fg-metal] .fg-bar:not(.fg-bar--en):not(.fg-bar--san)>i:not(.is-ghost){background:var(--fgm)}
+.os-ficha[data-fg-metal] .fg-hero{border-bottom-color:transparent}
+.os-ficha[data-fg-metal] .fg-hero::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--fgm);pointer-events:none}
+.os-ficha[data-fg-metal] .fg-chip--gold{border-color:var(--fgm-c);color:var(--fgm-m)}
+
+/* ---------- Ambiente: só nas laterais da janela ---------- */
+.fg-amb{position:absolute;left:0;right:0;top:46px;bottom:0;z-index:6;pointer-events:none;overflow:hidden}
+.os-ficha:not([data-fg-dia="1"]) .fg-amb{mix-blend-mode:screen}
+.fg-amb-lado{position:absolute;top:0;bottom:0;width:clamp(64px,13%,230px)}
+.fg-amb-lado.is-e{left:0;-webkit-mask-image:linear-gradient(90deg,#000 25%,transparent);mask-image:linear-gradient(90deg,#000 25%,transparent)}
+.fg-amb-lado.is-d{right:0;-webkit-mask-image:linear-gradient(270deg,#000 25%,transparent);mask-image:linear-gradient(270deg,#000 25%,transparent)}
+.fg-amb-lado canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.fg-amb-lado::before{content:"";position:absolute;inset:0}
+.os-ficha[data-fg-amb="luz"] .fg-amb-lado.is-e::before{background:radial-gradient(140% 36% at 0% 30%,var(--fga-1),var(--fga-2) 45%,var(--fga-3) 75%),radial-gradient(110% 28% at 0% 80%,var(--fga-2),var(--fga-3) 70%)}
+.os-ficha[data-fg-amb="luz"] .fg-amb-lado.is-d::before{background:radial-gradient(140% 36% at 100% 64%,var(--fga-1),var(--fga-2) 45%,var(--fga-3) 75%),radial-gradient(110% 28% at 100% 16%,var(--fga-2),var(--fga-3) 70%)}
+.os-ficha[data-fg-amb="luz"] .fg-amb-lado::before{animation:fga-respira 7s ease-in-out infinite alternate}
+.os-ficha[data-fg-amb="luz"] .fg-amb-lado.is-d::before{animation-delay:-3.5s}
+.os-ficha[data-fg-amb="estrelas"] .fg-amb-lado.is-e::before{background:radial-gradient(130% 60% at 0% 45%,var(--fga-2),var(--fga-3) 70%)}
+.os-ficha[data-fg-amb="estrelas"] .fg-amb-lado.is-d::before{background:radial-gradient(130% 60% at 100% 55%,var(--fga-2),var(--fga-3) 70%)}
+.os-ficha[data-fg-amb="brasas"] .fg-amb-lado::before{background:linear-gradient(0deg,var(--fga-1),var(--fga-2) 16%,var(--fga-3) 42%);animation:fga-chama 2.6s ease-in-out infinite alternate}
+.os-ficha[data-fg-amb="brasas"] .fg-amb-lado.is-d::before{animation-delay:-1.3s}
+.os-ficha[data-fg-amb="bolhas"] .fg-amb-lado::before{background:linear-gradient(0deg,var(--fga-1),var(--fga-2) 30%,var(--fga-3) 65%)}
+.os-ficha[data-fg-amb="poeira"] .fg-amb-lado.is-e::before{background:radial-gradient(130% 42% at 0% 38%,var(--fga-1),var(--fga-2) 50%,var(--fga-3) 78%)}
+.os-ficha[data-fg-amb="poeira"] .fg-amb-lado.is-d::before{background:radial-gradient(130% 42% at 100% 62%,var(--fga-1),var(--fga-2) 50%,var(--fga-3) 78%)}
+@keyframes fga-respira{from{opacity:.7}to{opacity:1}}
+@keyframes fga-chama{0%{opacity:.75}40%{opacity:1}70%{opacity:.85}100%{opacity:.95}}
+@media (max-width:759px){.fg-amb-lado{width:38px}}
+
+/* Reduzir animações (Guia ou aparelho) e efeitos desligados: tudo parado */
+html[data-motion="reduce"] .os-ficha .fg-name,html[data-motion="reduce"] .fg-amb-lado::before,
+html[data-fg-efeitos="off"] .os-ficha .fg-name,html[data-fg-efeitos="off"] .fg-amb-lado::before{animation:none!important}
+@media (prefers-reduced-motion:reduce){.os-ficha .fg-name,.fg-amb-lado::before{animation:none!important}}
+
+/* ---------- Seletor (gaveta "Tema da ficha") ---------- */
+.fgt-sec{display:grid;gap:10px;margin-top:18px}
+.fgt-sec>p{font-size:12.5px;margin:0}
+.fgt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:8px}
+.fgt-grid--cor{grid-template-columns:repeat(auto-fill,minmax(98px,1fr))}
+.fgt-grid--fundo{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+.fgt-op{all:unset;box-sizing:border-box;cursor:pointer;display:grid;align-content:start;gap:7px;padding:7px;border-radius:12px;border:1px solid var(--os-win-line);background:var(--os-win-soft);transition:border-color .2s,transform .2s}
+.fgt-op:hover{transform:translateY(-1px);border-color:color-mix(in srgb,var(--fg-accent) 55%,var(--os-win-line))}
+.fgt-op:focus-visible{outline:2px solid var(--fg-accent);outline-offset:2px}
+.fgt-op[aria-pressed="true"]{border-color:var(--fg-accent);box-shadow:0 0 0 1px var(--fg-accent)}
+.fgt-op b{font:600 12.5px/1.2 Inter,sans-serif}
+.fgt-op small{font:400 11px/1.3 Inter,sans-serif;color:var(--os-win-muted)}
+.fgt-prev{position:relative;display:block;height:56px;border-radius:8px;overflow:hidden;border:1px solid rgba(128,128,128,.28);background-size:cover;background-position:center}
+.fgt-prev i{position:absolute;left:10px;right:34%;height:5px;border-radius:3px;bottom:12px}
+.fgt-prev i+i{bottom:22px;right:52%;height:4px;opacity:.55}
+.fgt-sw{display:block;height:30px;border-radius:8px;border:1px solid rgba(128,128,128,.28)}
+.fgt-sw.is-metal{box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(0,0,0,.25)}
+.fgt-pref{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px;padding:11px 12px;border-radius:12px;border:1px solid var(--os-win-line);font-size:12.5px}

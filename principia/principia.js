@@ -1338,6 +1338,7 @@
     const wall = html.dataset.wall || 'spqr';
     $$('[data-wall-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.wallSet === wall)));
     $('#osPrefMotion').checked = reduced();
+    { const fx = $('#osPrefFxFicha'); if (fx) fx.checked = store.get('guia_efeitos_ficha', 'on') !== 'off'; }
     $('#osPrefBoot').checked = bootCelular() ? store.get('principia_boot', 'on') === 'full' : store.get('principia_boot', 'on') !== 'off';
     syncCor();
   }
@@ -1400,6 +1401,7 @@
     if (e.target.checked) { html.dataset.motion = 'reduce'; store.set('principia_motion', 'reduce'); }
     else { delete html.dataset.motion; store.set('principia_motion', 'full'); }
   });
+  $('#osPrefFxFicha')?.addEventListener('change', e => { store.set('guia_efeitos_ficha', e.target.checked ? 'on' : 'off'); document.dispatchEvent(new CustomEvent('guia:efeitos')); });
   $('#osPrefBoot').addEventListener('change', e => store.set('principia_boot', e.target.checked ? (bootCelular() ? 'full' : 'on') : 'off'));
   new MutationObserver(() => { syncPrefs(); if (WM.isOpen('sobre')) renderAbout(); }).observe(html, { attributes: true, attributeFilter: ['data-theme', 'data-wall'] });
 
