@@ -36,7 +36,10 @@
   const METAIS = {
     prata: { nome: 'Prata', noite: ['#5f6670', '#a9b0b8', '#d4d9de', '#ffffff'], dia: ['#363c43', '#626a73', '#8d959e', '#c3c9cf'], ink: '#0d0f12' },
     dourado: { nome: 'Dourado', noite: ['#7a5a12', '#c9a13b', '#e6c66a', '#fff4cc'], dia: ['#4f3a08', '#866116', '#b08a2c', '#dcbf6b'], ink: '#1c1205' },
-    bronze: { nome: 'Bronze', noite: ['#5a2e12', '#a8622c', '#d08a4e', '#ffd9b0'], dia: ['#43210b', '#77401a', '#a5612d', '#d49a66'], ink: '#1c0d04' }
+    bronze: { nome: 'Bronze', noite: ['#5a2e12', '#a8622c', '#d08a4e', '#ffd9b0'], dia: ['#43210b', '#77401a', '#a5612d', '#d49a66'], ink: '#1c0d04' },
+    rose: { nome: 'Rosé', noite: ['#7a2f4c', '#c9668f', '#eea3c0', '#fff0f6'], dia: ['#561c34', '#8f3a5e', '#b8648a', '#e2a4bf'], ink: '#1c0710' },
+    lilas: { nome: 'Lilás', noite: ['#4b3570', '#9478c4', '#c7b1ea', '#f6f0ff'], dia: ['#30204c', '#5c4588', '#8467b0', '#bba6de'], ink: '#120a1f' },
+    rubi: { nome: 'Rubi', noite: ['#560812', '#ad1e2c', '#e2525e', '#ffd0d3'], dia: ['#46060d', '#8c1622', '#b8323f', '#e48e96'], ink: '#fff' }
   };
   const AMBIENTES = [
     { id: 'nenhum', nome: 'Nenhum', desc: 'Só o fundo' },
@@ -44,7 +47,10 @@
     { id: 'estrelas', nome: 'Estrelas', desc: 'Estrelinhas cintilando nas bordas' },
     { id: 'brasas', nome: 'Brasas', desc: 'Fagulhas subindo de um calor no rodapé' },
     { id: 'bolhas', nome: 'Bolhas', desc: 'Bolhas subindo devagar' },
-    { id: 'poeira', nome: 'Poeira dourada', desc: 'Pó de ouro flutuando, com brilhos' }
+    { id: 'poeira', nome: 'Poeira dourada', desc: 'Pó de ouro flutuando, com brilhos' },
+    { id: 'sombras', nome: 'Sombras', desc: 'Névoa escura rondando as bordas' },
+    { id: 'petalas', nome: 'Pétalas', desc: 'Pétalas caindo devagar, girando' },
+    { id: 'louros', nome: 'Louros', desc: 'Folhas de louro caindo; em ouro, prata ou bronze com esses metais' }
   ];
   const PADRAO = { base: 'site', ambiente: 'luz' };
   const CHAVE_FX = 'guia_efeitos_ficha';
@@ -121,13 +127,29 @@
     }
 
     // Ambiente
-    ambiente(win, t.ambiente, { cor, dia, metal: metal ? (dia ? metal.dia : metal.noite) : null });
+    ambiente(win, t.ambiente, { cor, dia, metal: metal ? (dia ? metal.dia : metal.noite) : null, metalId: acento?.metal || '' });
   }
 
   /* ------------------------------------------------------------- ambiente */
   const instancias = new Set();
   // Força das luzes de cada ambiente: [centro, meio].
-  const INTENSIDADE = { luz: [0.36, 0.14], estrelas: [0.16, 0.06], brasas: [0.34, 0.12], bolhas: [0.18, 0.07], poeira: [0.26, 0.09] };
+  const INTENSIDADE = { luz: [0.36, 0.14], estrelas: [0.16, 0.06], brasas: [0.34, 0.12], bolhas: [0.18, 0.07], poeira: [0.26, 0.09], sombras: [0.5, 0.2], petalas: [0.14, 0.05], louros: [0.12, 0.05] };
+  /* Cores de cada ambiente a partir do destaque (ou do metal) e do fundo claro/escuro. */
+  function coresAmb(tipo, cor, dia, metal, metalId) {
+    const rgb = hexRgb(cor);
+    const brilho = metal ? hexRgb(metal[3]) : rgb;
+    const ouro = metal ? hexRgb(metal[2]) : hexRgb(dia ? '#a07a24' : '#e6c66a');
+    const fogo = dia ? [196, 84, 20] : [255, 122, 40];
+    const mix = (a, b, t) => a.map((v, i) => Math.round(v * (1 - t) + b[i] * t));
+    // Sombras: no escuro, névoa fria com um toque do destaque (preto sobre preto não apareceria); no claro, quase preto.
+    const sombra = dia ? [18, 16, 24] : mix([74, 72, 92], rgb, 0.22);
+    // Pétalas são sempre rosadas, puxando para o destaque; louros, verde-oliva ou no metal escolhido.
+    const rosa = metal && metal[1] ? mix(hexRgb(dia ? '#c2507e' : '#f2a2c2'), hexRgb(metal[2]), 0.35) : mix(hexRgb(dia ? '#c2507e' : '#f2a2c2'), rgb, 0.2);
+    // Louro de metal só nos metais de coroa (ouro, prata, bronze); com os outros, folha verde.
+    const folha = metal && ['dourado', 'prata', 'bronze'].includes(metalId) ? hexRgb(metal[dia ? 1 : 2]) : hexRgb(dia ? '#4f6b2a' : '#8fae55');
+    const corAmb = tipo === 'brasas' ? fogo : tipo === 'poeira' ? ouro : tipo === 'sombras' ? sombra : tipo === 'petalas' ? rosa : tipo === 'louros' ? folha : rgb;
+    return { rgb, brilho, ouro, fogo, sombra, rosa, folha, corAmb };
+  }
   function ambiente(win, tipo, opc) {
     let a = win.__fgAmb;
     if (tipo === 'nenhum') {
@@ -149,22 +171,18 @@
       a.ro.observe(el);
       instancias.add(a);
     }
-    const rgb = hexRgb(opc.cor);
-    const brilho = opc.metal ? hexRgb(opc.metal[3]) : rgb;
-    const ouro = opc.metal ? hexRgb(opc.metal[2]) : hexRgb(opc.dia ? '#a07a24' : '#e6c66a');
-    // As luzes (CSS) usam a cor do destaque, sempre mais fracas no claro.
-    const k = opc.dia ? 0.6 : 1;
-    const fogo = opc.dia ? [196, 84, 20] : [255, 122, 40];
-    const corAmb = tipo === 'brasas' ? fogo : tipo === 'poeira' ? ouro : rgb;
+    const cores = coresAmb(tipo, opc.cor, opc.dia, opc.metal, opc.metalId), corAmb = cores.corAmb;
+    // As luzes (CSS) usam a cor do destaque, sempre mais fracas no claro (as sombras, mais fortes).
+    const k = tipo === 'sombras' ? (opc.dia ? 0.5 : 1) : opc.dia ? 0.6 : 1;
     const forca = INTENSIDADE[tipo] || INTENSIDADE.luz;
     a.el.style.setProperty('--fga-1', rgba(corAmb, forca[0] * k));
     a.el.style.setProperty('--fga-2', rgba(corAmb, forca[1] * k));
     a.el.style.setProperty('--fga-3', rgba(corAmb, 0));
     win.dataset.fgAmb = tipo;
-    const chave = [tipo, opc.cor, opc.dia, opc.metal && opc.metal[2], mqCel.matches].join('|');
+    const chave = [tipo, opc.cor, opc.dia, opc.metal && opc.metal[2], opc.metalId, mqCel.matches].join('|');
     if (chave !== a.chave) {
       a.chave = chave; a.tipo = tipo; a.dia = opc.dia;
-      const sp = imagens(chave, tipo, { rgb, brilho, ouro, fogo }, opc.dia);
+      const sp = imagens(chave, tipo, cores, opc.dia);
       a.el.style.setProperty('--fga-p', `url("${sp.p}")`);
       a.el.style.setProperty('--fga-q', `url("${sp.q || sp.p}")`);
       semear(a);
@@ -177,7 +195,7 @@
   const rnd = (a, b) => a + Math.random() * (b - a);
   const f1 = n => Math.round(n * 10) / 10;
   function quantas(tipo) {
-    const n = { luz: 7, estrelas: 8, brasas: 11, bolhas: 5, poeira: 10 }[tipo] || 7;
+    const n = { luz: 7, estrelas: 8, brasas: 11, bolhas: 5, poeira: 10, sombras: 5, petalas: 7, louros: 6 }[tipo] || 7;
     return mqCel.matches ? Math.ceil(n / 2) : n;
   }
   function particula(tipo, esq, H) {
@@ -200,6 +218,16 @@
       est = `top:${f1(rnd(2, 96))}%;--d:${f1(d)}s;--dl:${f1(-rnd(0, d))}s`;
       if (luz) img = 'q';
       cls += ' fga-pisca';
+    } else if (tipo === 'sombras') {
+      s = rnd(90, 190); const d = rnd(14, 24);
+      est = `top:${f1(rnd(-5, 95))}%;--y:${Math.round(-rnd(40, 120))}px;--dx:${Math.round((esq ? 1 : -1) * rnd(10, 40))}px;--d:${f1(d)}s;--dl:${f1(-rnd(0, d))}s`;
+      cls += ' fga-sombra';
+    } else if (tipo === 'petalas' || tipo === 'louros') {
+      s = tipo === 'louros' ? rnd(22, 38) : rnd(16, 28); const d = rnd(9, 16);
+      const r0 = Math.round(rnd(0, 360));
+      est = `top:-40px;--y:${Math.round(H * rnd(0.6, 1.05))}px;--r0:${r0}deg;--r1:${r0 + Math.round(rnd(160, 420) * (Math.random() < 0.5 ? -1 : 1))}deg;--d:${f1(d)}s;--dl:${f1(-rnd(0, d))}s;--sw:${f1(rnd(10, 26))}px;--sd:${f1(rnd(2.2, 3.8))}s`;
+      if (Math.random() < 0.4) img = 'q';
+      cls += ' fga-cai';
     } else if (tipo === 'poeira') {
       const brilha = Math.random() < 0.22;
       s = brilha ? rnd(20, 34) : rnd(8, 18); const d = rnd(10, 18);
@@ -275,11 +303,53 @@
       x.fillStyle = 'rgba(255,255,255,0.8)'; x.beginPath(); x.arc(m + r * 0.42, m + r * 0.38, m * 0.05, 0, Math.PI * 2); x.fill();
     });
   }
+  // Névoa: várias manchas macias sobrepostas, para não parecer um círculo.
+  function nevoa(rgb, dia) {
+    return sprite(160, (x, m) => {
+      const manchas = [[0.5, 0.5, 0.5, 0.55], [0.36, 0.42, 0.34, 0.45], [0.64, 0.56, 0.36, 0.4], [0.5, 0.68, 0.3, 0.35]];
+      for (const [cx, cy, r, a] of manchas) {
+        const g = x.createRadialGradient(cx * 160, cy * 160, 0, cx * 160, cy * 160, r * 160);
+        g.addColorStop(0, rgba(rgb, a * (dia ? 0.8 : 1))); g.addColorStop(0.55, rgba(rgb, a * 0.35)); g.addColorStop(1, rgba(rgb, 0));
+        x.fillStyle = g; x.fillRect(0, 0, 160, 160);
+      }
+    });
+  }
+  // Pétala: gota curva com degradê da base (mais escura) para a ponta (mais clara) e uma nervura leve.
+  function petala(rgb, dia, v) {
+    return sprite(64, (x, m) => {
+      x.translate(m, m); x.rotate(v ? 0.5 : -0.3);
+      const w = v ? 15 : 13, h = v ? 26 : 24;
+      const g = x.createLinearGradient(0, h, 0, -h);
+      const esc = rgb.map(c => Math.round(c * 0.72)), cla = rgb.map(c => Math.round(c + (255 - c) * 0.45));
+      g.addColorStop(0, rgba(esc, 0.95)); g.addColorStop(0.55, rgba(rgb, 0.95)); g.addColorStop(1, rgba(cla, 0.95));
+      x.fillStyle = g;
+      x.beginPath(); x.moveTo(0, h); x.bezierCurveTo(w * 1.25, h * 0.35, w * 0.9, -h * 0.85, 0, -h * 0.62); x.bezierCurveTo(-w * 0.9, -h * 0.85, -w * 1.25, h * 0.35, 0, h); x.fill();
+      x.strokeStyle = dia ? 'rgba(255,255,255,.35)' : 'rgba(255,255,255,.28)'; x.lineWidth = 1;
+      x.beginPath(); x.moveTo(0, h * 0.85); x.quadraticCurveTo(w * 0.15, 0, 0, -h * 0.45); x.stroke();
+    });
+  }
+  // Folha de louro: lança alongada com nervura central; no metal, com um reflexo de um lado.
+  function folhaLouro(rgb, dia, v) {
+    return sprite(72, (x, m) => {
+      x.translate(m, m); x.rotate(v ? 0.9 : -0.6);
+      const w = 9, h = 30;
+      const g = x.createLinearGradient(-w, 0, w, 0);
+      const esc = rgb.map(c => Math.round(c * 0.6)), cla = rgb.map(c => Math.round(c + (255 - c) * 0.4));
+      g.addColorStop(0, rgba(esc, 0.95)); g.addColorStop(0.5, rgba(rgb, 0.95)); g.addColorStop(0.62, rgba(cla, 0.95)); g.addColorStop(1, rgba(esc, 0.95));
+      x.fillStyle = g;
+      x.beginPath(); x.moveTo(0, -h); x.quadraticCurveTo(w * 1.6, -h * 0.1, 0, h); x.quadraticCurveTo(-w * 1.6, -h * 0.1, 0, -h); x.fill();
+      x.strokeStyle = rgba(esc, 0.9); x.lineWidth = 1.1;
+      x.beginPath(); x.moveTo(0, -h * 0.9); x.lineTo(0, h * 1.15); x.stroke();
+    });
+  }
   function sprites(tipo, c, dia) {
     if (tipo === 'brasas') return { p: brilhoRedondo(c.fogo, dia, '255,240,200'), q: brilhoRedondo(dia ? [150, 40, 10] : [255, 70, 20], dia, '255,200,120') };
     if (tipo === 'estrelas') return { p: estrela(c.brilho, dia), q: brilhoRedondo(c.rgb, dia) };
     if (tipo === 'bolhas') return { p: bolha(c.rgb, dia) };
     if (tipo === 'poeira') return { p: brilhoRedondo(c.ouro, dia, '255,246,214'), q: estrela(c.ouro, dia) };
+    if (tipo === 'sombras') return { p: nevoa(c.sombra, dia) };
+    if (tipo === 'petalas') return { p: petala(c.rosa, dia, 0), q: petala(c.rosa, dia, 1) };
+    if (tipo === 'louros') return { p: folhaLouro(c.folha, dia, 0), q: folhaLouro(c.folha, dia, 1) };
     return { p: brilhoRedondo(c.rgb, dia) };   // luz
   }
 
@@ -292,18 +362,16 @@
 
   /* Miniatura de cada ambiente para o seletor: o mesmo desenho das partículas, num quadro parado. */
   const cachePrev = new Map();
-  function previa(tipo, { cor, dia, metal, fundo }) {
-    const chave = [tipo, cor, dia, metal && metal[2], fundo].join('|');
+  function previa(tipo, { cor, dia, metal, metalId, fundo }) {
+    const chave = [tipo, cor, dia, metal && metal[2], metalId, fundo].join('|');
     if (cachePrev.has(chave)) return cachePrev.get(chave);
     const W = 240, H = 120, c = document.createElement('canvas');
     c.width = W; c.height = H;
     const x = c.getContext('2d');
     x.fillStyle = fundo; x.fillRect(0, 0, W, H);
     if (tipo !== 'nenhum') {
-      const rgb = hexRgb(cor), brilho = metal ? hexRgb(metal[3]) : rgb, ouro = metal ? hexRgb(metal[2]) : hexRgb(dia ? '#a07a24' : '#e6c66a');
-      const fogo = dia ? [196, 84, 20] : [255, 122, 40];
-      const corAmb = tipo === 'brasas' ? fogo : tipo === 'poeira' ? ouro : rgb;
-      const k = dia ? 0.55 : 1;
+      const cores = coresAmb(tipo, cor, dia, metal, metalId), corAmb = cores.corAmb;
+      const k = tipo === 'sombras' ? (dia ? 0.5 : 1) : dia ? 0.55 : 1;
       for (const lado of [0, 1]) {
         // Cada lado num quadro à parte, que some em direção ao meio (como a máscara das laterais da janela).
         const t = document.createElement('canvas'); t.width = W; t.height = H;
@@ -316,16 +384,17 @@
         y.globalCompositeOperation = 'destination-in'; y.fillStyle = m; y.fillRect(0, 0, W, H);
         x.drawImage(t, 0, 0);
       }
-      const sp = sprites(tipo, { rgb, brilho, ouro, fogo }, dia);
-      x.globalCompositeOperation = dia ? 'source-over' : 'lighter';
+      const sp = sprites(tipo, cores, dia);
+      x.globalCompositeOperation = dia || ['sombras', 'petalas', 'louros'].includes(tipo) ? 'source-over' : 'lighter';
       let semente = 7;
       const r = () => { semente = (semente * 9301 + 49297) % 233280; return semente / 233280; };
-      const n = { luz: 8, estrelas: 9, brasas: 12, bolhas: 6, poeira: 14 }[tipo];
+      const n = { luz: 8, estrelas: 9, brasas: 12, bolhas: 6, poeira: 14, sombras: 4, petalas: 8, louros: 6 }[tipo];
       for (let i = 0; i < n; i++) {
         const lado = i % 2, d = Math.pow(r(), 1.5) * W * 0.3, px = lado ? W - d : d;
-        let py = r() * H, s = { luz: 5 + r() * 5, estrelas: 7 + r() * 9, brasas: 4 + r() * 5, bolhas: 7 + r() * 9, poeira: 3 + r() * 4 }[tipo];
+        let py = r() * H, s = { luz: 5 + r() * 5, estrelas: 7 + r() * 9, brasas: 4 + r() * 5, bolhas: 7 + r() * 9, poeira: 3 + r() * 4, sombras: 34 + r() * 20, petalas: 8 + r() * 5, louros: 10 + r() * 5 }[tipo];
         if (tipo === 'brasas') py = H * 0.35 + r() * H * 0.65;
         let img = sp.p;
+        if ((tipo === 'petalas' || tipo === 'louros') && i % 2) img = sp.q;
         if (tipo === 'poeira' && i % 5 === 0) { img = sp.q; s *= 3; }
         if (tipo === 'brasas' && i % 2) img = sp.q;
         x.globalAlpha = (0.45 + r() * 0.55) * (dia ? 0.8 : 1);

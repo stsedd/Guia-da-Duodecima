@@ -27,7 +27,10 @@
     // Metais (12/12/2026): o tom exato e o degradê vêm de tema.js, conforme o fundo.
     { id: 'prata', nome: 'Prata', c: '#c9ced4', dia: '#626a73', ink: '#0d0f12', metal: 'prata' },
     { id: 'dourado', nome: 'Dourado', c: '#e6c66a', dia: '#866116', ink: '#1c1205', metal: 'dourado' },
-    { id: 'bronze', nome: 'Bronze', c: '#d08a4e', dia: '#77401a', ink: '#1c0d04', metal: 'bronze' }
+    { id: 'bronze', nome: 'Bronze', c: '#d08a4e', dia: '#77401a', ink: '#1c0d04', metal: 'bronze' },
+    { id: 'rose', nome: 'Rosé', c: '#eea3c0', dia: '#8f3a5e', ink: '#1c0710', metal: 'rose' },
+    { id: 'lilas', nome: 'Lilás', c: '#c7b1ea', dia: '#5c4588', ink: '#120a1f', metal: 'lilas' },
+    { id: 'rubi', nome: 'Rubi', c: '#e2525e', dia: '#8c1622', ink: '#fff', metal: 'rubi' }
   ];
   const ABAS = [
     ['geral', 'Visão geral'], ['poderes', 'Poderes'], ['arsenal', 'Arsenal'], ['magia', 'Magia'],
@@ -1127,7 +1130,7 @@
       const metais = ACENTOS.filter(x => x.metal).map(opCor).join('');
       const cores = ACENTOS.filter(x => !x.metal).map(opCor).join('');
       const bgAgora = fundoDe(baseAtual || {});
-      const ambientes = (T?.AMBIENTES || []).map(m => `<button class="fgt-op" type="button" data-a="tema-amb" data-id="${m.id}" aria-pressed="${m.id === tema.ambiente}"${ro ? ' disabled' : ''}><span class="fgt-prev" style="background-image:url('${T.previa(m.id, { cor: corAgora, dia, metal, fundo: bgAgora })}')"></span><b>${esc(m.nome)}</b><small>${esc(m.desc)}</small></button>`).join('');
+      const ambientes = (T?.AMBIENTES || []).map(m => `<button class="fgt-op" type="button" data-a="tema-amb" data-id="${m.id}" aria-pressed="${m.id === tema.ambiente}"${ro ? ' disabled' : ''}><span class="fgt-prev" style="background-image:url('${T.previa(m.id, { cor: corAgora, dia, metal, metalId: a.metal || '', fundo: bgAgora })}')"></span><b>${esc(m.nome)}</b><small>${esc(m.desc)}</small></button>`).join('');
       const fx = T ? T.efeitosLigados() : true;
       return `<div class="fg-drawer-body">
         <div style="display:flex;justify-content:space-between;align-items:center"><span class="fg-kicker">Aparência</span><button class="fg-btn fg-btn--sm fg-btn--icon" type="button" data-a="fechar-gaveta" aria-label="Fechar">${ICO.close}</button></div>

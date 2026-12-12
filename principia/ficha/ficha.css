@@ -847,6 +847,8 @@ html[data-theme="light"] .fg-arvp{--arv-c5:#6b4fb0;--arv-c6:#1f7f79}
 .os-ficha[data-fg-metal] .fg-bar--san>i:not(.is-ghost){background:linear-gradient(90deg,var(--fgm-s),var(--fgm-c) 45%,var(--fgm-r))}
 .os-ficha[data-fg-metal] .fg-hero{border-bottom-color:transparent}
 .os-ficha[data-fg-metal] .fg-hero::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--fgm);pointer-events:none}
+.os-ficha[data-fg-metal="rubi"] .fg-lvl,.os-ficha[data-fg-metal="rubi"] .fg-btn--pri{text-shadow:0 1px 1px rgba(0,0,0,.45)}
+.os-ficha[data-fg-metal="rubi"][data-fg-dia="0"] .fg-lvl{background:radial-gradient(circle at 34% 28%,var(--fgm-m),var(--fgm-c) 40%,var(--fgm-s))}
 .os-ficha[data-fg-metal] .fg-chip--gold{border-color:var(--fgm-c);color:var(--fgm-m)}
 
 /* ---------- Ambiente: só nas laterais da janela ---------- */
@@ -865,6 +867,9 @@ html[data-theme="light"] .fg-arvp{--arv-c5:#6b4fb0;--arv-c6:#1f7f79}
 .fga-bolha{animation-name:fga-bolha}
 .fga-pisca{animation-name:fga-pisca;animation-timing-function:ease-in-out}
 .fga-paira{animation-name:fga-paira}
+.fga-sombra{animation-name:fga-sombra;animation-timing-function:ease-in-out}
+.fga-cai{animation-name:fga-cai}
+.fga-cai>i{animation:fga-balanca var(--sd) ease-in-out var(--dl) infinite alternate}
 .fga-sobe>i{animation:fga-balanca var(--sd) ease-in-out var(--dl) infinite alternate}
 .fga-brasa>i{animation:fga-balanca var(--sd) ease-in-out var(--dl) infinite alternate,fga-tremula var(--fd) ease-in-out infinite alternate}
 .fga-brilha>i{animation:fga-pisca var(--sd) ease-in-out var(--dl) infinite}
@@ -873,6 +878,8 @@ html[data-theme="light"] .fg-arvp{--arv-c5:#6b4fb0;--arv-c6:#1f7f79}
 @keyframes fga-bolha{0%{transform:translate3d(0,0,0);opacity:0}10%{opacity:.95}85%{opacity:.9}100%{transform:translate3d(0,var(--y),0) scale(1.08);opacity:0}}
 @keyframes fga-pisca{0%,100%{opacity:.1;transform:scale(.7)}50%{opacity:1;transform:scale(1.1)}}
 @keyframes fga-paira{0%{transform:translate3d(0,0,0);opacity:0}25%{opacity:.9}75%{opacity:.7}100%{transform:translate3d(var(--dx),var(--y),0);opacity:0}}
+@keyframes fga-sombra{0%{transform:translate3d(0,0,0) scale(.75);opacity:0}30%{opacity:.85}70%{opacity:.7}100%{transform:translate3d(var(--dx),var(--y),0) scale(1.35);opacity:0}}
+@keyframes fga-cai{0%{transform:translate3d(0,0,0) rotate(var(--r0));opacity:0}8%{opacity:.95}85%{opacity:.9}100%{transform:translate3d(0,var(--y),0) rotate(var(--r1));opacity:0}}
 @keyframes fga-balanca{from{transform:translate3d(calc(var(--sw) * -1),0,0)}to{transform:translate3d(var(--sw),0,0)}}
 @keyframes fga-tremula{from{opacity:1}to{opacity:.55}}
 /* Janela fechada, Reduzir animações ou efeitos desligados: as partículas ficam paradas onde estão. */
@@ -889,6 +896,9 @@ html[data-fg-efeitos="off"] .fga-p,html[data-fg-efeitos="off"] .fga-p>i{animatio
 .os-ficha[data-fg-amb="bolhas"] .fg-amb-lado::before{background:linear-gradient(0deg,var(--fga-1),var(--fga-2) 30%,var(--fga-3) 65%)}
 .os-ficha[data-fg-amb="poeira"] .fg-amb-lado.is-e::before{background:radial-gradient(130% 42% at 0% 38%,var(--fga-1),var(--fga-2) 50%,var(--fga-3) 78%)}
 .os-ficha[data-fg-amb="poeira"] .fg-amb-lado.is-d::before{background:radial-gradient(130% 42% at 100% 62%,var(--fga-1),var(--fga-2) 50%,var(--fga-3) 78%)}
+.os-ficha[data-fg-amb="sombras"] .fg-amb-lado.is-e::before{background:radial-gradient(150% 60% at 0% 50%,var(--fga-1),var(--fga-2) 50%,var(--fga-3) 80%)}
+.os-ficha[data-fg-amb="sombras"] .fg-amb-lado.is-d::before{background:radial-gradient(150% 60% at 100% 50%,var(--fga-1),var(--fga-2) 50%,var(--fga-3) 80%)}
+.os-ficha[data-fg-amb="petalas"] .fg-amb-lado::before,.os-ficha[data-fg-amb="louros"] .fg-amb-lado::before{background:linear-gradient(180deg,var(--fga-1),var(--fga-2) 30%,var(--fga-3) 60%)}
 @keyframes fga-respira{from{opacity:.7}to{opacity:1}}
 @keyframes fga-chama{0%{opacity:.75}40%{opacity:1}70%{opacity:.85}100%{opacity:.95}}
 @media (max-width:759px){.fg-amb-lado{width:38px}}

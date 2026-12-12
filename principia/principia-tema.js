@@ -112,9 +112,10 @@
   // Absoluto: o fundo base (tinta) vira preto puro e o papel, branco puro; superfícies (cartões, campos,
   // barras) ganham degraus de cinza neutro para não sumirem no fundo.
   // 12/12/2026: antes as superfícies (janelas, cartões, barras) iam para cinza carvão (#171717–#3d3d3d).
-  // Agora todo fundo escuro é preto puro; só linhas e bordas ficam em cinza neutro, para separar as partes.
+  // Agora todo fundo escuro vira #101010 (preto suave, pedido do mesmo dia); só linhas e bordas ficam em cinza neutro.
   // Claros: papel e texto principal viram branco puro.
-  const extremo = L => L <= 0.27 ? 0 : L <= 0.42 ? 0.3 + (L - 0.27) / 0.15 * 0.18 : L >= 0.9 ? 1 : L >= 0.8 ? 0.9 + (L - 0.8) / 0.1 * 0.1 : contraste(L);
+  const PRETO_L = 0.173;    // claridade (OKLab) de #101010
+  const extremo = L => L <= 0.27 ? PRETO_L : L <= 0.42 ? 0.3 + (L - 0.27) / 0.15 * 0.18 : L >= 0.9 ? 1 : L >= 0.8 ? 0.9 + (L - 0.8) / 0.1 * 0.1 : contraste(L);
 
   /* Transforma uma cor. imagem = true: só a família do vermelho (a arte fica);
      imagem = 'icone': só o vermelho forte (fundo dos ícones), com faixa estreita. */
@@ -137,8 +138,17 @@
       } else w = d <= 22 ? 1 : d >= 38 ? 0 : (38 - d) / 16;
       if (!w) return null;
       const peso = Math.min(1, c.C / BASE.C);
-      C2 = T.cinza ? c.C * 0.12 : c.C * T.kC;
-      L2 = c.L + T.dL * peso;
+      if (T.cinza) {
+        // 12/12/2026: cor escolhida preta, branca ou cinza → a família do vermelho vira esse neutro de verdade,
+        // sem guardar tom de vinho (antes ficava um marrom acinzentado). Vermelhos mais claros ou mais escuros
+        // que o da Legião mantêm a mesma diferença de claridade em relação à cor escolhida.
+        C2 = 0;
+        // O "preto" do Guia é #101010 (pedido de 12/12): nada da família do vermelho fica mais escuro que isso.
+        L2 = Math.min(1, Math.max(PRETO_L, T.L + (c.L - BASE.L)));
+      } else {
+        C2 = c.C * T.kC;
+        L2 = c.L + T.dL * peso;
+      }
     }
     let out = deLch(L2, C2, h2);
     if (w < 1) out = out.map((x, i) => Math.round([r, g, b][i] * (1 - w) + x * w));
