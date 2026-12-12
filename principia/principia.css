@@ -848,3 +848,15 @@ html.os-icones-livres .os-icons>.os-ico{position:fixed;width:104px;pointer-event
   .nt-cor{width:28px;height:28px}
   a.god-name{display:inline-block;padding:4px 0}
 }
+
+/* Preto e branco absolutos (12/12/2026): as peças de "vidro" (barra de cima, menus, rótulos dos ícones,
+   dock) deixam de ser translúcidas e passam a preto puro, com linha neutra; sem tom do papel de parede. */
+html[data-absoluto] .os-bar,
+html[data-absoluto] .os-dropdown,
+html[data-absoluto] .os-ctx,
+html[data-absoluto] .guide-toast{background:#000!important;border-color:#3a3a3a!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html[data-absoluto] .os-ico-label,
+html[data-absoluto] .os-home-search{background:#000!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html[data-absoluto] .os-dock{background:#000!important;border-color:#3a3a3a!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html[data-absoluto] .os-spot{background:rgba(0,0,0,.72)}
+@media (max-width:759px){html[data-absoluto] .os-bar{background:#000!important}}

@@ -28,8 +28,7 @@
     { id: 'verde', nome: 'Verde', hex: '#2e9e5b' },
     { id: 'roxo', nome: 'Roxo', hex: '#8a4fe0' },
     { id: 'ciano', nome: 'Ciano', hex: '#129aa6' },
-    { id: 'ambar', nome: 'Âmbar', hex: '#d9771f' },
-    { id: 'grafite', nome: 'Grafite', hex: '#6b7079' }
+    { id: 'ambar', nome: 'Âmbar', hex: '#d9771f' }
   ];
 
   /* Regras com cor de significado próprio: não acompanham o tema. */
@@ -112,16 +111,21 @@
   const contraste = L => L <= 0.4 ? L * 0.85 : L >= 0.8 ? 1 - (1 - L) * 0.7 : 0.34 + (L - 0.4) * 1.3;
   // Absoluto: o fundo base (tinta) vira preto puro e o papel, branco puro; superfícies (cartões, campos,
   // barras) ganham degraus de cinza neutro para não sumirem no fundo.
-  const extremo = L => L <= 0.17 ? 0 : L <= 0.4 ? 0.2 + (L - 0.17) / 0.23 * 0.16 : L >= 0.922 ? 1 : L >= 0.8 ? 0.86 + (L - 0.8) / 0.122 * 0.11 : contraste(L);
+  // 12/12/2026: antes as superfícies (janelas, cartões, barras) iam para cinza carvão (#171717–#3d3d3d).
+  // Agora todo fundo escuro é preto puro; só linhas e bordas ficam em cinza neutro, para separar as partes.
+  // Claros: papel e texto principal viram branco puro.
+  const extremo = L => L <= 0.27 ? 0 : L <= 0.42 ? 0.3 + (L - 0.27) / 0.15 * 0.18 : L >= 0.9 ? 1 : L >= 0.8 ? 0.9 + (L - 0.8) / 0.1 * 0.1 : contraste(L);
 
   /* Transforma uma cor. imagem = true: só a família do vermelho (a arte fica);
      imagem = 'icone': só o vermelho forte (fundo dos ícones), com faixa estreita. */
   function mapear(r, g, b, imagem) {
     const c = lch(r, g, b);
     let w, L2 = c.L, C2, h2 = T.h;
-    if (c.C < 0.05) {
+    // Absoluto: fundos escuros com tom de vinho (até o croma de um bordô apagado) também viram neutros.
+    const neutroAbs = absoluto && !imagem && c.L < 0.34 && c.C < 0.1;
+    if (c.C < 0.05 || neutroAbs) {
       if (imagem) return null;
-      if (c.C >= 0.008 && !(c.h <= 105 || c.h >= 340)) return null;   // neutros frios têm cor própria
+      if (!absoluto && c.C >= 0.008 && !(c.h <= 105 || c.h >= 340)) return null;   // neutros frios têm cor própria
       if (c.L <= 0.001 || c.L >= 0.999) return null;                    // preto e branco puros
       w = 1; C2 = absoluto || c.C < 0.008 ? 0 : c.C * 0.08; L2 = absoluto ? extremo(c.L) : contraste(c.L);
     } else {
