@@ -19,10 +19,12 @@
     /* Todas as trilhas à vista, em linhas, em vez de uma faixa lateral cortada ("Legião e C…"). */
     .content .kt-filtros{flex-wrap:wrap;overflow:visible;scroll-snap-type:none;gap:8px}
     .content .kt-pill{min-height:44px;padding-inline:14px}
-    /* Ordem de consulta: ativas H1–H10 primeiro, depois as passivas, depois as extras. */
+    /* Ordem de consulta igual à do PC e à do resto do Guia: passivas primeiro, depois as ativas H1–H10,
+       depois as extras. (13/12/2026: antes as passivas vinham depois do H10 só no celular.) */
     .content .kt-mapa{display:flex;flex-direction:column}
     .content .kt-mapa>*{order:1}
-    .content .kt-linha[data-kt-h="p"]{order:2}
+    .content .kt-linha--cab{order:-1}
+    .content .kt-linha[data-kt-h="p"]{order:0}
     .content .kt-linha[data-kt-h="x"]{order:3}
     /* Carta aberta: texto legível e um alvo de toque maior. */
     .content .kt-carta>summary{min-height:60px}

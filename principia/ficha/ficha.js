@@ -644,7 +644,9 @@
         rank?.id && rank.id !== 'outro' ? `<span class="fg-chip">${esc(rank.name)}</span>` : '',
         cargoProprio ? `<span class="fg-chip">${esc(cargoProprio)}</span>` : '',
         s.roma?.cohort ? `<span class="fg-chip">${esc(s.roma.cohort)}</span>` : '',
-        s.player ? `<span class="fg-chip">Jogador(a): ${esc(s.player)}</span>` : ''
+        s.player ? `<span class="fg-chip">Jogador(a): ${esc(s.player)}</span>` : '',
+        // Estrangeiro com kit romano: o progenitor de verdade aparece na capa.
+        s.divineParentName && !M.isMortal() ? `<span class="fg-chip" title="Usa o kit de ${esc(M.godById(s.godId)?.name || '')}">Progenitor: ${esc(s.divineParentName)}</span>` : ''
       ].join('');
       // Como um perfil do Discord: a capa inteira em cima, o retrato metade sobre ela e o resto da identidade abaixo.
       return `<header class="fg-hero">

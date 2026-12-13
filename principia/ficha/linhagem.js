@@ -296,6 +296,31 @@
     };
 
     /* Na ficha pronta: gaveta com tudo (tipo, deus do legado e trocas). */
+    /* Filiação (13/12/2026): estrangeiros (gregos, celtas, nórdicos…) podem usar o kit de um deus romano.
+       Aqui ficam a origem e o nome do progenitor de verdade. A origem estrangeira tira a afinidade arcana
+       da prole (exceto com o kit de Trívia, sem legado). */
+    const ORIGENS_FORA = [['', 'Romana'], ['grega', 'Grega'], ['celta', 'Celta'], ['nordica', 'Nórdica'], ['outra', 'Outra estrangeira']];
+    function htmlFiliacao(M, s) {
+      const g = M.godById(s.godId);
+      const fora = !!s.foreignOrigin;
+      const listaAf = (M.magicRules?.arcaneAffinity?.deities || []).map(x => String(x).toLowerCase());
+      const temAfKit = listaAf.includes(String(s.godId || '').toLowerCase());
+      const aviso = fora && temAfKit
+        ? (M.hasArcaneAffinity()
+          ? '<p class="fg-note" style="text-align:left">Estrangeiro com o kit de Trívia, sem legado: mantém a afinidade arcana.</p>'
+          : `<p class="fg-note" style="text-align:left">Estrangeiro não é prole de ${esc(g?.name || 'um deus romano')}: usa o kit, mas não recebe a afinidade arcana da prole (só o kit de Trívia, sem legado, mantém).</p>`)
+        : '';
+      return `<section class="fg-box" style="display:grid;gap:10px">
+        <b class="fg-label">Filiação</b>
+        <div class="fg-form">
+          <label class="fg-field"><span>Origem</span><select data-a="campo" data-path="foreignOrigin" data-calc>${ORIGENS_FORA.map(([v, n]) => `<option value="${v}"${(s.foreignOrigin || '') === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+          <label class="fg-field"><span>Nome do progenitor divino</span><input data-a="campo" data-path="divineParentName" maxlength="80" value="${esc(s.divineParentName || '')}" placeholder="${fora ? 'Ex.: Hécate, Brigid, Freya' : `Se vazio: ${esc(g?.name || '')}`}"></label>
+        </div>
+        <p class="fg-muted" style="font-size:12.5px;margin:0">Para estrangeiros que usam o kit de um deus romano mas são filhos de outro deus. O kit continua sendo o de ${esc(g?.name || 'seu deus')}.</p>
+        ${aviso}
+      </section>`;
+    }
+
     FG.gavetas.legado = c => {
       const { M, s } = c;
       if (M.isMortal()) return '';
@@ -309,6 +334,7 @@
       return `<div class="fg-drawer-body">
         <div style="display:flex;justify-content:space-between;align-items:center"><span class="fg-kicker">Linhagem</span><button class="fg-btn fg-btn--sm fg-btn--icon" type="button" data-a="fechar-gaveta" aria-label="Fechar">${ICO.close}</button></div>
         <h3>${tipo === 'normal' ? 'Linhagem' : 'Habilidades de legado'}</h3>
+        ${htmlFiliacao(M, s)}
         ${M.isTriumvir(s.godId) ? '' : htmlOrigem(M)}
         ${htmlProblemas(M)}
         ${corpo}

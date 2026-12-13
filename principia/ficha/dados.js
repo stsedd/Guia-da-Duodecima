@@ -273,7 +273,8 @@ const BASE_MAGIC = {
   divineBonusesSacrificable: false,
   // Despertar (Core magia.json, 09/12/2026): +20 de Energia e +5 a cada 5 níveis; HP de mago 20 e +3 a cada 10 níveis.
   awakening: { energyBonus: 20, energyPerFiveLevels: 5, hp: { base: 20, perDecade: 3 } },
-  arcaneAffinity: { deities: ['jano','libitina','trivia','somnos','somnia','fantaso','fobetor'], energyBonus: 20, energyPerFiveLevels: 7 },
+  // foreignerExceptions: estrangeiro só tem afinidade arcana com o kit destes deuses, sem legado (13/12/2026).
+  arcaneAffinity: { deities: ['jano','libitina','trivia','somnos','somnia','fantaso','fobetor'], energyBonus: 20, energyPerFiveLevels: 7, foreignerExceptions: ['trivia'] },
   castingAttributes: ['int','fe','car'],
   highCircleUses: {6:2,7:2,8:1,9:1},
   divineAbilityProgression: {
@@ -442,7 +443,9 @@ function habDaArvore(dados, k, a, slotAquisicao) {
     level: casa ? casa.level : ativa ? 1 : null, slot: casa ? casa.slot : null,
     cost: ativa ? (slotAquisicao ? custoNaArvore(dados, a, slotAquisicao) : Number(a.cost || 0)) : null,
     isExtra: ativa && !a.slot, sourceGodId: k.coreGodId || k.id,
-    coreBlocks: [], coreTiers: [], coreCategory: ativa && !a.slot ? 'extra' : a.kind, choices: [], skillEffects: [],
+    coreBlocks: [], coreTiers: [], coreCategory: ativa && !a.slot ? 'extra' : a.kind,
+    // Escolhas da carta no Core (ex.: o Ensinamento de O Último Aprendiz, de Febo).
+    choices: Array.isArray(a.choices) ? cleanCoreNode(a.choices) : [], skillEffects: [],
     arvore: { dominio: a.domain, h: a.slot || null, minLevel: a.minLevel || null }
   };
 }

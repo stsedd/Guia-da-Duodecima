@@ -26,6 +26,7 @@
               ${campo('history.birth', 'Nascimento', h.birth)}
               ${campo('history.residence', 'Residência', h.residence)}
               ${campo('history.affiliation', 'Afiliação / coorte / grupo', h.affiliation)}
+              ${S.M.isMortal() ? '' : campo('divineParentName', 'Progenitor divino (se não for o deus do kit)', s.divineParentName, 'maxlength="80" placeholder="Ex.: Hécate, Brigid, Freya"')}
             </div>
             <div class="fg-sec-head"><b class="fg-label">Capa e retrato</b></div>
             <div class="fg-imgpick">${h.portraitUrl ? `<img src="${FG.src(h.portraitUrl)}" alt="Retrato">` : ''}${h.bannerUrl ? `<img class="fg-banner-prev" src="${FG.src(h.bannerUrl)}" alt="Capa" style="object-position:${Number(h.bannerPositionX ?? 50)}% ${Number(h.bannerPositionY ?? 50)}%">` : ''}<button class="fg-btn fg-btn--sm" type="button" data-a="imagens">Trocar capa e retrato</button></div>

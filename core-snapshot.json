@@ -2,8 +2,8 @@
   "manifest": {
     "core": "Duodécima Core",
     "schemaVersion": 2,
-    "contentVersion": "2026.12.09.3",
-    "updatedAt": "2026-12-09",
+    "contentVersion": "2026.12.13.1",
+    "updatedAt": "2026-12-13",
     "status": "canonical-phase-2",
     "counts": {
       "deities": 53,
@@ -31,6 +31,7 @@
       "kits": "data/kits.json"
     },
     "notes": [
+      "13/12: erratas de habilidades em scripts/kits/erratas.cjs (aplicadas ao kits.json e no build): Persistência Brutal (Ruína uma vez por rodada), O Lobo de Marte (não acumula), Câmara Mortuária (HP temporário de 2× e 3× o nível), Presságio Celeste (texto de efeito separado) e O Último Aprendiz (escolha do Ensinamento). Magia: afinidade arcana não vale para estrangeiros, exceto com o kit de Trívia, sem legado (magia.json arcaneAffinity.foreignerExceptions).",
       "09/12: novos custos de Energia por espaço da árvore (H1 10, H2 20, H3 30, H4 40, H5 60, H6 75, H7 90, H8 105, H9 115, H10 130; exceções como 200 ficam). Magia: despertar dá +20 de Energia máxima e +5 a cada 5 níveis; afinidade arcana (Jano, Libitina, Trívia, Somnium) soma +20 e +7; HP de mágico 20 e +3 a cada 10 níveis; mágico evolui habilidades com estacas só até a segunda, passivas livres.",
       "09/12: data/kits.json marca as trilhas só da prole (domains[].noLegacy): Ambrosia e Néctar, de Juventas, não vem por legado (nem nas trocas do Legado direto nem no Legado composto).",
       "09/12: kits divinos novos em data/kits.json (kits): árvores de habilidades H1–H10 de 52 deuses, geradas da Oficina de Kits Divinos (export de 09/12) por scripts/kits/build.cjs. Fama retirada; Minerva segue sem kit.",
@@ -21057,7 +21058,7 @@
             "cost": null,
             "summary": "Dor não tira Letum do caminho. Peso também não. Cansaço tenta, falha e passa vergonha. Seus filhos continuam avançando mesmo quando o corpo já deveria estar pedindo pausa, gelo e uma conversa honesta com um curandeiro.",
             "tiers": [],
-            "note": "A prole resiste narrativamente à dor, podendo continuar agindo, andando, falando ou lutando mesmo sob desgaste físico intenso, desde que ainda esteja consciente e capaz de agir. · Sempre que sofrer dano, recebe 1 marca de Ruína. As marcas seguem as regras de Acúmulo de Ruína. Dano mínimo, dano ambiental irrelevante ou dano causado de propósito para farmar Ruína pode ser ignorado pelo narrador.",
+            "note": "A prole resiste narrativamente à dor, podendo continuar agindo, andando, falando ou lutando mesmo sob desgaste físico intenso, desde que ainda esteja consciente e capaz de agir. · Uma vez por rodada, quando sofrer dano, recebe 1 marca de Ruína. As marcas seguem as regras de Acúmulo de Ruína. Dano mínimo, dano ambiental irrelevante ou dano causado de propósito para farmar Ruína pode ser ignorado pelo narrador.",
             "blocks": [
               {
                 "type": "description",
@@ -21065,7 +21066,7 @@
               },
               {
                 "type": "note",
-                "text": "A prole resiste narrativamente à dor, podendo continuar agindo, andando, falando ou lutando mesmo sob desgaste físico intenso, desde que ainda esteja consciente e capaz de agir. · Sempre que sofrer dano, recebe 1 marca de Ruína. As marcas seguem as regras de Acúmulo de Ruína. Dano mínimo, dano ambiental irrelevante ou dano causado de propósito para farmar Ruína pode ser ignorado pelo narrador."
+                "text": "A prole resiste narrativamente à dor, podendo continuar agindo, andando, falando ou lutando mesmo sob desgaste físico intenso, desde que ainda esteja consciente e capaz de agir. · Uma vez por rodada, quando sofrer dano, recebe 1 marca de Ruína. As marcas seguem as regras de Acúmulo de Ruína. Dano mínimo, dano ambiental irrelevante ou dano causado de propósito para farmar Ruína pode ser ignorado pelo narrador."
               }
             ]
           },
@@ -56742,7 +56743,11 @@
       ],
       "energyBonus": 20,
       "energyPerFiveLevels": 7,
-      "note": "Proles de Jano, Libitina, Trívia e Somnium (Somnos, Somnia, Fântaso e Fobetor): somam +20 de Energia máxima e +7 a cada 5 níveis aos ganhos do despertar."
+      "note": "Proles de Jano, Libitina, Trívia e Somnium (Somnos, Somnia, Fântaso e Fobetor): somam +20 de Energia máxima e +7 a cada 5 níveis aos ganhos do despertar.",
+      "foreignerExceptions": [
+        "trivia"
+      ],
+      "foreignerNote": "Afinidade arcana vem da prole. Estrangeiros (gregos, celtas, nórdicos e outros) que usam o kit de um deus romano não a recebem: um grego com o kit de Libitina não é prole de Libitina. Única exceção: estrangeiro com o kit de Trívia, e só de Trívia, sem legado (13/12/2026)."
     },
     "highCircleUses": {
       "6": 2,
@@ -56825,7 +56830,7 @@
       "highMagic": "Círculos 6 e 7: duas conjurações cada por descanso longo; círculos 8 e 9: uma cada. O limite é compartilhado pelas magias daquele círculo.",
       "powers": "Magia não substitui poderes divinos e não concede domínio sobre áreas ou autoridades de outros deuses; feitiços continuam sujeitos a custos, componentes e consequências narrativas.",
       "awakeningEnergy": "Ao despertar: +20 de Energia máxima e +5 a cada 5 níveis (com a progressão universal, 120 iniciais e +30 a cada 5 níveis). Despertar depois da criação calcula esses bônus pelo nível atual.",
-      "arcaneAffinity": "Jano, Libitina, Trívia e Somnium: mais +20 de Energia máxima e +7 a cada 5 níveis (140 iniciais e +37 a cada 5 níveis). Não isenta da fragilidade mágica nem do limite de estacas, e não antecipa círculos."
+      "arcaneAffinity": "Jano, Libitina, Trívia e Somnium: mais +20 de Energia máxima e +7 a cada 5 níveis (140 iniciais e +37 a cada 5 níveis). Não isenta da fragilidade mágica nem do limite de estacas, e não antecipa círculos. Estrangeiros que usam o kit de um deus romano não têm afinidade arcana, exceto com o kit de Trívia, sem legado."
     },
     "focusInstabilityTable": [
       "1 — Crescimento Arcano: cresce 1d10 cm; vestimentas e equipamentos acompanham.",
@@ -66179,7 +66184,46 @@
             "mode": "fixo",
             "summary": "A estrada ensina o que templo nenhum ensina. Você aprende com ladinos que saem do caminho no último segundo, curandeiros que fecham feridas com o que têm no bolso e andarilhos que conhecem atalhos que mapa nenhum registrou.",
             "effect": "Permanente. Aprende um Ensinamento, usado ao gastar um dado de inspiração de Febo: Acrobacia (soma o dado a uma Resistência de Destreza); Combate Armado (soma ao acerto ou ao dano com arma); Estancar Feridas (fora do turno, soma dado + Carisma a uma cura recebida por aliado); Boxe (dois golpes desarmados, dano igual ao dado); Evocação (muda o tipo de dano de uma habilidade e soma dado + Carisma); Caça (marca uma presa: + dado no dano com arma enquanto mantiver concentração); Tática Imprudente (vantagem no ataque corpo a corpo e + dado + Carisma no dano; −2 na Defesa até o próximo turno). Pode ser escolhida de novo em slots posteriores para aprender outro Ensinamento.",
-            "polished": true
+            "polished": true,
+            "choices": [
+              {
+                "id": "ensinamento",
+                "label": "Ensinamento aprendido",
+                "mode": "persistent",
+                "choose": 1,
+                "allowReplace": true,
+                "options": [
+                  {
+                    "id": "acrobacia",
+                    "label": "Acrobacia"
+                  },
+                  {
+                    "id": "combate-armado",
+                    "label": "Combate Armado"
+                  },
+                  {
+                    "id": "estancar-feridas",
+                    "label": "Estancar Feridas"
+                  },
+                  {
+                    "id": "boxe",
+                    "label": "Boxe"
+                  },
+                  {
+                    "id": "evocacao",
+                    "label": "Evocação"
+                  },
+                  {
+                    "id": "caca",
+                    "label": "Caça"
+                  },
+                  {
+                    "id": "tatica-imprudente",
+                    "label": "Tática Imprudente"
+                  }
+                ]
+              }
+            ]
           },
           {
             "id": "r-peste-de-apolo",
@@ -67710,7 +67754,7 @@
             "origin": "nova",
             "mode": "fixo",
             "summary": "O animal sagrado do deus.",
-            "effect": "Quando uma criatura lhe causar dano, o seu próximo ataque com arma, até o fim do seu próximo turno, causa +2 de dano. Não acumula: mesmo que várias criaturas causem dano a você antes do ataque, o bônus continua +2.",
+            "effect": "Quando uma criatura lhe causar dano, o seu próximo ataque com arma, até o fim do seu próximo turno, causa +2 de dano. Não acumula: mesmo que várias criaturas causem dano a você antes do ataque, o bônus continua +2 (nunca +4, +6 e assim por diante).",
             "polished": false
           },
           {
@@ -74198,7 +74242,7 @@
             "origin": "historico",
             "mode": "fixo",
             "summary": "Dor não tira Letum do caminho. Peso também não. Cansaço tenta, falha e passa vergonha. Seus filhos continuam avançando mesmo quando o corpo já deveria estar pedindo pausa, gelo e uma conversa honesta com um curandeiro.",
-            "effect": "Você resiste narrativamente à dor, podendo continuar agindo, andando, falando ou lutando mesmo sob desgaste físico intenso, desde que ainda esteja consciente e capaz de agir.\nSempre que sofrer dano, recebe 1 marca de Ruína. As marcas seguem as regras de Acúmulo de Ruína. Dano mínimo, dano ambiental irrelevante ou dano causado de propósito para farmar Ruína pode ser ignorado pelo narrador.",
+            "effect": "Você resiste narrativamente à dor, podendo continuar agindo, andando, falando ou lutando mesmo sob desgaste físico intenso, desde que ainda esteja consciente e capaz de agir.\nUma vez por rodada, quando sofrer dano, recebe 1 marca de Ruína. As marcas seguem as regras de Acúmulo de Ruína. Dano mínimo, dano ambiental irrelevante ou dano causado de propósito para farmar Ruína pode ser ignorado pelo narrador.",
             "polished": false
           },
           {
@@ -76039,8 +76083,8 @@
             "mode": "tres",
             "summary": "Uma câmara fria e quieta, onde nada alcança quem descansa.",
             "stakes": [
-              "1 ação. Uma criatura voluntária que você tocar recebe resistência a dano físico e necrótico por 2 rodadas, mas não pode agir nem se mover.",
-              "Também recebe resistência a dano de Sanidade.",
+              "1 ação. Uma criatura voluntária que você tocar fica selada por 2 rodadas: recebe HP temporário igual ao dobro do seu nível e resistência a dano físico e necrótico, mas não pode agir nem se mover. No início de um turno dela, ela pode encerrar o efeito. Quando o efeito acaba, o HP temporário que sobrou some.",
+              "O HP temporário passa a ser o triplo do seu nível. Também recebe resistência a dano de Sanidade.",
               "Até 2 criaturas a até 10 m."
             ],
             "polished": false
@@ -99517,8 +99561,8 @@
             "domain": "pressagio",
             "origin": "historico",
             "mode": "fixo",
-            "summary": "O seu corpo sente o céu antes que o céu aconteça. A pressão muda, o vento vira, a umidade pesa e, do nada, ela sabe que alguma coisa está se formando.\nPercebe naturalmente mudanças climáticas e a aproximação de tempestades. Pode identificar a direção de onde fenômenos atmosféricos estão se formando.\nEm ambientes tempestuosos ou dentro do próprio Domo de Tempestade, recebe vantagem em testes relacionados à percepção de mudanças no clima, pressão, vento, chuva ou condições meteorológicas.",
-            "effect": "",
+            "summary": "O seu corpo sente o céu antes que o céu aconteça. A pressão muda, o vento vira, a umidade pesa e, do nada, ela sabe que alguma coisa está se formando.",
+            "effect": "Percebe naturalmente mudanças climáticas e a aproximação de tempestades. Pode identificar a direção de onde fenômenos atmosféricos estão se formando.\nEm ambientes tempestuosos ou dentro do próprio Domo de Tempestade, recebe vantagem em testes relacionados à percepção de mudanças no clima, pressão, vento, chuva ou condições meteorológicas.",
             "polished": false
           },
           {
@@ -100802,5 +100846,5 @@
       }
     ]
   },
-  "generatedAt": "2026-12-13T20:05:21.880Z"
+  "generatedAt": "2026-12-13T23:35:02.530Z"
 }
