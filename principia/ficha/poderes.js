@@ -215,7 +215,7 @@
           }).join('')}
           ${recursos.length ? recursos.map(r => `<div class="fg-row"><div class="fg-row-main"><b>${esc(r.name)}</b><small>${r.scope === 'target' ? 'Recurso de alvo' : 'Recurso pessoal'}</small></div><div class="fg-stepper"><button type="button" data-a="recurso" data-key="${esc(M.resourceKey(r))}" data-d="-1" aria-label="Menos 1">−</button><b>${M.resourceValue(r)}</b><button type="button" data-a="recurso" data-key="${esc(M.resourceKey(r))}" data-d="1" aria-label="Mais 1">+</button><small class="fg-muted">/ ${M.resourceMaxFor(r)}</small></div></div>`).join('') : ''}
           <div class="fg-actions">
-            <label class="fg-btn fg-btn--sm" style="cursor:pointer">Trocar a arte<input type="file" accept="image/*" data-a="arte-habilidade" data-key="${esc(key)}" hidden></label>
+            <label class="fg-btn fg-btn--sm" style="cursor:pointer">Trocar a arte<input type="file" accept="image/*,.heic,.heif" data-a="arte-habilidade" data-key="${esc(key)}" hidden></label>
             ${img.propria ? `<button class="fg-btn fg-btn--sm fg-btn--ghost" type="button" data-a="arte-habilidade-tirar" data-key="${esc(key)}">Voltar à arte padrão</button>` : ''}
             ${FG.arvore?.botaoTrocar?.(M, a) || ''}
             ${slug ? `<button class="fg-btn fg-btn--sm fg-btn--ghost" type="button" data-a="regra" data-p="deuses" data-anc="deus-${esc(slug)}">Abrir no Guia</button>` : ''}
@@ -351,28 +351,35 @@
     };
     acoes['arte-habilidade-tirar'] = el => { const s = S.M.state; if (s.abilityVisuals?.[el.dataset.key]) { s.abilityVisuals[el.dataset.key].imageUrl = ''; FG.salvar(); FG.render(); } };
 
-    /* Imagens: reduz e comprime antes de guardar (a ficha inteira vive no navegador e no JSON). */
-    FG.imagem = (arquivo, maxL, maxA, qualidade = 0.82) => new Promise((res, rej) => {
-      if (!arquivo || !/^image\//.test(arquivo.type)) { rej(new Error('Escolha uma imagem.')); return; }
-      const leitor = new FileReader();
-      leitor.onerror = () => rej(leitor.error);
-      leitor.onload = () => {
-        const img = new Image();
-        img.onerror = () => rej(new Error('Imagem inválida.'));
-        img.onload = () => {
-          const k = Math.min(1, maxL / img.width, maxA / img.height);
-          const cv = document.createElement('canvas');
-          cv.width = Math.max(1, Math.round(img.width * k));
-          cv.height = Math.max(1, Math.round(img.height * k));
-          cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-          let url = cv.toDataURL('image/webp', qualidade);
-          if (!url.startsWith('data:image/webp')) url = cv.toDataURL('image/jpeg', qualidade);
-          res(url);
-        };
-        img.src = leitor.result;
-      };
-      leitor.readAsDataURL(arquivo);
-    });
+    /* Imagens: reduz e comprime antes de guardar (a ficha inteira vive no navegador e no JSON).
+       13/12/2026: mais formatos e menos falhas.
+       - O tipo do arquivo nem sempre vem preenchido (Windows, galerias do Android): vale a extensão.
+       - HEIC/HEIF (fotos de iPhone e de alguns Android) não abre no Chrome: é convertida antes, com a
+         biblioteca heic2any, carregada só quando aparece uma foto assim.
+       - A foto é lida direto do arquivo (sem virar texto gigante), o que evita travar o celular com
+         fotos de câmera grandes.
+       - Qualquer falha aparece numa mensagem clara, em vez de a imagem simplesmente não entrar. */
+    FG.imagem = async (arquivo, maxL, maxA, qualidade = 0.82) => {
+      const GI = window.GUIA_IMAGEM;
+      const avisar = m => { window.PRINCIPIA?.api?.toast?.(m); return new Error(m); };
+      let img;
+      try { img = await GI.abrir(arquivo); }
+      catch (e) { throw avisar(e.message); }
+      const w = img.width || img.naturalWidth, h = img.height || img.naturalHeight;
+      if (!w || !h) { img.close?.(); throw avisar('Essa imagem veio vazia. Tente outra.'); }
+      const k = Math.min(1, maxL / w, maxA / h);
+      const cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(w * k));
+      cv.height = Math.max(1, Math.round(h * k));
+      const ctx = cv.getContext('2d');
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, 0, 0, cv.width, cv.height);
+      img.close?.();
+      let url = cv.toDataURL('image/webp', qualidade);
+      if (!url.startsWith('data:image/webp')) url = cv.toDataURL('image/jpeg', qualidade);
+      cv.width = cv.height = 0;   // libera a memória no celular
+      return url;
+    };
   }
   if (window.FichaGuia) iniciar();
   else window.addEventListener('fichaguia:pronta', iniciar, { once: true });

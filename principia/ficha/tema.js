@@ -126,8 +126,55 @@
       }
     }
 
+    // Cartas (13/12/2026): acompanham o fundo e o destaque.
+    cartas(win, { dia, metal: metal ? (dia ? metal.dia : metal.noite) : null, cor, legio: !metal && (!acento || acento.id === 'legio'), base: t.base });
+
     // Ambiente
     ambiente(win, t.ambiente, { cor, dia, metal: metal ? (dia ? metal.dia : metal.noite) : null, metalId: acento?.metal || '' });
+  }
+
+  /* --------------------------------------------------------------- cartas
+     Ficha clara: cartas claras com texto escuro. Destaque colorido: cartas na cor, com texto branco.
+     Metal: cartas escuras puxadas para o metal, com borda e detalhes no metal.
+     Escuro/Preto absoluto com o vermelho: cartas pretas neutras. Sem tema próprio: como sempre. */
+  const PROPS_CD = ['--fg-cd-1', '--fg-cd-2', '--fg-card-ink', '--fg-card-muted', '--fg-cd-linha', '--fg-cd-borda', '--fg-cd-ouro', '--fg-cd-caixa', '--fg-cd-tinta'];
+  const mistura = (a, b, t) => a.map((v, i) => Math.round(v * (1 - t) + b[i] * t));
+  const hex = rgb => '#' + rgb.map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('');
+  function cartas(win, { dia, metal, cor, legio, base }) {
+    const st = win.style, P = (k, v) => st.setProperty(k, v);
+    const acc = hexRgb(cor), preto = [0, 0, 0], branco = [255, 255, 255];
+    let tipo = '';
+    if (dia) {
+      tipo = 'claro';
+      P('--fg-cd-1', '#ffffff'); P('--fg-cd-2', hex(mistura(acc, [246, 241, 235], 0.94)));
+      P('--fg-card-ink', '#1d1719'); P('--fg-card-muted', '#5f565a');
+      P('--fg-cd-linha', '#e2d9cf'); P('--fg-cd-caixa', 'rgba(0,0,0,.05)');
+      P('--fg-cd-borda', metal ? metal[1] : rgba(acc, 0.35));
+      P('--fg-cd-ouro', metal ? metal[1] : '#8a6312');
+      P('--fg-cd-tinta', `linear-gradient(180deg,${rgba(acc, 0.35)},${rgba(mistura(acc, preto, 0.5), 0.75)})`);
+    } else if (metal) {
+      tipo = 'metal';
+      const s0 = hexRgb(metal[0]);
+      P('--fg-cd-1', hex(mistura(s0, preto, 0.5))); P('--fg-cd-2', hex(mistura(s0, preto, 0.85)));
+      P('--fg-card-ink', '#f7f3ee'); P('--fg-card-muted', 'rgba(255,255,255,.74)');
+      P('--fg-cd-linha', 'rgba(255,255,255,.16)'); P('--fg-cd-caixa', 'rgba(255,255,255,.08)');
+      P('--fg-cd-borda', metal[1]); P('--fg-cd-ouro', metal[2]);
+      P('--fg-cd-tinta', `linear-gradient(180deg,${rgba(hexRgb(metal[1]), 0.4)},${rgba(mistura(s0, preto, 0.6), 0.85)})`);
+    } else if (!legio) {
+      tipo = 'cor';
+      P('--fg-cd-1', hex(mistura(acc, preto, 0.3))); P('--fg-cd-2', hex(mistura(acc, preto, 0.62)));
+      P('--fg-card-ink', '#ffffff'); P('--fg-card-muted', 'rgba(255,255,255,.84)');
+      P('--fg-cd-linha', 'rgba(255,255,255,.24)'); P('--fg-cd-caixa', 'rgba(255,255,255,.12)');
+      P('--fg-cd-borda', 'rgba(255,255,255,.3)'); P('--fg-cd-ouro', hex(mistura(acc, branco, 0.7)));
+      P('--fg-cd-tinta', `linear-gradient(180deg,${rgba(acc, 0.45)},${rgba(mistura(acc, preto, 0.65), 0.85)})`);
+    } else if (base === 'absoluto' || base === 'escuro') {
+      tipo = 'neutro';
+      PROPS_CD.forEach(p => st.removeProperty(p));
+      P('--fg-cd-1', base === 'absoluto' ? '#121212' : '#18181a'); P('--fg-cd-2', base === 'absoluto' ? '#030303' : '#0b0b0c');
+      P('--fg-cd-linha', '#333'); P('--fg-cd-tinta', 'linear-gradient(180deg,rgba(211,17,42,.5),rgba(40,0,6,.85))');
+    }
+    if (!tipo) { PROPS_CD.forEach(p => st.removeProperty(p)); delete win.dataset.fgCartas; }
+    else win.dataset.fgCartas = tipo;
   }
 
   /* ------------------------------------------------------------- ambiente */

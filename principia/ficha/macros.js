@@ -15,7 +15,7 @@
     const acoes = FG.acoes;
     const toast = t => window.PRINCIPIA?.api?.toast?.(t);
 
-    const ONDE = [['ataque', 'Ataque'], ['dano', 'Dano'], ['defesa', 'Defesa'], ['iniciativa', 'Iniciativa'], ['pericia', 'Perícias'], ['resistencia', 'Resistências'], ['d20', 'Todo d20'], ['critico', 'Margem de crítico']];
+    const ONDE = [['ataque', 'Ataque'], ['dano', 'Dano'], ['defesa', 'Defesa'], ['iniciativa', 'Iniciativa'], ['pericia', 'Perícias'], ['resistencia', 'Resistências'], ['d20', 'Todo d20'], ['critico', 'Margem de crítico'], ['dt', 'DT']];
     const ROTULO = Object.fromEntries(ONDE);
     const D20 = new Set(['ataque', 'defesa', 'iniciativa', 'pericia', 'resistencia', 'd20']);
     const MAX_MACROS = 30;
@@ -224,7 +224,7 @@
 
     /* ------------------------------------------------------------ faixa na Visão geral */
     // "Todo d20" vale em todas as rolagens de d20 (para o resumo, abre nos tipos).
-    const ONDE_RESUMO = [['ataque', 'Ataque'], ['dano', 'Dano'], ['defesa', 'Defesa'], ['iniciativa', 'Iniciativa'], ['pericia', 'Perícias'], ['resistencia', 'Resistências']];
+    const ONDE_RESUMO = [['ataque', 'Ataque'], ['dano', 'Dano'], ['defesa', 'Defesa'], ['iniciativa', 'Iniciativa'], ['pericia', 'Perícias'], ['resistencia', 'Resistências'], ['dt', 'DT']];
     const abreOnde = onde => new Set((onde || []).flatMap(o => o === 'd20' ? ['ataque', 'defesa', 'iniciativa', 'pericia', 'resistencia'] : [o]));
     // Quanto os modificadores ligados somam agora, por tipo de rolagem.
     function somaLigados(M) {
@@ -235,7 +235,8 @@
         for (const o of abreOnde(m.onde)) {
           if (o === 'critico') continue;
           const s = soma[o] || (soma[o] = { num: 0, dados: [] });
-          for (const x of t) if (x.num !== undefined) s.num += x.sinal * x.num; else s.dados.push(`${x.sinal < 0 ? '−' : '+'}${x.qtd}d${x.faces}`);
+          // DT é um número fixo: só os números entram (dados não valem para DT).
+          for (const x of t) if (x.num !== undefined) s.num += x.sinal * x.num; else if (o !== 'dt') s.dados.push(`${x.sinal < 0 ? '−' : '+'}${x.qtd}d${x.faces}`);
         }
       }
       const chips = ONDE_RESUMO.filter(([k]) => soma[k] && (soma[k].num || soma[k].dados.length)).map(([k, r]) => {
@@ -254,7 +255,7 @@
       const cartoes = ms.map(m => {
         const ok = !!termosDe(m.valor);
         const onde = abreOnde(m.onde).size >= 5 && (m.onde || []).includes('d20')
-          ? ['Todo d20', ...(m.onde.includes('dano') ? ['Dano'] : []), ...(m.onde.includes('critico') ? ['Crítico'] : [])]
+          ? ['Todo d20', ...(m.onde.includes('dano') ? ['Dano'] : []), ...(m.onde.includes('critico') ? ['Crítico'] : []), ...(m.onde.includes('dt') ? ['DT'] : [])]
           : (m.onde || []).map(o => ROTULO[o]).filter(Boolean);
         // O cartão inteiro liga e desliga; o lápis abre a edição.
         return `<div class="fg-macro${m.ativa ? ' is-on' : ''}${ok ? '' : ' is-erro'}">
@@ -295,7 +296,7 @@
           ${ok ? '' : '<p class="fg-note">Use um número (+2, −1) ou dados (1d6, 2d8+1).</p>'}
           <p class="fg-label" style="margin:14px 0 6px">Vale em</p>
           <div class="fg-macro-onde">${ONDE.map(([k, r]) => `<label class="fg-check"><input type="checkbox" data-a="macro-onde" data-id="${esc(m.id)}" data-k="${k}"${(m.onde || []).includes(k) ? ' checked' : ''}>${r}</label>`).join('')}</div>
-          <p class="fg-muted" style="margin:6px 0 0;font-size:12.5px">"Todo d20" vale em ataque, Defesa, iniciativa, perícias, resistências e d20 livre. "Margem de crítico" usa só números: −1 faz o crítico sair no 19.</p>
+          <p class="fg-muted" style="margin:6px 0 0;font-size:12.5px">"Todo d20" vale em ataque, Defesa, iniciativa, perícias, resistências e d20 livre. "Margem de crítico" usa só números: −1 faz o crítico sair no 19. "DT" também usa só números: +2 soma 2 na DT das habilidades e da magia enquanto estiver ligado.</p>
           <div class="fg-form" style="margin-top:12px">
             <label class="fg-field"><span>Duração</span><select data-a="macro-campo" data-id="${esc(m.id)}" data-k="modo">
               <option value="fixa"${m.modo !== 'uma' ? ' selected' : ''}>Fica ligado até desligar</option>

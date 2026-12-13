@@ -69,7 +69,9 @@ html[data-theme="light"] .os-ficha{--fg-accent:#b10e24;--fg-gold:#a77a1e;--fg-ok
 /* Como um perfil do Discord: a capa aparece inteira (sem escurecer), o retrato fica metade sobre ela
    e o nome, o nível e as informações ficam abaixo, já na ficha. */
 .fg-hero{--fg-pt:clamp(104px,13cqi,150px);position:relative;background:var(--os-win-bg);color:var(--os-win-ink);padding-bottom:18px;border-bottom:1px solid var(--os-win-line)}
-.fg-capa{position:relative;height:clamp(150px,22cqi,300px);overflow:hidden;background:#140b0d}
+/* Capa: altura = largura ÷ 4,5 (o formato da Ficha Oficial), entre 130 e 340 px. Assim o enquadramento
+   não muda ao esticar a janela. (Com aspect-ratio + altura mínima, a capa ficava mais larga que a tela no celular.) */
+.fg-capa{position:relative;height:clamp(130px,calc(100cqi / 4.5),340px);overflow:hidden;background:#140b0d}
 .fg-hero-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .fg-hero-img.is-art{object-position:50% 30%}
 .fg-capa::after{content:"";position:absolute;inset:auto 0 0;height:35%;background:linear-gradient(0deg,rgba(8,5,6,.28),transparent);pointer-events:none}
@@ -190,7 +192,7 @@ html[data-theme="light"] .os-ficha{--fg-accent:#b10e24;--fg-gold:#a77a1e;--fg-ok
 
 /* ---------- Cartas de habilidade ---------- */
 .fg-deck{display:grid;grid-template-columns:repeat(auto-fill,minmax(166px,1fr));gap:20px 16px;padding:6px 2px 10px}
-.fg-card{all:unset;box-sizing:border-box;position:relative;display:block;width:100%;aspect-ratio:172/248;border-radius:14px;overflow:hidden;cursor:pointer;background:linear-gradient(180deg,#1d1416,#0d090a);color:var(--fg-card-ink);box-shadow:0 14px 30px rgba(0,0,0,.4),inset 0 0 0 1px rgba(217,180,90,.3);transition:transform .4s cubic-bezier(.2,.9,.22,1),box-shadow .4s;animation:fg-deal .6s cubic-bezier(.2,.9,.22,1) both}
+.fg-card{all:unset;box-sizing:border-box;position:relative;display:block;width:100%;aspect-ratio:172/248;border-radius:14px;overflow:hidden;cursor:pointer;background:linear-gradient(180deg,var(--fg-cd-1,#1d1416),var(--fg-cd-2,#0d090a));color:var(--fg-card-ink);box-shadow:0 14px 30px rgba(0,0,0,.4),inset 0 0 0 1px var(--fg-cd-borda,rgba(217,180,90,.3));transition:transform .4s cubic-bezier(.2,.9,.22,1),box-shadow .4s;animation:fg-deal .6s cubic-bezier(.2,.9,.22,1) both}
 .fg-card:hover{transform:translateY(-10px) rotate(-1.5deg);box-shadow:0 26px 50px rgba(0,0,0,.55),inset 0 0 0 1px rgba(217,180,90,.55)}
 .fg-card::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.15) 48%,transparent 62%);transform:translateX(-120%);transition:transform .8s ease;pointer-events:none}
 .fg-card:hover::after{transform:translateX(120%)}
@@ -214,16 +216,16 @@ html[data-theme="light"] .os-ficha{--fg-accent:#b10e24;--fg-gold:#a77a1e;--fg-ok
 .fg-card.is-active .fg-card-tag{background:var(--fg-accent);color:var(--fg-accent-ink)}
 .fg-card-cost{position:absolute;right:9px;top:7px;z-index:2;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#0d090a;border:1.5px solid #d9b45a;color:#d9b45a;font:700 11px/1 Inter,sans-serif}
 .fg-card-lock{position:absolute;left:50%;top:23%;z-index:2;transform:translate(-50%,-50%);display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:rgba(0,0,0,.78);color:#fff;font:800 11px/1 Inter,sans-serif;letter-spacing:.1em;white-space:nowrap}
-.fg-card-star{position:absolute;right:10px;top:calc(47% - 28px);z-index:2;color:#d9b45a}
+.fg-card-star{position:absolute;right:10px;top:calc(47% - 28px);z-index:2;color:var(--fg-cd-ouro,#d9b45a)}
 .fg-card-star svg{width:18px;height:18px}
 .fg-card-body{position:absolute;left:11px;right:11px;top:calc(47% + 9px);display:flex;flex-direction:column;gap:5px}
 .fg-card-body b{font:700 14px/1.15 Cinzel,"Playfair Display",Georgia,serif}
 .fg-card-body small{font:400 12px/1.4 Inter,sans-serif;color:var(--fg-card-muted);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .fg-card-tiers{position:absolute;left:11px;right:11px;bottom:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
-.fg-card-tiers i{height:4px;border-radius:2px;background:#3a2d30}
+.fg-card-tiers i{height:4px;border-radius:2px;background:var(--fg-cd-linha,#3a2d30)}
 .fg-card-tiers i.on{background:var(--fg-accent)}
 .fg-card-tiers i.fixo{background:#5a4a2a}
-.fg-card-src{position:absolute;left:9px;bottom:20px;font:700 9px/1 Inter,sans-serif;letter-spacing:.12em;color:#d9b45a;text-transform:uppercase}
+.fg-card-src{position:absolute;left:9px;bottom:20px;font:700 9px/1 Inter,sans-serif;letter-spacing:.12em;color:var(--fg-cd-ouro,#d9b45a);text-transform:uppercase}
 
 /* Mão (leque) */
 .fg-fan{--cw:164px;position:relative;height:290px;margin-top:6px}
@@ -242,13 +244,13 @@ html[data-theme="light"] .os-ficha{--fg-accent:#b10e24;--fg-gold:#a77a1e;--fg-ok
 .fg-items{display:flex;flex-wrap:wrap;gap:20px}
 .fg-icard{all:unset;box-sizing:border-box;display:block;flex:none;position:relative;width:210px;height:304px;padding:6px;border-radius:16px;background:var(--metal,linear-gradient(145deg,#d9dee3,#6b737c 45%,#b4bcc4 70%,#454b52));box-shadow:0 18px 40px rgba(0,0,0,.4);cursor:pointer;transition:transform .45s cubic-bezier(.2,.9,.22,1),box-shadow .45s;animation:fg-deal .6s cubic-bezier(.2,.9,.22,1) both}
 .fg-icard:hover{transform:translateY(-10px) rotate(-1deg);box-shadow:0 30px 60px rgba(0,0,0,.55)}
-.fg-icard-in{display:block;position:relative;height:100%;border-radius:11px;overflow:hidden;background:linear-gradient(180deg,#191214,#0c090a);color:#f4ede6;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.fg-icard-in{display:block;position:relative;height:100%;border-radius:11px;overflow:hidden;background:linear-gradient(180deg,var(--fg-cd-1,#191214),var(--fg-cd-2,#0c090a));color:var(--fg-card-ink,#f4ede6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
 .fg-icard-in::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.15) 48%,transparent 62%);transform:translateX(-120%);transition:transform .85s ease;pointer-events:none}
 .fg-icard:hover .fg-icard-in::after{transform:translateX(120%)}
 .fg-icard-art{display:block;position:relative;height:42%;overflow:hidden}
 .fg-icard-art img{width:100%;height:100%;object-fit:cover;filter:grayscale(.6) contrast(1.15) brightness(.8);display:block}
 .fg-icard-art img.is-own{filter:none}
-.fg-icard-art::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#191214,transparent 60%)}
+.fg-icard-art::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--fg-cd-1,#191214),transparent 60%)}
 .fg-icard-tag{position:absolute;left:9px;top:9px;z-index:2;max-width:56%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:4px 7px;border-radius:5px;background:rgba(0,0,0,.65);font:800 9.5px/1 Archivo,Inter,sans-serif;font-stretch:110%;letter-spacing:.09em}
 .fg-icard:not(:has(.fg-icard-mat)) .fg-icard-tag{max-width:72%}
 /* Tipo e metal dividem a linha: o tipo fica inteiro e o metal usa o espaço que sobrar (nome completo na gaveta). */
@@ -260,11 +262,11 @@ html[data-theme="light"] .os-ficha{--fg-accent:#b10e24;--fg-gold:#a77a1e;--fg-ok
 .fg-icard-qty{position:absolute;right:9px;top:9px;z-index:2;display:grid;place-items:center;min-width:30px;height:30px;padding:0 7px;border-radius:999px;background:#0d090a;border:1.5px solid #d9b45a;color:#d9b45a;font:700 13px/1 Inter,sans-serif}
 .fg-icard-body{padding:10px 12px 0;display:flex;flex-direction:column;gap:4px}
 .fg-icard-body b{font:700 15px/1.15 Cinzel,"Playfair Display",Georgia,serif}
-.fg-icard-body small{font:500 12px/1.35 Inter,sans-serif;color:#c3b5b8;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.fg-icard-body small{font:500 12px/1.35 Inter,sans-serif;color:var(--fg-card-muted,#c3b5b8);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .fg-icard-foot{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-direction:column;gap:8px}
 .fg-icard-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.fg-icard-stats span{display:flex;flex-direction:column;gap:3px;padding:7px 9px;border-radius:8px;background:rgba(255,255,255,.06)}
-.fg-icard-stats small{font:700 9px/1 Inter,sans-serif;letter-spacing:.14em;color:#a99a9d}
+.fg-icard-stats span{display:flex;flex-direction:column;gap:3px;padding:7px 9px;border-radius:8px;background:var(--fg-cd-caixa,rgba(255,255,255,.06))}
+.fg-icard-stats small{font:700 9px/1 Inter,sans-serif;letter-spacing:.14em;color:var(--fg-card-muted,#a99a9d)}
 .fg-icard-stats b{font:400 20px/1 Anton,Impact,sans-serif}
 .fg-icard-res{display:flex;align-items:center;gap:5px;font:700 9px/1 Inter,sans-serif;letter-spacing:.14em;color:#a99a9d}
 .fg-icard-res i{width:13px;height:13px;border-radius:3px;background:rgba(255,255,255,.12)}
@@ -925,3 +927,33 @@ html[data-motion="reduce"] .os-ficha .fg-name,html[data-fg-efeitos="off"] .os-fi
 .fgt-sw{display:block;height:30px;border-radius:8px;border:1px solid rgba(128,128,128,.28)}
 .fgt-sw.is-metal{box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(0,0,0,.25)}
 .fgt-pref{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px;padding:11px 12px;border-radius:12px;border:1px solid var(--os-win-line);font-size:12.5px}
+
+
+/* ==========================================================================
+   13/12/2026 · Capa e retrato na primeira página; cartas no tema da ficha
+   ========================================================================== */
+.fg-portrait-troca{position:relative;z-index:1;display:block;width:100%;height:100%;border-radius:50%;cursor:pointer}
+.fg-portrait-cam{position:absolute;inset:6px;display:grid;place-items:center;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;opacity:0;transition:opacity .2s;pointer-events:none}
+.fg-portrait-cam svg{width:28%;height:28%}
+.fg-portrait-troca:hover .fg-portrait-cam,.fg-portrait-troca:focus-within .fg-portrait-cam{opacity:1}
+@media (hover:none){.fg-portrait-cam{inset:auto auto 4% 4%;width:30px;height:30px;opacity:1;background:rgba(0,0,0,.62);border:1.5px solid rgba(255,255,255,.6)}.fg-portrait-cam svg{width:16px;height:16px}}
+.fg-vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.fgc-ret{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.fgc-ret-img{width:84px;height:84px;flex:none;display:grid;place-items:center;border-radius:50%;overflow:hidden;background:var(--os-win-soft);box-shadow:0 0 0 2px var(--fg-accent);font:400 34px/1 Anton,Impact,sans-serif;color:var(--os-win-ink)}
+.fgc-ret-img img{width:100%;height:100%;object-fit:cover}
+.fgc-ed{position:relative;overflow:hidden;border-radius:10px;border:1px solid var(--os-win-line);background:#140b0d;cursor:grab;touch-action:none;user-select:none}
+.fgc-ed img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.fgc-ed.is-arrastando{cursor:grabbing}
+.fgc-ed.is-arrastando .fgc-dica{opacity:0}
+.fgc-dica{position:absolute;left:8px;bottom:8px;padding:4px 9px;border-radius:999px;background:rgba(0,0,0,.62);color:#fff;font:600 11px/1.2 Inter,sans-serif;pointer-events:none;transition:opacity .2s}
+.fgc-ed.is-vazia{display:grid;place-items:center;padding:10px;text-align:center;cursor:default;background:var(--os-win-soft);font-size:12px;color:var(--os-win-muted)}
+.fg-btn.is-off{opacity:.45;pointer-events:none}
+
+/* Cartas (Poderes, Magia, Bênçãos e Arsenal) acompanham o tema: tema.js põe as cores em --fg-cd-*.
+   Sem tema próprio, ficam como sempre (escuras). Nas ativas, a tinta da arte padrão usa o destaque. */
+.os-ficha[data-fg-cartas] .fg-card.is-active .fg-card-art:not(.is-own)::after{background:var(--fg-cd-tinta)}
+.os-ficha[data-fg-cartas] .fg-card-cost,.os-ficha[data-fg-cartas] .fg-icard-qty{background:var(--fg-cd-2);border-color:var(--fg-cd-ouro);color:var(--fg-cd-ouro)}
+.os-ficha[data-fg-cartas="claro"] .fg-card:hover{box-shadow:0 26px 50px rgba(40,25,10,.3),inset 0 0 0 1px var(--fg-cd-borda)}
+.os-ficha[data-fg-cartas="claro"] .fg-card,.os-ficha[data-fg-cartas="claro"] .fg-icard{box-shadow:0 12px 26px rgba(40,25,10,.18),inset 0 0 0 1px var(--fg-cd-borda)}
+.os-ficha[data-fg-cartas="claro"] .fg-icard-res i{background:rgba(0,0,0,.12)}
+.os-ficha[data-fg-cartas="claro"] .fg-card-vaga-mais{border-color:rgba(0,0,0,.35);color:var(--fg-card-ink)}

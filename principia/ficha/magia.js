@@ -129,7 +129,7 @@
           ${bloq ? `<p class="fg-note fg-note--warn">${nomeCirculo(k)} acima do círculo atual (${Number(mg.circle) || 0}º) ou do nível exigido: ainda não dá para conjurar.</p>` : ''}
           ${CM.detalhe(dd, { acoes: botoes })}
           <div class="fg-actions">
-            <label class="fg-btn fg-btn--sm" style="cursor:pointer">${capa.propria ? 'Trocar a capa' : 'Pôr uma imagem na capa'}<input type="file" accept="image/*" data-a="magia-capa" data-id="${esc(sp.id)}" hidden></label>
+            <label class="fg-btn fg-btn--sm" style="cursor:pointer">${capa.propria ? 'Trocar a capa' : 'Pôr uma imagem na capa'}<input type="file" accept="image/*,.heic,.heif" data-a="magia-capa" data-id="${esc(sp.id)}" hidden></label>
             ${capa.propria ? `<button class="fg-btn fg-btn--sm fg-btn--ghost" type="button" data-a="magia-capa-tirar" data-id="${esc(sp.id)}">Voltar à capa padrão</button>` : ''}
           </div>
         </div>

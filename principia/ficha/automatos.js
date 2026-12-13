@@ -122,7 +122,7 @@
           </div>
           ${v ? `<div class="fg-var-item">${v.description ? `<p>${esc(v.description)}</p>` : ''}${statsChassi(M, v)}${(v.traits || []).length ? `<ul class="fg-var-tracos">${v.traits.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}${habilidadesChassi(M, v, est)}</div>` : ''}
           <label class="fg-field"><span>Notas</span><textarea data-a="campo" data-vivo data-path="${p}.notes" rows="3" placeholder="Função, materiais, módulos, reparos…">${esc(x.notes || '')}</textarea></label>
-          <div class="fg-actions"><label class="fg-btn fg-btn--sm" style="cursor:pointer">${x.image ? 'Trocar a imagem' : 'Pôr uma imagem'}<input type="file" accept="image/*" data-a="auto-img" data-id="${esc(x.id)}" hidden></label>${x.image ? `<button class="fg-btn fg-btn--sm fg-btn--ghost" type="button" data-a="auto-img-tirar" data-id="${esc(x.id)}">Tirar a imagem</button>` : ''}</div>
+          <div class="fg-actions"><label class="fg-btn fg-btn--sm" style="cursor:pointer">${x.image ? 'Trocar a imagem' : 'Pôr uma imagem'}<input type="file" accept="image/*,.heic,.heif" data-a="auto-img" data-id="${esc(x.id)}" hidden></label>${x.image ? `<button class="fg-btn fg-btn--sm fg-btn--ghost" type="button" data-a="auto-img-tirar" data-id="${esc(x.id)}">Tirar a imagem</button>` : ''}</div>
         </div>
         <div class="fg-drawer-foot"><button class="fg-btn fg-btn--danger" type="button" data-a="auto-remover" data-id="${esc(x.id)}">Remover autômato</button></div>`;
     };

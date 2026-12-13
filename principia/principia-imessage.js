@@ -591,7 +591,7 @@
         <div class="on-actions"><button class="os-btn os-btn--primary" type="submit">${editar ? 'Salvar alterações' : 'Criar perfil'}</button></div>
       </form>`;
     }
-    const botaoFoto = (rotulo, attr) => `<label class="os-btn os-btn--primary im-foto-escolher">${rotulo}<input type="file" accept="image/*" ${attr} class="im-foto-input"${M.enviandoFoto ? ' disabled' : ''}></label>`;
+    const botaoFoto = (rotulo, attr) => `<label class="os-btn os-btn--primary im-foto-escolher">${rotulo}<input type="file" accept="image/*,.heic,.heif" ${attr} class="im-foto-input"${M.enviandoFoto ? ' disabled' : ''}></label>`;
     const CAMERA = '<svg class="os-svg" viewBox="0 0 24 24"><path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3v10H4z"/><circle cx="12" cy="13" r="3.4"/></svg>';
     function telaPerfil() {
       const p = perfilAtual();
@@ -603,7 +603,7 @@
             ${avatar(p, 'im-av--g')}
             <span class="im-foto-btn" aria-hidden="true">${M.enviandoFoto ? '<span class="on-spin"></span>' : CAMERA}</span>
             <span class="os-vh">Escolher foto de perfil</span>
-            <input type="file" accept="image/*" data-im-foto class="im-foto-input"${M.enviandoFoto ? ' disabled' : ''}>
+            <input type="file" accept="image/*,.heic,.heif" data-im-foto class="im-foto-input"${M.enviandoFoto ? ' disabled' : ''}>
           </label>
           <div class="im-foto-acoes">
             ${botaoFoto(p.foto ? 'Trocar foto' : 'Escolher foto', 'data-im-foto')}
@@ -855,7 +855,7 @@
       const criado = det.criado_em ? new Date(det.criado_em).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
       const admin = det.sou_admin && det.ativo;
       return `<div class="im-contato-corpo">
-          ${admin ? `<label class="im-foto-edit" title="Trocar a foto do grupo">${avatarGrupo(det, 'im-av--xg')}<span class="im-foto-btn" aria-hidden="true">${M.enviandoFoto ? '<span class="on-spin"></span>' : CAMERA}</span><span class="os-vh">Trocar a foto do grupo</span><input type="file" accept="image/*" data-im-foto-grupo class="im-foto-input"${M.enviandoFoto ? ' disabled' : ''}></label>` : avatarGrupo(det, 'im-av--xg')}
+          ${admin ? `<label class="im-foto-edit" title="Trocar a foto do grupo">${avatarGrupo(det, 'im-av--xg')}<span class="im-foto-btn" aria-hidden="true">${M.enviandoFoto ? '<span class="on-spin"></span>' : CAMERA}</span><span class="os-vh">Trocar a foto do grupo</span><input type="file" accept="image/*,.heic,.heif" data-im-foto-grupo class="im-foto-input"${M.enviandoFoto ? ' disabled' : ''}></label>` : avatarGrupo(det, 'im-av--xg')}
           ${admin && det.foto ? '<button class="im-link" type="button" data-im="tirar-foto-grupo">Remover foto do grupo</button>' : ''}
           ${admin ? `<form class="im-grupo-nome" data-im-form="renomear"><label class="os-vh" for="imGrupoNome">Nome do grupo</label><input id="imGrupoNome" name="nome" maxlength="60" required value="${esc(det.nome)}"><button class="os-btn" type="submit">Salvar</button></form>` : `<h3>${esc(det.nome)}</h3>`}
           <p class="im-contato-desde">Grupo · ${nItens(det.membros.length, 'participante', 'participantes')}${criado ? ' · criado em ' + esc(criado) : ''}</p>
@@ -912,24 +912,20 @@
       try { canalDig.send({ type: 'broadcast', event: 'digitando', payload: { perfil: M.perfil, nome: perfilAtual()?.nome || '', on } }); } catch {}
     }
 
-    /* Fotos: recorta no centro, reduz para 320 px e envia como WebP (ou JPEG). */
+    /* Fotos: recorta no centro, reduz para até 720 px e envia como WebP (ou JPEG). */
     async function prepararFoto(arquivo) {
-      if (!arquivo || !/^image\//.test(arquivo.type)) throw new Error('Escolha um arquivo de imagem.');
-      if (arquivo.size > 25 * 1024 * 1024) throw new Error('Essa imagem é grande demais (máximo de 25 MB).');
-      const img = await new Promise((ok, falha) => {
-        const i = new Image();
-        const url = URL.createObjectURL(arquivo);
-        i.onload = () => { URL.revokeObjectURL(url); ok(i); };
-        i.onerror = () => { URL.revokeObjectURL(url); falha(new Error('Não consegui abrir essa imagem.')); };
-        i.src = url;
-      });
-      const lado = Math.min(img.naturalWidth, img.naturalHeight);
+      // Abre com o leitor comum (principia-imagem.js): aceita HEIC do iPhone, arquivo sem tipo e fotos grandes.
+      const GI = window.GUIA_IMAGEM;
+      const img = await GI.abrir(arquivo);
+      const W = GI.largura(img), H = GI.altura(img);
+      const lado = Math.min(W, H);
       const tam = Math.min(720, lado);   // 720 px: nítida em tela cheia (era 320)
       const tela = document.createElement('canvas');
       tela.width = tela.height = tam;
       const g = tela.getContext('2d');
       g.imageSmoothingQuality = 'high';
-      g.drawImage(img, (img.naturalWidth - lado) / 2, (img.naturalHeight - lado) / 2, lado, lado, 0, 0, tam, tam);
+      g.drawImage(img, (W - lado) / 2, (H - lado) / 2, lado, lado, 0, 0, tam, tam);
+      img.close?.();
       const gerar = (tipo, q) => new Promise(ok => tela.toBlob(ok, tipo, q));
       let blob = await gerar('image/webp', .86);
       if (!blob || blob.type !== 'image/webp') blob = await gerar('image/jpeg', .86);

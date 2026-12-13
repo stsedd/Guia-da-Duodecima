@@ -622,7 +622,7 @@
         : tipo === 'compound' && sub ? `Legado composto · ${g.name} e ${sub.name}`
         : `Prole de ${g?.name || '—'} · ${M.isTriumvir(s.godId) ? 'Triúnviros' : (g?.group || '')}`;
       const banner = h.bannerUrl
-        ? `<img class="fg-hero-img" src="${FG.src(h.bannerUrl)}" alt="" style="object-position:${num(h.bannerPositionX ?? 50)}% ${num(h.bannerPositionY ?? 50)}%">`
+        ? `<img class="fg-hero-img" src="${FG.src(h.bannerUrl)}" alt="" style="${FG.estiloCapa ? FG.estiloCapa(h) : `object-position:${num(h.bannerPositionX ?? 50)}% ${num(h.bannerPositionY ?? 50)}%`}">`
         : `<img class="fg-hero-img is-art" src="${arteDe(s.godId)}" alt="">`;
       const retrato = h.portraitUrl ? `<img src="${FG.src(h.portraitUrl)}" alt="Retrato de ${esc(s.name)}">` : `<span class="fg-ini" aria-hidden="true">${esc(M.initials(s.name || '?'))}</span>`;
       const fama = M.fameTotal();
@@ -650,10 +650,10 @@
       return `<header class="fg-hero">
         <div class="fg-capa">
           ${banner}
-          <div class="fg-hero-tools">${S.rec?.temporaria ? '' : `<button class="fg-btn fg-btn--sm" type="button" data-a="aparencia">${ICO_TEMA}Tema</button>`}<button class="fg-btn fg-btn--sm" type="button" data-a="aba" data-aba="diario">${ICO.edit}Capa e retrato</button></div>
+          ${S.rec?.temporaria ? '' : `<div class="fg-hero-tools"><button class="fg-btn fg-btn--sm" type="button" data-a="aparencia">${ICO_TEMA}Tema</button><button class="fg-btn fg-btn--sm" type="button" data-a="imagens">${ICO.edit}Capa e retrato</button></div>`}
         </div>
         <div class="fg-hero-in">
-          <div class="fg-portrait">${retrato}<button class="fg-lvl" type="button" data-a="nivel-foco" title="Mudar o nível" aria-label="Nível ${s.level}: mudar">${s.level}</button></div>
+          <div class="fg-portrait">${S.rec?.temporaria ? retrato : `<label class="fg-portrait-troca" title="${h.portraitUrl ? 'Trocar o retrato' : 'Pôr um retrato'}">${retrato}<span class="fg-portrait-cam" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span class="fg-vh">${h.portraitUrl ? 'Trocar o retrato' : 'Pôr um retrato'}</span><input type="file" accept="image/*,.heic,.heif" data-a="img-historia" data-campo="portraitUrl" hidden></label>`}<button class="fg-lvl" type="button" data-a="nivel-foco" title="Mudar o nível" aria-label="Nível ${s.level}: mudar">${s.level}</button></div>
           <div class="fg-id">
             <span class="fg-kicker">${esc(kicker)}</span>
             <h1 class="fg-name">${esc(s.name || 'Sem nome')}</h1>
