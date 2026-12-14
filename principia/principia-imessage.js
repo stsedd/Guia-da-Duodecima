@@ -2456,7 +2456,26 @@
       if (fig && fig.getAttribute('src') && !fig.classList.contains('is-indisponivel')) {
         clearTimeout(cliqueBarra);
         verFoto(fig, fig.alt && fig.alt !== 'Figurinha' ? fig.alt.replace(/^Figurinha: /, '') : '');
-        document.querySelector('.im-foto-tela')?.classList.add('is-figurinha');
+        const tela = document.querySelector('.im-foto-tela');
+        tela?.classList.add('is-figurinha');
+        // Figurinha de jogador: dá para salvar direto daqui, como no WhatsApp.
+        const idFig = fig.dataset.figp;
+        if (tela && idFig && M.modo === 'perfil') {
+          const salva = figSalva(idFig);
+          const bt = document.createElement('button');
+          bt.type = 'button';
+          bt.className = 'im-foto-salvar';
+          bt.disabled = salva;
+          bt.textContent = salva ? 'Já está nas suas figurinhas' : 'Salvar nas minhas figurinhas';
+          bt.addEventListener('click', async ev => {
+            ev.stopPropagation();
+            bt.disabled = true; bt.textContent = 'Salvando…';
+            await salvarFig(idFig, true);
+            bt.textContent = figSalva(idFig) ? 'Salva em Figurinhas › Minhas' : 'Salvar nas minhas figurinhas';
+            bt.disabled = figSalva(idFig);
+          });
+          $('figure', tela)?.append(bt);
+        }
         return;
       }
       if (tipoPonteiro !== 'mouse' || e.detail > 1) { clearTimeout(cliqueBarra); return; }
@@ -2504,7 +2523,7 @@
       if (item) { e.preventDefault(); return menuItem(item, e.clientX, e.clientY); }
       const msg = bolha?.closest('.im-msg[data-msg]');
       if (msg && !e.target.closest('a, img.im-anexo-img') && msg.querySelector('[data-im="reagir"]') && !window.getSelection?.()?.toString()) {
-        e.preventDefault(); abrirBarra(Number(msg.dataset.msg));
+        e.preventDefault(); abrirBarra(Number(msg.dataset.msg), true);
       }
     });
     body.addEventListener('keydown', e => {

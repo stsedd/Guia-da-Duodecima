@@ -1568,6 +1568,8 @@
       if (openMenu) { closeMenus(true); return; }
       if (spot.classList.contains('is-open')) { closeSpot(); return; }
       if ($('#sidebar').classList.contains('open')) { $('#sidebar').classList.remove('open'); $('#scrim').classList.remove('show'); return; }
+      // Esc fecha primeiro o que está aberto dentro da janela (menus, barras, visualizadores do iMessage).
+      if (document.querySelector('.im-reagir-barra, .im-pop, .im-figcria, .im-foto-tela, .im-figs:not([hidden])')) return;
       const top = WM.topmost();
       if (top && top.id !== 'reader' && !typing) WM.close(top.id);
     }

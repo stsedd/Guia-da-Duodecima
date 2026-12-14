@@ -599,3 +599,8 @@ html[data-theme="light"] .im-autor[class*="im-cor-"]{filter:none}
 .im-bolha-meta .im-editada{font-size:inherit}
 .im-resp.is-editando{box-shadow:inset 3px 0 0 #53bdeb}
 .im-resp.is-editando b{color:#53bdeb}
+
+.im-foto-salvar{all:unset;box-sizing:border-box;cursor:pointer;padding:11px 18px;border-radius:999px;background:var(--os-red,#c8172c);color:#fff;font:600 14px/1.2 var(--os-font-ui,Inter,sans-serif);box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.im-foto-salvar:hover:not(:disabled){filter:brightness(1.1)}
+.im-foto-salvar:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.im-foto-salvar:disabled{cursor:default;background:rgba(255,255,255,.14)}
