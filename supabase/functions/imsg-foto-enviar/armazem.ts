@@ -23,8 +23,10 @@ export const admin = createClient(Deno.env.get('SUPABASE_URL')!, chaveDeServico(
 });
 
 const env = (k: string) => (Deno.env.get(k) || '').trim();
-const conta = env('R2_ACCOUNT_ID');
-const balde = env('R2_BUCKET_NAME');
+// Conta e bucket não são segredos (aparecem no próprio endereço do R2): ficam aqui como padrão.
+// Só as duas chaves (R2_ACCESS_KEY_ID e R2_SECRET_ACCESS_KEY) precisam estar nos segredos.
+const conta = env('R2_ACCOUNT_ID') || '55d87afe1cc1e3200afa604bd78d41df';
+const balde = env('R2_BUCKET_NAME') || 'duodecima-imessage';
 const ponto = (env('R2_ENDPOINT') || (conta ? `https://${conta}.r2.cloudflarestorage.com` : '')).replace(/\/+$/, '');
 const r2 = env('R2_ACCESS_KEY_ID') && env('R2_SECRET_ACCESS_KEY') && balde && ponto
   ? new AwsClient({ accessKeyId: env('R2_ACCESS_KEY_ID'), secretAccessKey: env('R2_SECRET_ACCESS_KEY'), service: 's3', region: 'auto' })
