@@ -144,7 +144,10 @@ export async function tratar(req: Request, d: Deps): Promise<Response> {
   if (!jogador) return json(h, 401, { erro: 'Entre com o Discord para usar figurinhas.', codigo: 'sessao' });
 
   const tipo = req.headers.get('content-type') || '';
-  if (tipo.startsWith('multipart/form-data')) return criar(req, d, h, jogador);
+  if (tipo.startsWith('multipart/form-data')) {
+    if (d.provedor === 'r2' && !d.r2Ativo) return json(h, 503, { erro: 'Criar figurinhas está desligado no momento.', codigo: 'desligado' });
+    return criar(req, d, h, jogador);
+  }
   return ler(req, d, h, jogador);
 }
 

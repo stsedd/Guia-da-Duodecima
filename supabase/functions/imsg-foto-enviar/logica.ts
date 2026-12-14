@@ -19,6 +19,7 @@ export type Provedor = 'supabase' | 'r2';
 export type Deps = {
   origem: string;
   provedor: Provedor;
+  r2Ativo?: boolean;
   usuario(token: string): Promise<string | null>;
   rpc(fn: string, args: Record<string, unknown>): Promise<Resultado<any>>;
   guardar(provedor: Provedor, chave: string, bytes: Uint8Array, mime: string, upsert: boolean): Promise<{ error: { message?: string; statusCode?: string | number } | null }>;
@@ -130,6 +131,7 @@ export async function tratar(req: Request, d: Deps): Promise<Response> {
   const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
   const jogador = token ? await d.usuario(token).catch(() => null) : null;
   if (!jogador) return json(h, 401, { erro: 'Entre com o Discord para enviar fotos.', codigo: 'sessao' });
+  if (d.provedor === 'r2' && d.r2Ativo === false) return json(h, 503, { erro: 'O envio de fotos está desligado no momento.', codigo: 'desligado' });
 
   const tamanho = Number(req.headers.get('content-length') || 0);
   if (tamanho > LIMITE_PEDIDO) return json(h, 413, { erro: 'A foto passou de 300 KB.', codigo: 'grande' });

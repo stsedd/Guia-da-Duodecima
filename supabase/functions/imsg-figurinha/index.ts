@@ -2,12 +2,12 @@
 // Implantação: "Verify JWT" desligado (a sessão é validada aqui, com auth.getUser, e o pré-voo
 // CORS precisa passar sem token).
 import { tratar } from './logica.ts';
-import { admin, guardar, remover, assinar, usuario, provedorNovo, r2Ativo } from './armazem.ts';
+import { admin, guardar, remover, assinar, usuario, prepararR2 } from './armazem.ts';
 
-Deno.serve(req => tratar(req, {
+Deno.serve(async req => tratar(req, {
   origem: 'https://stsedd.github.io',
-  provedor: provedorNovo,
-  r2Ativo,
+  provedor: 'r2',
+  r2Ativo: await prepararR2().catch(() => false),
   usuario,
   rpc: (fn, args) => admin.rpc(fn, args),
   guardar,

@@ -1,14 +1,12 @@
-// Guia da Duodécima · iMessage · onde as fotos ficam (usado pelas duas Edge Functions).
+// Guia da Duodécima · iMessage · onde as fotos e figurinhas ficam.
 //
-// (Cópia em imsg-foto-enviar/, imsg-foto-ler/ e imsg-figurinha/: cada função é implantada sozinha.
-//  A versão de imsg-figurinha aceita, além disso, Cache-Control longo e assinatura com data fixa.)
-// - Cloudflare R2 (API compatível com S3, assinatura SigV4 pelo aws4fetch) quando os segredos
-//   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME (e R2_ENDPOINT, opcional)
-//   existem nas Edge Functions. Acesso só servidor a servidor e por URL assinada: o bucket fica
-//   privado e não precisa de CORS (a foto entra no site por <img>).
-// - Supabase Storage (bucket privado "duodecima-imessage") enquanto o R2 não estiver ligado, e
-//   sempre para as fotos que já foram para lá.
-// A chave de serviço e as chaves do R2 ficam só nas variáveis do servidor.
+// (Cópia idêntica em imsg-foto-enviar/, imsg-foto-ler/ e imsg-figurinha/: cada função é implantada sozinha.)
+// - Tudo novo vai para o Cloudflare R2 (API compatível com S3, assinatura SigV4 pelo aws4fetch).
+//   As duas chaves vêm dos segredos das funções (R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY) ou, se
+//   não estiverem lá, do Vault do banco (r2_access_key_id / r2_secret_access_key), lidas pela
+//   função imsg_r2_credenciais (só service_role). Sem as chaves, o envio fica desligado (nada cai
+//   no Supabase). O bucket é privado; leitura só por URL assinada.
+// - Supabase Storage (bucket privado "duodecima-imessage"): só leitura do que foi para lá antes.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { AwsClient } from 'npm:aws4fetch@1.0.20';
 
@@ -29,11 +27,31 @@ const env = (k: string) => (Deno.env.get(k) || '').trim();
 const conta = env('R2_ACCOUNT_ID') || '55d87afe1cc1e3200afa604bd78d41df';
 const balde = env('R2_BUCKET_NAME') || 'duodecima-imessage';
 const ponto = (env('R2_ENDPOINT') || (conta ? `https://${conta}.r2.cloudflarestorage.com` : '')).replace(/\/+$/, '');
-const r2 = env('R2_ACCESS_KEY_ID') && env('R2_SECRET_ACCESS_KEY') && balde && ponto
-  ? new AwsClient({ accessKeyId: env('R2_ACCESS_KEY_ID'), secretAccessKey: env('R2_SECRET_ACCESS_KEY'), service: 's3', region: 'auto' })
-  : null;
-export const r2Ativo = !!r2;
-export const provedorNovo: 'supabase' | 'r2' = r2 ? 'r2' : 'supabase';
+let r2: AwsClient | null = null;
+let tentouEm = 0;
+// Carrega as chaves uma vez por instância (nova tentativa a cada 30 s enquanto faltarem).
+export async function prepararR2(): Promise<boolean> {
+  if (r2) return true;
+  if (Date.now() - tentouEm < 30000) return false;
+  tentouEm = Date.now();
+  let id = env('R2_ACCESS_KEY_ID'), segredo = env('R2_SECRET_ACCESS_KEY');
+  if (!id || !segredo) {
+    const { data } = await admin.rpc('imsg_r2_credenciais');
+    id = String(data?.id || '').trim(); segredo = String(data?.segredo || '').trim();
+  }
+  if (id && segredo && balde && ponto) r2 = new AwsClient({ accessKeyId: id, secretAccessKey: segredo, service: 's3', region: 'auto' });
+  return !!r2;
+}
+// Confere se as chaves abrem o bucket (para o teste de instalação).
+export async function testarR2(): Promise<{ ok: boolean; status?: number }> {
+  if (!(await prepararR2())) return { ok: false };
+  const r = await r2!.fetch(`${ponto}/${encodeURIComponent(balde)}?list-type=2&max-keys=1`, { method: 'GET' });
+  return { ok: r.ok, status: r.status };
+}
+export async function baixarSupabase(chave: string): Promise<Uint8Array | null> {
+  const { data, error } = await admin.storage.from(BUCKET_SUPABASE).download(chave);
+  return error || !data ? null : new Uint8Array(await data.arrayBuffer());
+}
 const urlR2 = (chave: string) => `${ponto}/${encodeURIComponent(balde)}/${chave.split('/').map(encodeURIComponent).join('/')}`;
 
 export async function guardar(provedor: 'supabase' | 'r2', chave: string, bytes: Uint8Array, mime: string, upsert: boolean, cache = 'private, max-age=300') {
