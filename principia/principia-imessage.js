@@ -130,6 +130,8 @@
       conversas: [], grupos: [],
       fixadas: [],               // [{ conversa, grupo, em }] do perfil atual (14/12/2026)
       figsMinhas: null,          // figurinhas salvas da conta: [{ id, largura, altura, minha, em }]
+      silenciadas: [],           // [{ conversa, grupo }] do perfil atual: sem notificação nem tremor
+      msgsFixadas: [],           // mensagens fixadas da conversa aberta (até 3, para todos)
       tipo: 'dm',                // conversa aberta: 'dm' (a dois) ou 'grupo'
       conversa: null, msgs: [], mais: false, carregandoMsgs: false,
       grupoDet: null,            // participantes do grupo aberto
@@ -287,8 +289,9 @@
       const [dms, grupos, fixadas] = await Promise.all([
         rpc('imsg_conversas_de', { perfil: M.perfil }),
         rpc('imsg_grupos_de', { perfil: M.perfil }).catch(() => []),
-        rpc('imsg_fixadas_de', { perfil: M.perfil }).catch(() => M.fixadas)   // falhou: mantém o que já estava na tela
-      ]);
+        rpc('imsg_fixadas_de', { perfil: M.perfil }).catch(() => M.fixadas),   // falhou: mantém o que já estava na tela
+        rpc('imsg_silenciadas_de', { perfil: M.perfil }).catch(() => M.silenciadas)
+      ]).then(([a, b, c, d]) => { M.silenciadas = Array.isArray(d) ? d : []; silCache.set(M.perfil, { em: Date.now(), l: M.silenciadas }); return [a, b, c]; });
       M.conversas = dms || [];
       M.grupos = grupos || [];
       M.fixadas = Array.isArray(fixadas) ? fixadas : [];
@@ -308,7 +311,7 @@
         if (M.conversa !== id) return;
         M.mais = lote.length >= 60;
         M.msgs = antes ? [...lote, ...M.msgs] : lote;
-        await carregarReacoes(id, tipo).catch(() => {});
+        await Promise.all([carregarReacoes(id, tipo).catch(() => {}), antes ? null : carregarMsgsFixadas(id, tipo)]);
       } finally { M.carregandoMsgs = false; }
     }
     /* ---------------------------------------------------------------- reações */
@@ -387,6 +390,7 @@
         msg.querySelector('[data-im="responder"]') ? `<button type="button" data-im="responder" data-id="${id}">Responder</button>` : '',
         msg.querySelector('[data-im="figp-salvar"]') ? `<button type="button" data-im="figp-salvar" data-fig="${esc(msg.querySelector('[data-im="figp-salvar"]').dataset.fig)}">Salvar figurinha</button>` : '',
         texto && !texto.startsWith('⟦') && navigator.clipboard ? `<button type="button" data-im="copiar" data-id="${id}">Copiar texto</button>` : '',
+        M.modo === 'perfil' && m && !m.apagada && m.tipo !== 'sistema' ? `<button type="button" data-im="fixar-msg" data-id="${id}" data-fixar="${msgFixada(id) ? '0' : '1'}">${msgFixada(id) ? 'Desafixar mensagem' : 'Fixar mensagem'}</button>` : '',
         msg.querySelector('[data-im="apagar"]') ? `<button type="button" class="is-perigo" data-im="apagar" data-id="${id}">Apagar para todos</button>` : ''
       ].join('');
       if (!pode && !acoes) return;
@@ -546,6 +550,7 @@
         <div class="im-lista" role="list">${adm ? listaAdm() : listaPerfil()}</div>
         <footer class="im-side-foot">
           ${adm ? '' : `<button class="os-btn os-btn--ghost" type="button" data-im="perfil">${svg('user')}Meu perfil: foto, status e chave</button>`}
+          ${adm ? '' : botaoNotificacoes()}
           <a class="im-discord" href="${esc(A.IMESSAGE_DISCORD || '#')}" target="_blank" rel="noopener noreferrer">Canal antigo no Discord ↗</a>
         </footer>`;
     }
@@ -563,7 +568,7 @@
       return `<button class="im-item${c.id === M.conversa && M.tipo === 'dm' && M.tela === 'conversa' ? ' is-atual' : ''}${c.nao_lidas && !c.bloqueei ? ' is-nova' : ''}" type="button" role="listitem" data-im="abrir" data-id="${esc(c.id)}">
           ${avatar(c.outro)}
           <span class="im-item-txt"><b>${esc(c.outro.nome)}</b><small>${dig ? '<i class="im-digitando-txt">digitando…</i>' : `${c.bloqueada ? '<i>Bloqueada</i> · ' : ''}${c.ultima?.minha && !c.ultima.apagada ? tiques(estadoVisto(c.ultima.id, { lida_ate: c.outro_lida_ate || 0, entregue_ate: c.outro_entregue_ate || 0 })) : ''}${esc(previa(c))}`}</small></span>
-          <span class="im-item-meta"><small>${fixadaEm('dm', c.id) ? ICONE_PIN : ''}${esc(quando(c.ultima?.em || c.ultima_em, true))}</small>${reacNova(c.id)}${c.nao_lidas && !c.bloqueei ? `<em class="im-n">${c.nao_lidas > 99 ? '99+' : c.nao_lidas}</em>` : ''}</span>
+          <span class="im-item-meta"><small>${ehSilenciada('dm', c.id) ? ICONE_MUDO : ''}${fixadaEm('dm', c.id) ? ICONE_PIN : ''}${esc(quando(c.ultima?.em || c.ultima_em, true))}</small>${reacNova(c.id)}${c.nao_lidas && !c.bloqueei ? `<em class="im-n">${c.nao_lidas > 99 ? '99+' : c.nao_lidas}</em>` : ''}</span>
         </button>`;
     }
     function itemGrupo(g) {
@@ -571,9 +576,76 @@
       return `<button class="im-item${g.id === M.conversa && M.tipo === 'grupo' && M.tela === 'conversa' ? ' is-atual' : ''}${g.nao_lidas ? ' is-nova' : ''}${g.ativo ? '' : ' is-inativo'}" type="button" role="listitem" data-im="abrir-grupo" data-id="${esc(g.id)}">
           ${avatarGrupo(g)}
           <span class="im-item-txt"><b>${esc(g.nome)}</b><small>${dig.length ? `<i class="im-digitando-txt">${esc(dig.length === 1 ? dig[0] + ' está digitando…' : dig.length + ' pessoas digitando…')}</i>` : previaGrupo(g)}</small></span>
-          <span class="im-item-meta"><small>${fixadaEm('grupo', g.id) ? ICONE_PIN : ''}${esc(quando(g.ultima?.em || g.ultima_em, true))}</small>${reacNova(g.id)}${g.nao_lidas ? `<em class="im-n">${g.nao_lidas > 99 ? '99+' : g.nao_lidas}</em>` : ''}</span>
+          <span class="im-item-meta"><small>${ehSilenciada('grupo', g.id) ? ICONE_MUDO : ''}${fixadaEm('grupo', g.id) ? ICONE_PIN : ''}${esc(quando(g.ultima?.em || g.ultima_em, true))}</small>${reacNova(g.id)}${g.nao_lidas ? `<em class="im-n">${g.nao_lidas > 99 ? '99+' : g.nao_lidas}</em>` : ''}</span>
         </button>`;
     }
+    /* Silenciar (14/12/2026): por perfil e conversa. Silenciada não notifica o aparelho nem treme com
+       "chamar atenção"; o contador de não lidas continua. */
+    const silCache = new Map();   // perfil → { em, l }
+    const ehSilenciada = (tipo, id, l = M.silenciadas) => !!l?.some(s => (tipo === 'grupo' ? s.grupo : s.conversa) === id);
+    async function silenciadaPara(perfil, tipo, id) {
+      let c = silCache.get(perfil);
+      if (!c || Date.now() - c.em > 60000) {
+        const l = await rpc('imsg_silenciadas_de', { perfil }).catch(() => c?.l || []);
+        c = { em: Date.now(), l: Array.isArray(l) ? l : [] };
+        silCache.set(perfil, c);
+      }
+      return ehSilenciada(tipo, id, c.l);
+    }
+    const ICONE_MUDO = '<svg class="os-svg im-mudo" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8.5a6 6 0 0 1 10.2-4.3M18 10.5c0 4.4 2 5.8 2 5.8H8"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/><path d="m3 3 18 18"/></svg>';
+    async function alternarSilencio(tipo, id) {
+      if (!id || M.modo !== 'perfil') return;
+      const silenciar = !ehSilenciada(tipo, id);
+      const antes = M.silenciadas;
+      M.silenciadas = silenciar ? [...antes, { conversa: tipo === 'grupo' ? null : id, grupo: tipo === 'grupo' ? id : null }]
+                                : antes.filter(x => (tipo === 'grupo' ? x.grupo : x.conversa) !== id);
+      renderLista(); renderContato($('.im-main', body)); renderStatus?.();
+      try {
+        const r = await rpc('imsg_silenciar', { perfil: M.perfil, conversa: tipo === 'grupo' ? null : id, grupo: tipo === 'grupo' ? id : null, silenciar });
+        if (Array.isArray(r)) M.silenciadas = r;
+        silCache.set(M.perfil, { em: Date.now(), l: M.silenciadas });
+        toast(silenciar ? 'Conversa silenciada: sem notificações e sem tremer a tela.' : 'Som e notificações de volta nesta conversa.');
+      } catch (err) { M.silenciadas = antes; toast(msgErro(err)); }
+      renderLista(); renderContato($('.im-main', body));
+    }
+    const botaoSilenciar = (tipo, id) => M.modo !== 'perfil' ? '' : `<button class="os-btn im-btn-fixar" type="button" data-im="silenciar" data-tipo="${tipo}" data-id="${esc(id)}" aria-pressed="${ehSilenciada(tipo, id)}">${ICONE_MUDO}${ehSilenciada(tipo, id) ? 'Reativar notificações' : 'Silenciar conversa'}</button>`;
+
+    /* Mensagens fixadas (14/12/2026): até 3 por conversa, para todos; faixa no topo da conversa. */
+    async function carregarMsgsFixadas(id = M.conversa, tipo = M.tipo) {
+      if (!id || M.modo !== 'perfil') { M.msgsFixadas = []; return; }
+      try {
+        const l = await rpc('imsg_msgs_fixadas_de', { perfil: M.perfil, conversa: tipo === 'grupo' ? null : id, grupo: tipo === 'grupo' ? id : null });
+        if (M.conversa === id) M.msgsFixadas = Array.isArray(l) ? l : [];
+      } catch { /* sem a migração: sem faixa */ }
+      renderFaixaFixadas();
+    }
+    let faixaIdx = 0;
+    function renderFaixaFixadas() {
+      const th = $('.im-thread', body);
+      if (!th || th.classList.contains('im-thread--adm')) return;
+      let f = $('.im-fixadas-faixa', th);
+      const l = M.msgsFixadas || [];
+      if (!l.length) { f?.remove(); return; }
+      if (!f) { f = document.createElement('button'); f.type = 'button'; f.className = 'im-fixadas-faixa'; f.dataset.im = 'ir-fixada'; $('.im-thread-head', th).after(f); }
+      faixaIdx = faixaIdx % l.length;
+      const x = l[faixaIdx];
+      const e = especial(semResposta(x.texto));
+      const t = e ? (e.tipo === 'chamar' ? 'Chamou a atenção' : 'Figurinha') : (semMarcas(semResposta(x.texto)).replace(/\s+/g, ' ').trim() || (x.foto ? '📷 Foto' : ''));
+      f.dataset.id = x.msg;
+      f.title = 'Ir para a mensagem fixada';
+      f.innerHTML = `${ICONE_PIN}<span><b>${l.length > 1 ? `Mensagem fixada ${faixaIdx + 1} de ${l.length}` : 'Mensagem fixada'}</b><small>${esc((M.tipo === 'grupo' ? (x.minha ? 'Você' : x.autor_nome || '?') + ': ' : '') + t)}</small></span>`;
+    }
+    const msgFixada = id => (M.msgsFixadas || []).some(x => x.msg === id);
+    async function fixarMsg(id, fixar) {
+      try {
+        const l = await rpc('imsg_fixar_msg', { perfil: M.perfil, mensagem: id, grupo: M.tipo === 'grupo', fixar });
+        M.msgsFixadas = Array.isArray(l) ? l : M.msgsFixadas;
+        faixaIdx = 0;
+        renderFaixaFixadas();
+        toast(fixar ? 'Mensagem fixada no topo da conversa, para todos.' : 'Mensagem desafixada.');
+      } catch (err) { toast(msgErro(err)); }
+    }
+
     /* Conversas fixadas: ficam no topo, na ordem em que foram fixadas. */
     const fixadaEm = (tipo, id) => M.fixadas.find(f => (tipo === 'grupo' ? f.grupo : f.conversa) === id)?.em || null;
     const ICONE_PIN = '<svg class="os-svg im-pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l-1 6 3 3v1H7v-1l3-3-1-6Z"/><path d="M12 14v6"/></svg>';
@@ -599,7 +671,8 @@
       const fix = !!fixadaEm(tipo, id);
       const m = document.createElement('div');
       m.className = 'im-pop'; m.setAttribute('role', 'menu');
-      m.innerHTML = `<button type="button" role="menuitem" data-im="fixar" data-tipo="${tipo}" data-id="${esc(id)}">${ICONE_PIN}${fix ? 'Desafixar conversa' : 'Fixar no topo'}</button>`;
+      m.innerHTML = `<button type="button" role="menuitem" data-im="fixar" data-tipo="${tipo}" data-id="${esc(id)}">${ICONE_PIN}${fix ? 'Desafixar conversa' : 'Fixar no topo'}</button>`
+        + `<button type="button" role="menuitem" data-im="silenciar" data-tipo="${tipo}" data-id="${esc(id)}">${ICONE_MUDO}${ehSilenciada(tipo, id) ? 'Reativar notificações' : 'Silenciar'}</button>`;
       body.append(m);
       const rb = body.getBoundingClientRect(), r = m.getBoundingClientRect();
       m.style.left = Math.max(6, Math.min(x - rb.left, rb.width - r.width - 6)) + 'px';
@@ -925,7 +998,7 @@
           <h3>${esc(c.outro.nome)}</h3>
           ${c.outro.recado ? `<p class="im-contato-recado">“${esc(c.outro.recado)}”</p>` : ''}
           ${desde ? `<p class="im-contato-desde">Nas suas conversas desde ${esc(desde)}</p>` : ''}
-          ${botaoFixar('dm', c.id)}
+          <div class="im-contato-botoes">${botaoFixar('dm', c.id)}${botaoSilenciar('dm', c.id)}</div>
           ${c.bloqueada && !c.bloqueei ? '<p class="im-contato-desde">Esta conversa está bloqueada.</p>' : `<button class="os-btn${c.bloqueei ? '' : ' on-btn-danger'}" type="button" data-im="bloquear">${c.bloqueei ? 'Desbloquear' : `Bloquear ${esc(c.outro.nome)}`}</button>`}
         </div>`;
     }
@@ -948,7 +1021,7 @@
           ${admin ? `<form class="im-grupo-nome" data-im-form="renomear"><label class="os-vh" for="imGrupoNome">Nome do grupo</label><input id="imGrupoNome" name="nome" maxlength="60" required value="${esc(det.nome)}"><button class="os-btn" type="submit">Salvar</button></form>` : `<h3>${esc(det.nome)}</h3>`}
           <p class="im-contato-desde">Grupo · ${nItens(det.membros.length, 'participante', 'participantes')}${criado ? ' · criado em ' + esc(criado) : ''}</p>
           ${det.ativo ? '' : '<p class="on-alert">Você não participa mais deste grupo.</p>'}
-          ${botaoFixar('grupo', g.id)}
+          <div class="im-contato-botoes">${botaoFixar('grupo', g.id)}${botaoSilenciar('grupo', g.id)}</div>
         </div>
         <section class="im-membros">
           <div class="im-membros-head"><h4>${nItens(det.membros.length, 'participante', 'participantes')}</h4>${det.ativo ? '<button class="os-btn os-btn--ghost" type="button" data-im="add-grupo">+ Adicionar</button>' : ''}</div>
@@ -1117,6 +1190,7 @@
       if (rolarPara === 'topo-mantido') box.scrollTop = box.scrollHeight - alturaAntes;
       else if (rolarPara === 'fim' || noFim) box.scrollTop = box.scrollHeight;
       carregarFotos();
+      renderFaixaFixadas();
     }
     function renderThreadAdm(main) {
       const c = admAtual();
@@ -1151,6 +1225,7 @@
       M.mais = false;
       M.leitura = null;
       M.reacoes = new Map();
+      M.msgsFixadas = [];
       M.addGrupo = false;
       if (tipo !== 'grupo' || M.grupoDet?.id !== id) M.grupoDet = null;
       M.contato = M.contato && innerWidth >= 1100;
@@ -1783,10 +1858,17 @@
       alvo.classList.remove('im-tremor', 'im-tremor-tela', 'im-pisca');
       void alvo.offsetWidth;
       alvo.classList.add(classe);
-      setTimeout(() => alvo.classList.remove(classe), 900);
+      setTimeout(() => alvo.classList.remove(classe), forte ? 1700 : 900);
       if (forte) {
-        try { navigator.vibrate?.([140, 70, 140, 70, 220]); } catch { /* sem vibração */ }
+        // Chamar atenção (14/12/2026): treme mais e por mais tempo, pisca a tela em vermelho, vibra
+        // forte (Android; o iPhone não deixa sites vibrarem) e toca o zumbido duas vezes.
+        const flash = document.createElement('div');
+        flash.className = 'im-chamado-flash';
+        document.body.append(flash);
+        setTimeout(() => flash.remove(), 1700);
+        try { navigator.vibrate?.([500, 120, 500, 120, 800, 150, 300, 80, 300, 80, 1000]); } catch { /* sem vibração */ }
         zumbido();
+        setTimeout(zumbido, 650);
       }
     }
     // Um "bzzz" curto, feito na hora (sem arquivo de som). Navegadores só tocam depois de algum clique na página.
@@ -1799,7 +1881,7 @@
         const t = ctx.currentTime;
         const g = ctx.createGain();
         g.gain.setValueAtTime(0.0001, t);
-        g.gain.exponentialRampToValueAtTime(0.12, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.2, t + 0.02);
         g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
         g.connect(ctx.destination);
         [[220, 0], [277, 0.12], [220, 0.24], [330, 0.36]].forEach(([f, d]) => {
@@ -1840,6 +1922,7 @@
       if (M.perfis.some(p => p.id === m.autor)) return; // fui eu (ou outro personagem meu)
       const onde = await ondeEsta(tipo === 'dm' ? m.conversa_id : m.grupo_id, tipo).catch(() => null);
       if (!onde) return;
+      if (await silenciadaPara(onde.perfil.id, tipo, onde.conversa.id).catch(() => false)) return;   // silenciada: nada
       const quem = tipo === 'dm' ? onde.conversa.outro?.nome : (M.grupoDet?.membros || []).find(x => x.id === m.autor)?.nome;
       const texto = tipo === 'dm'
         ? `${quem || 'Alguém'} está chamando a atenção de ${onde.perfil.nome} no iMessage!`
@@ -1890,7 +1973,7 @@
     function usarPerfil(id) {
       M.perfil = id;
       M.modo = 'perfil';
-      M.fixadas = [];
+      M.fixadas = []; M.silenciadas = [];
       gravarLocal(CHAVE_PERFIL, id);
       M.conversa = null; M.msgs = []; M.tela = 'lista'; M.menu = false; M.grupoDet = null;
       render();
@@ -1961,6 +2044,15 @@
         if (act === 'figp-cria-forma') { criador.forma = b.dataset.forma; criador.zoom = 1; criador.x = criador.y = 0; return desenharCriador(true); }
         if (act === 'figp-cria-salvar') return criarFig();
         if (act === 'fixar') { fecharMenuItem(); return alternarFixada(b.dataset.tipo === 'grupo' ? 'grupo' : 'dm', id); }
+        if (act === 'silenciar') { fecharMenuItem(); return alternarSilencio(b.dataset.tipo === 'grupo' ? 'grupo' : 'dm', id); }
+        if (act === 'fixar-msg') return fixarMsg(Number(id), b.dataset.fixar === '1');
+        if (act === 'ir-fixada') {
+          const n = Number(id);
+          if (M.msgsFixadas.length > 1) { faixaIdx = (faixaIdx + 1) % M.msgsFixadas.length; renderFaixaFixadas(); }
+          if (M.msgs.some(m => m.id === n)) irParaMsg(n); else toast('Essa mensagem é mais antiga: role a conversa para cima para carregar.');
+          return;
+        }
+        if (act === 'notificacoes') return alternarNotificacoes();
         if (act === 'contato') { M.contato = !M.contato; M.addGrupo = false; return renderContato($('.im-main', body)); }
         if (act === 'fechar-contato') { M.contato = false; M.addGrupo = false; return renderContato($('.im-main', body)); }
         if (act === 'tirar-foto') { if (confirm('Remover a foto de perfil?')) await tirarFoto(); return; }
@@ -2226,7 +2318,7 @@
       clearTimeout(tReac);
       tReac = setTimeout(async () => {
         if (M.modo === 'perfil' && M.tela === 'conversa' && M.conversa) {
-          await carregarReacoes().catch(() => {});
+          await Promise.all([carregarReacoes().catch(() => {}), carregarMsgsFixadas()]);
           if (WM.isOpen('imessage')) renderMsgs();
         }
         await carregarRecebidas(true).catch(() => {});
@@ -2279,7 +2371,7 @@
     function alvoResposta(el) {
       const bolha = el?.closest?.('.im-bolha');
       if (!bolha || !body.contains(bolha)) return null;
-      if (el.closest('a, button, input, textarea, .im-spoiler:not(.is-visto)')) return null;
+      if (el.closest('a, button, input, textarea, img.im-fig, .im-spoiler:not(.is-visto)')) return null;
       const msg = bolha.closest('.im-msg[data-msg]');
       return msg && msg.querySelector('[data-im="responder"]') ? Number(msg.dataset.msg) : null;
     }
@@ -2301,6 +2393,31 @@
         responderA(id);
       } else toqueAnt = id ? { id, t: agora, x: e.clientX, y: e.clientY } : null;
     });
+
+    // Clique (mouse) no balão: abre reações e ações, como segurar no celular. Espera um instante para
+    // não atrapalhar o duplo clique (que responde) nem quem está selecionando texto.
+    // Clique na figurinha: abre grande, como a foto de perfil.
+    let tipoPonteiro = 'mouse', cliqueBarra = 0, barraAntes = null;
+    body.addEventListener('pointerdown', e => { tipoPonteiro = e.pointerType || 'mouse'; }, true);
+    body.addEventListener('click', e => { barraAntes = $('.im-reagir-barra', body)?.closest('.im-msg')?.dataset.msg || null; }, true);
+    body.addEventListener('click', e => {
+      const fig = e.target.closest?.('.im-msgs img.im-fig');
+      if (fig && fig.getAttribute('src') && !fig.classList.contains('is-indisponivel')) {
+        clearTimeout(cliqueBarra);
+        verFoto(fig, fig.alt && fig.alt !== 'Figurinha' ? fig.alt.replace(/^Figurinha: /, '') : '');
+        document.querySelector('.im-foto-tela')?.classList.add('is-figurinha');
+        return;
+      }
+      if (tipoPonteiro !== 'mouse' || e.detail > 1) { clearTimeout(cliqueBarra); return; }
+      const bolha = e.target.closest?.('.im-msgs .im-bolha');
+      const msg = bolha?.closest('.im-msg[data-msg]');
+      if (!msg || e.target.closest('a, button, input, .im-spoiler:not(.is-visto)')) return;
+      if (window.getSelection?.()?.toString()) return;
+      if (barraAntes === msg.dataset.msg) return;          // clicou de novo no mesmo balão: só fecha
+      clearTimeout(cliqueBarra);
+      cliqueBarra = setTimeout(() => abrirBarra(Number(msg.dataset.msg), true), 230);
+    });
+    body.addEventListener('dblclick', () => clearTimeout(cliqueBarra), true);
 
     // Segurar (toque): no balão abre reações e ações; na lista abre o menu de fixar.
     // Depois de segurar, o navegador ainda manda um clique ao soltar o dedo: esse clique é engolido,
@@ -2380,18 +2497,125 @@
     body.addEventListener('click', revelar, true);
     body.addEventListener('keydown', revelar, true);
 
+
+    /* ---------------------------------------------------------------- notificações no aparelho (14/12/2026)
+       Web Push: com as notificações ligadas, as mensagens chegam mesmo com o site (ou o app instalado)
+       fechado. O service worker (principia-sw.js) só cuida disso: não guarda páginas em cache.
+       iPhone/iPad: só funciona com o Principia adicionado à Tela de Início (iOS 16.4 ou mais novo). */
+    var PUSH = { estado: 'carregando', reg: null, sub: null };   // var: o botão pode ser desenhado antes desta linha
+    const pushSuportado = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+    const ehIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    const instalado = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    const b64uParaBytes = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((t.length + 3) % 4)), c => c.charCodeAt(0));
+    function botaoNotificacoes() {
+      const e = PUSH?.estado || 'carregando';
+      if (e === 'sem-suporte' || e === 'carregando') return '';
+      const ligado = e === 'ligado';
+      const rotulo = e === 'ios-instalar' ? 'Notificações: instale o app' : e === 'negado' ? 'Notificações bloqueadas' : ligado ? 'Notificações ligadas' : 'Ativar notificações';
+      return `<button class="os-btn os-btn--ghost im-btn-notif${ligado ? ' is-ligado' : ''}" type="button" data-im="notificacoes" aria-pressed="${ligado}">${ICONE_SINO}${rotulo}</button>`;
+    }
+    async function prepararPush() {
+      if (!pushSuportado()) { PUSH.estado = ehIOS() && !instalado() ? 'ios-instalar' : 'sem-suporte'; return; }
+      try {
+        PUSH.reg = await navigator.serviceWorker.register('principia-sw.js', { scope: './' });
+        PUSH.sub = await PUSH.reg.pushManager.getSubscription();
+      } catch (err) { console.warn('[iMessage] service worker', err); PUSH.estado = 'sem-suporte'; return; }
+      PUSH.estado = Notification.permission === 'denied' ? 'negado' : PUSH.sub && Notification.permission === 'granted' ? 'ligado' : 'desligado';
+      // Inscrição já existente: garante que está na conta atual (troca de conta no mesmo aparelho).
+      if (PUSH.estado === 'ligado' && uid() && membro()) registrarInscricao(PUSH.sub).catch(() => {});
+    }
+    async function chavePublica() {
+      let k = await rpc('imsg_push_chave_publica').catch(() => null);
+      if (!k) {   // primeira vez no projeto: a função gera as chaves
+        await fetch(FN('imsg-push'), { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CFG.supabaseKey }, body: '{"acao":"preparar"}' }).catch(() => {});
+        k = await rpc('imsg_push_chave_publica').catch(() => null);
+      }
+      return k;
+    }
+    async function registrarInscricao(sub) {
+      const j = sub.toJSON();
+      await rpc('imsg_push_registrar', { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, agente: navigator.userAgent.slice(0, 200) });
+    }
+    async function alternarNotificacoes() {
+      if (PUSH.estado === 'ios-instalar') return toast('No iPhone, as notificações só funcionam com o Principia na Tela de Início: toque em Compartilhar › Adicionar à Tela de Início e abra por lá.');
+      if (PUSH.estado === 'sem-suporte') return toast('Este navegador não recebe notificações de sites.');
+      if (PUSH.estado === 'negado') return toast('As notificações foram bloqueadas para este site. Libere nas permissões do navegador (o cadeado ao lado do endereço) e tente de novo.');
+      try {
+        if (PUSH.estado === 'ligado') {
+          const ep = PUSH.sub?.endpoint;
+          await PUSH.sub?.unsubscribe().catch(() => {});
+          if (ep) await rpc('imsg_push_remover', { endpoint: ep }).catch(() => {});
+          PUSH.sub = null; PUSH.estado = 'desligado';
+          toast('Notificações desligadas neste aparelho.');
+        } else {
+          const perm = await Notification.requestPermission();
+          if (perm !== 'granted') { PUSH.estado = perm === 'denied' ? 'negado' : 'desligado'; renderLado(); return toast('Sem permissão, não dá para mandar notificações.'); }
+          const k = await chavePublica();
+          if (!k) throw new Error('As notificações ainda não estão prontas no servidor. Tente de novo em instantes.');
+          PUSH.reg = PUSH.reg || await navigator.serviceWorker.ready;
+          PUSH.sub = await PUSH.reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uParaBytes(k) });
+          await registrarInscricao(PUSH.sub);
+          PUSH.estado = 'ligado';
+          toast('Notificações ligadas neste aparelho. Conversas silenciadas não avisam.');
+        }
+      } catch (err) { toast(msgErro(err)); }
+      renderLado();
+    }
+    // Pedidos vindos da notificação: abrir uma conversa (com o perfil certo).
+    let pedidoAbrir = null;
+    try {
+      const q = new URLSearchParams(location.search);
+      const alvo = q.get('imsg');
+      if (alvo) {
+        const [t, id] = alvo.split(':');
+        pedidoAbrir = { tipo: t === 'grupo' ? 'grupo' : 'dm', id, perfil: q.get('perfil') };
+        q.delete('imsg'); q.delete('perfil');
+        history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
+      }
+    } catch {}
+    async function cumprirPedido() {
+      const p = pedidoAbrir;
+      if (!p || !uid() || !membro()) return;
+      pedidoAbrir = null;
+      try {
+        await A.openUtil('imessage', null);
+        if (!M.carregado) await carregarMeus();
+        if (p.perfil && M.perfis.some(x => x.id === p.perfil) && M.perfil !== p.perfil) {
+          M.perfil = p.perfil; M.modo = 'perfil'; M.fixadas = []; M.silenciadas = [];
+          gravarLocal(CHAVE_PERFIL, p.perfil);
+        }
+        M.modo = 'perfil';
+        await carregarConversas().catch(() => {});
+        await abrir(p.id, p.tipo);
+      } catch (err) { console.warn('[iMessage] abrir pela notificação', err); }
+    }
+    navigator.serviceWorker?.addEventListener('message', e => {
+      const d = e.data || {};
+      if (d.tipo === 'imsg-abrir' && d.imsg) {
+        const [t, id] = String(d.imsg).split(':');
+        pedidoAbrir = { tipo: t === 'grupo' ? 'grupo' : 'dm', id, perfil: d.perfil };
+        cumprirPedido();
+      } else if (d.tipo === 'imsg-reinscrever') {
+        PUSH.estado = 'desligado'; renderLado();
+      }
+    });
+    prepararPush().then(() => { if (WM.isOpen('imessage')) renderLado(); });
+
     /* ---------------------------------------------------------------- integração */
     let contaDe = undefined;
     window.addEventListener('duodecima:conta', () => {
       const quem = uid() && membro() ? uid() : null;
       if (quem !== contaDe) {
         contaDe = quem;
-        Object.assign(M, { carregado: false, perfis: [], livres: [], conversas: [], grupos: [], fixadas: [], conversa: null, tipo: 'dm', msgs: [], tela: 'lista', modo: 'perfil', menu: false, menuMais: false, grupoDet: null });
+        Object.assign(M, { carregado: false, perfis: [], livres: [], conversas: [], grupos: [], fixadas: [], silenciadas: [], msgsFixadas: [], conversa: null, tipo: 'dm', msgs: [], tela: 'lista', modo: 'perfil', menu: false, menuMais: false, grupoDet: null });
         M.adm = { conversas: [], grupos: [], conversa: null, tipo: 'dm', msgs: [], mais: false };
         body.innerHTML = '';
         atualizarSelo();
         ligarCanal();
-        if (quem) recarregarTudo();
+        if (quem) {
+          Promise.resolve(recarregarTudo()).catch(() => {}).finally(cumprirPedido);
+          if (PUSH.estado === 'ligado' && PUSH.sub) registrarInscricao(PUSH.sub).catch(() => {});
+        }
       }
       if (WM.isOpen('imessage')) render();
     });
