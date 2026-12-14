@@ -1,7 +1,8 @@
 /* ==========================================================================
    GUIA DA DUODÉCIMA · Notae (bloco de notas)
    - A janela Notae vira um caderno: várias notas, cada uma com cor, título
-     (a primeira linha) e data da última edição.
+     e data da última edição. O título é um campo próprio (14/12/2026), que
+     aparece também no topo da nota adesiva; sem ele, vale a primeira linha.
    - Qualquer nota pode ser fixada na área de trabalho como nota adesiva:
      dá para ter várias abertas ao mesmo tempo, arrastar, redimensionar e
      trocar a cor. No celular, as notas ficam só no caderno.
@@ -52,7 +53,8 @@
       if (agoraMesmo) fazer(); else { status('Salvando…'); timer = setTimeout(fazer, 300); }
     }
     const nota = id => D.notas.find(n => n.id === id) || null;
-    const titulo = n => (String(n.texto || '').split('\n').map(l => l.trim()).find(Boolean) || 'Nota sem título').slice(0, 48);
+    const LIMITE_TITULO = 60;
+    const titulo = n => (String(n.titulo || '').trim() || String(n.texto || '').split('\n').map(l => l.trim()).find(Boolean) || 'Nota sem título').slice(0, 48);
     const quando = iso => { try { return new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
     if (!nota(D.atual)) D.atual = D.notas[0]?.id || null;
 
@@ -73,8 +75,10 @@
             ${isMobile() ? '' : `<button class="os-btn os-btn--ghost nt-acao" type="button" data-nt="fixar">${atual.fixa ? 'Tirar da área de trabalho' : 'Fixar na área de trabalho'}</button>`}
             <button class="os-btn os-btn--ghost nt-acao nt-perigo" type="button" data-nt="excluir">Excluir</button>
           </div>
+          <label class="os-vh" for="osNotesTitulo">Título da nota</label>
+          <input id="osNotesTitulo" class="nt-titulo" type="text" placeholder="Título" maxlength="${LIMITE_TITULO}" autocomplete="off" value="${esc(atual.titulo || '')}">
           <label class="os-vh" for="osNotesText">Texto da nota</label>
-          <textarea id="osNotesText" class="nt-cor-${esc(atual.cor)}" placeholder="Escreva aqui… A primeira linha vira o título." maxlength="50000">${esc(atual.texto || '')}</textarea>` : '<p class="nt-vazio">Nenhuma nota. Crie a primeira em “Nova nota”.</p>'}
+          <textarea id="osNotesText" class="nt-cor-${esc(atual.cor)}" placeholder="Escreva aqui… Sem título, a primeira linha faz as vezes dele." maxlength="50000">${esc(atual.texto || '')}</textarea>` : '<p class="nt-vazio">Nenhuma nota. Crie a primeira em “Nova nota”.</p>'}
           <small class="nt-status" id="osNotesStatus" role="status">Salvo neste navegador.</small>
         </div>`;
     }
@@ -111,7 +115,19 @@
         salvar(true); renderCaderno(); renderFixas();
       }
     });
+    // Título: atualiza a lista do caderno e o topo da nota adesiva, se ela estiver na área de trabalho.
+    function mudarTitulo(n, valor, origem) {
+      n.titulo = String(valor || '').slice(0, LIMITE_TITULO); n.editada = agora();
+      const fixa = camada.querySelector(`[data-id="${CSS.escape(n.id)}"]`);
+      const campo = fixa?.querySelector('.nt-fixa-titulo');
+      if (campo && campo !== origem) campo.value = n.titulo;
+      fixa?.setAttribute('aria-label', 'Nota: ' + titulo(n));
+      const doCaderno = n.id === D.atual ? $('#osNotesTitulo') : null;
+      if (doCaderno && doCaderno !== origem) doCaderno.value = n.titulo;
+      atualizarItem(n); salvar();
+    }
     corpo.addEventListener('input', e => {
+      if (e.target.id === 'osNotesTitulo') { const n = nota(D.atual); if (n) mudarTitulo(n, e.target.value, e.target); return; }
       if (e.target.id !== 'osNotesText') return;
       const n = nota(D.atual);
       if (!n) return;
@@ -120,7 +136,9 @@
       if (fixa) fixa.value = n.texto;
       atualizarItem(n); salvar();
     });
-    corpo.addEventListener('focusout', e => { if (e.target.id === 'osNotesText') salvar(true); });
+    corpo.addEventListener('focusout', e => { if (e.target.id === 'osNotesText' || e.target.id === 'osNotesTitulo') salvar(true); });
+    // Enter no título leva para o texto.
+    corpo.addEventListener('keydown', e => { if (e.target.id === 'osNotesTitulo' && e.key === 'Enter') { e.preventDefault(); $('#osNotesText')?.focus(); } });
 
     /* ---------------------------------------------------------------- notas adesivas (área de trabalho) */
     const camada = document.createElement('div');
@@ -144,7 +162,7 @@
         return `<article class="nt-fixa nt-cor-${esc(n.cor)}" data-id="${esc(n.id)}" style="left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px" aria-label="Nota: ${esc(titulo(n))}">
           <header class="nt-fixa-topo" title="Arraste para mover">
             <button type="button" data-fx="cor" aria-label="Trocar a cor" title="Trocar a cor"><i></i></button>
-            <span class="nt-esp"></span>
+            <input class="nt-fixa-titulo" type="text" placeholder="Título" maxlength="${LIMITE_TITULO}" autocomplete="off" aria-label="Título da nota" value="${esc(n.titulo || '')}">
             <button type="button" data-fx="caderno" aria-label="Abrir no caderno (Notae)" title="Abrir no caderno">${svg('open')}</button>
             <button type="button" data-fx="nova" aria-label="Nova nota adesiva" title="Nova nota adesiva">${svg('quill')}</button>
             <button type="button" data-fx="fechar" aria-label="Tirar da área de trabalho (a nota continua no caderno)" title="Tirar da área de trabalho">${svg('close')}</button>
@@ -173,7 +191,7 @@
       if (!el) return;
       el.style.zIndex = String(++ordem);
       const topo = e.target.closest('.nt-fixa-topo');
-      if (!topo || e.target.closest('button') || e.button !== 0) return;
+      if (!topo || e.target.closest('button, input') || e.button !== 0) return;
       const n = nota(el.dataset.id);
       if (!n?.fixa) return;
       e.preventDefault();
@@ -205,12 +223,14 @@
     camada.addEventListener('input', e => {
       const el = e.target.closest('.nt-fixa');
       const n = nota(el?.dataset.id);
+      if (n && e.target.classList.contains('nt-fixa-titulo')) { mudarTitulo(n, e.target.value, e.target); return; }
       if (!n || e.target.tagName !== 'TEXTAREA') return;
       n.texto = e.target.value; n.editada = agora();
       if (n.id === D.atual) { const t = $('#osNotesText'); if (t && document.activeElement !== t) t.value = n.texto; }
       atualizarItem(n); salvar();
     });
-    camada.addEventListener('focusout', e => { if (e.target.tagName === 'TEXTAREA') salvar(true); });
+    camada.addEventListener('focusout', e => { if (e.target.tagName === 'TEXTAREA' || e.target.classList.contains('nt-fixa-titulo')) salvar(true); });
+    camada.addEventListener('keydown', e => { if (e.target.classList.contains('nt-fixa-titulo') && e.key === 'Enter') { e.preventDefault(); e.target.closest('.nt-fixa')?.querySelector('textarea')?.focus(); } });
 
     window.addEventListener('pagehide', () => salvar(true));
     window.addEventListener('resize', () => { clearTimeout(renderFixas._t); renderFixas._t = setTimeout(renderFixas, 200); });

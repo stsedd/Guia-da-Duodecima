@@ -7,6 +7,6 @@ O Guia consome o **Duodécima Core** como fonte canônica das regras compartilha
 ## Publicação
 Envie **o conteúdo desta pasta** para a raiz do repositório do Guia. O arquivo `index.html` já referencia os arquivos v2.4 e a pasta `assets/` local.
 
-## Ficha Oficial
-O Guia mantém os atalhos para:
-`https://stsedd.github.io/ficha-oficial-duodecima-rpg/`
+## Ficha
+A ficha dos jogadores é **Minhas Fichas**, dentro do próprio Guia (`principia/ficha/`). A Ficha Oficial antiga
+(`ficha-oficial-duodecima-rpg`) foi aposentada em 14/12/2026 e o Guia não aponta mais para ela.

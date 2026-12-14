@@ -48,13 +48,13 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wdth,wght@62..125,400..900&family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&family=UnifrakturMaguntia&display=swap">
   <!-- Design system do Guia: uma folha única no lugar das 13 camadas legadas do index.html.
        O HTML do conteúdo continua vindo do mesmo motor; só a apresentação muda. -->
-  <link rel="stylesheet" href="principia/guia-ds.css?v=9f93560f">
+  <link rel="stylesheet" href="principia/guia-ds.css?v=7e0c43eb">
   <!-- Duas camadas do motor injetam CSS próprio; estes marcadores (vazios) fazem com que elas
        pulem a injeção, porque o design system já cobre esses blocos. -->
   <style id="guide-stabilization-v251-styles"></style>
   <style id="lineage-core-v25-styles"></style>
   <!-- Camada Principia (interface de terminal). -->
-  <link rel="stylesheet" href="principia/principia.css?v=b42a8992">
+  <link rel="stylesheet" href="principia/principia.css?v=ea0bf94b">
   <link rel="stylesheet" href="principia/principia-online.css?v=3ac6552d">
   <link rel="stylesheet" href="principia/principia-imessage.css?v=0a47fff0">
   <link rel="stylesheet" href="principia/principia-termos.css?v=4567168a">
@@ -176,9 +176,9 @@
         <span class="os-side-handle" aria-hidden="true"></span>
         <div class="os-side-title">Nesta página <span id="osSideCount"></span></div>
         <nav class="os-secnav" id="sectionNav" aria-label="Seções da página"></nav>
-        <a class="os-side-cta" href="https://stsedd.github.io/ficha-oficial-duodecima-rpg/" target="_blank" rel="noopener noreferrer" aria-label="Crie sua ficha aqui (abre em nova aba)">
-          <span>FICHA OFICIAL</span><strong>Crie sua ficha aqui</strong><small>Monte e acompanhe seu personagem ↗</small>
-        </a>
+        <button class="os-side-cta" type="button" data-app="minhaficha">
+          <span>MINHAS FICHAS</span><strong>Sua ficha aqui</strong><small>Crie ou abra seu personagem</small>
+        </button>
       </aside>
       <div class="os-scroller" id="osScroller">
         <div class="core-fallback-notice" id="coreFallbackNotice" hidden role="status"><strong>Conteúdo local em uso.</strong><span>Algumas atualizações recentes podem não estar disponíveis enquanto o Core estiver indisponível.</span></div>
@@ -253,7 +253,7 @@
         <h3>Primeiros passos</h3>
         <ol>
           <li><strong>Entre com o Discord</strong> pelo selo no canto inferior esquerdo. Quem está no servidor da Duodécima entra como membro; no celular, o login abre o app do Discord para você autorizar.</li>
-          <li><strong>Crie ou traga a sua ficha</strong> em <strong>Criar ficha</strong>, na barra de cima, ou em <strong>Minhas Fichas</strong>. Dá para importar o JSON da Ficha Oficial: cada campo vai para o lugar certo.</li>
+          <li><strong>Crie ou traga a sua ficha</strong> em <strong>Criar ficha</strong>, na barra de cima, ou em <strong>Minhas Fichas</strong>. Dá para importar o JSON de uma ficha exportada antes: cada campo vai para o lugar certo.</li>
           <li><strong>Guarde a ficha na conta</strong> pelo selo ao lado do nome do personagem. Assim ela abre em qualquer aparelho e as mudanças sobem sozinhas.</li>
           <li><strong>Lance a fama</strong> na aba Roma da ficha ou em Minha Conta, com o link da mensagem no Discord. A <strong>Tabula Famae</strong> mostra o ranking da Legião.</li>
         </ol>
@@ -511,8 +511,8 @@
 <script src="principia/catalogo-magias.js?v=99f25b4b"></script>
 <script src="principia/magias-cartas.js?v=c8a3048b"></script>
 <script src="principia/guia-textos.js?v=a9b4731a"></script>
-<script src="principia/principia-estrutura.js?v=7f310945"></script>
-<script src="app-v24.js?v=86a6454f"></script>
+<script src="principia/principia-estrutura.js?v=d26433b1"></script>
+<script src="app-v24.js?v=e7ae6483"></script>
 <script src="guide-visual-v253.js?v=fc20b195"></script>
 
 <!-- O Core e as camadas editoriais enriquecem a cópia local em segundo plano. -->
@@ -555,17 +555,17 @@
 <script src="guide-editorial-v273.js?v=6ce1c6b6"></script>
 
 <!-- Camada Principia: área de trabalho, janelas, busca e celular. -->
-<script src="principia/principia.js?v=3a06b03d"></script>
-<script src="principia/principia-notas.js?v=8fdf52ce"></script>
+<script src="principia/principia.js?v=a85981d9"></script>
+<script src="principia/principia-notas.js?v=00b3b12f"></script>
 <!-- Ícones livres na área de trabalho (arrastar, grade ou livre). -->
 <script src="principia/principia-icones.js?v=f402ddb4"></script>
 <script src="principia/principia-papel.js?v=bb1a049b"></script>
 <!-- Minha Ficha: regras copiadas da Ficha Oficial (motor.js), dados do Core (dados.js) e as abas da ficha. -->
 <script src="principia/ficha/dados.js?v=a37f4553"></script>
 <script src="principia/ficha/efeitos.js?v=335f49ef"></script>
-<script src="principia/ficha/motor.js?v=5df1e3fa"></script>
+<script src="principia/ficha/motor.js?v=4ed1d90a"></script>
 <script src="principia/ficha/tema.js?v=2c4fa309"></script>
-<script src="principia/ficha/ficha.js?v=131ec4cc"></script>
+<script src="principia/ficha/ficha.js?v=d7982b20"></script>
 <script src="principia/ficha/geral.js?v=90584307"></script>
 <script src="principia/ficha/macros.js?v=bfb11207"></script>
 <script src="principia/ficha/poderes.js?v=15fce58d"></script>

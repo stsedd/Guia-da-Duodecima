@@ -7,24 +7,16 @@
   <meta name="description" content="Guia da Duodécima — sistema, combate, Roma, magia, Domus Memoriae, crafting e panteão da Legio XII Fulminata.">
   <title>Guia da Duodécima</title>
   <script>
-  /* O Guia novo (principia.html) é a entrada do site publicado. Esta página continua
-     como "Guia clássico" em index.html?classico. Fora do GitHub Pages (testes locais e
-     verificações automáticas do repositório) nada muda: o clássico abre direto. */
+  /* O Guia novo (principia.html) é a entrada do site publicado. Desde 14/12/2026 o Guia
+     clássico saiu do ar: no GitHub Pages esta página só redireciona (links antigos com
+     ?classico também). Fora dele (testes locais) o clássico ainda abre, porque a
+     principia.html usa o mesmo motor. */
   (function(){
     try{
       var l=location;
-      if(/\.github\.io$/i.test(l.hostname)&&!/[?&]classico(=|&|$)/.test(l.search)){
-        l.replace(l.pathname.replace(/index\.html$/i,'')+'principia.html'+l.search+l.hash);
+      if(/\.github\.io$/i.test(l.hostname)){
+        l.replace(l.pathname.replace(/index\.html$/i,'')+'principia.html'+l.search.replace(/([?&])classico(=[^&]*)?&?/,'$1').replace(/[?&]$/,'')+l.hash);
         return;
-      }
-      if(/[?&]classico(=|&|$)/.test(l.search)){
-        document.addEventListener('DOMContentLoaded',function(){
-          var bar=document.createElement('div');
-          bar.setAttribute('role','note');
-          bar.style.cssText='position:fixed;z-index:9999;left:50%;bottom:16px;transform:translateX(-50%);max-width:calc(100vw - 32px);display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;padding:10px 16px;border-radius:14px;background:#140507;color:#f8eff1;border:1px solid rgba(211,17,42,.6);box-shadow:0 12px 30px rgba(0,0,0,.45);font:600 13px/1.3 Inter,system-ui,sans-serif';
-          bar.innerHTML='<span>Esta é a versão clássica do Guia.</span><a href="principia.html" style="color:#fff;background:#a50009;padding:7px 12px;border-radius:9px;text-decoration:none">Abrir o Guia novo →</a>';
-          document.body.appendChild(bar);
-        });
       }
     }catch(_){}
   })();
@@ -115,7 +107,7 @@
 <script src="guide-magic-complete-v280.js?v=8d72bcfc"></script>
 <script src="guide-vulcano-v280.js?v=d60fa8b8"></script>
 <script src="guide-domus-v275.js?v=bde281e3"></script>
-<script src="app-v24.js?v=86a6454f"></script>
+<script src="app-v24.js?v=e7ae6483"></script>
 <script src="guide-visual-v253.js?v=fc20b195"></script>
 
 <!-- O Core e as camadas editoriais enriquecem a cópia local em segundo plano. -->

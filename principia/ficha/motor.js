@@ -1,9 +1,9 @@
 /* ==========================================================================
    GUIA DA DUODÉCIMA · Motor de regras da ficha
-   GERADO AUTOMATICAMENTE a partir de ficha-oficial-duodecima-rpg/app-v511.js
-   (Ficha Oficial v5.41.0, 2026-11-25): 227 declarações copiadas sem alteração,
-   na ordem original. Só as contas, sem tela: a ficha do Guia desenha por cima.
-   Não edite à mão; para atualizar, regenere a partir da Ficha Oficial.
+   Nasceu como cópia das contas da Ficha Oficial antiga (app-v511.js, v5.41.0,
+   2026-11-25). Desde 14/12/2026 a Ficha Oficial foi aposentada e este arquivo é
+   a fonte das regras da ficha: edite aqui. Só as contas, sem tela: a ficha do
+   Guia desenha por cima.
    ========================================================================== */
 (function () {
 'use strict';

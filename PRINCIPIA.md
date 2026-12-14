@@ -74,13 +74,12 @@ A fileira de abas no topo da janela do Guia saiu (repetia os menus da barra e os
 | `principia/principia-early.js` | Carrega antes do motor e faz a rolagem e o histórico funcionarem dentro da janela. |
 | `principia/principia.js` | Área de trabalho, janelas, menus, busca, Tabularium, tela do celular e inicialização. |
 | `principia/principia.css` | Visual da interface e ajustes do conteúdo dentro das janelas. |
-| `principia/ficha/motor.js` | Regras da ficha **copiadas sem alteração** da Ficha Oficial (227 funções de `app-v511.js`): contas, migração de JSON antigo, criação, descansos, rolagens. Gerado; não editar à mão. |
+| `principia/ficha/motor.js` | Regras da ficha: contas, migração de JSON antigo, criação, descansos, rolagens. Nasceu como cópia da Ficha Oficial antiga; desde 14/12/2026 é a fonte e é editado aqui. |
 | `principia/ficha/dados.js` | Lê o Duodécima Core (ou o `core-snapshot.json`) e converte para o formato do motor, com as funções de conversão e as regras-base da Ficha Oficial. |
 | `principia/ficha/ficha.js` | Janela Minhas Fichas: lista de fichas, armazenamento, importar/exportar JSON, versões, topo, capa, painel de recursos e abas. |
 | `principia/ficha/geral.js`, `poderes.js`, `arsenal.js`, `magia.js`, `companheiros.js`, `roma.js`, `diario.js`, `criacao.js` | Uma aba cada: Visão geral, Poderes (baralho), Arsenal (cartas de itens), Magia, Companheiros, Roma, Diário e a criação de personagem. |
 | `principia/ficha/ficha.css` | Visual da ficha (cartas, gavetas, animações, celular). |
 | `principia/ficha/nuvem.js` | Ficha na conta (Supabase): envio, recebimento, conflitos, versões na conta e imagens no Storage. |
-| `scripts/gerar-motor-ficha.html` | Ferramenta de manutenção: regenera o `motor.js` a partir da Ficha Oficial e compara com o atual. |
 | `principia/principia-online.js` + `principia-online.css` | Minha Conta, Tabula Famae, Praetorium e trava de Minhas Fichas para visitantes. |
 | `principia/online-config.js` | Endereço e chave pública do Supabase (vazio = modo visitante). |
 | `supabase/schema.sql` | Banco: tabelas, RLS, regras de fama e títulos, auditoria. |
@@ -138,7 +137,7 @@ A fileira de abas no topo da janela do Guia saiu (repetia os menus da barra e os
 
 - Quando o `index.html` ganhar uma camada nova de **JS**, replique a mesma linha no `principia.html`, na mesma posição. Camadas novas de **CSS** não entram na Principia: o visual equivalente vai para `principia/guia-ds.css`, na seção da página correspondente.
 - Para adotar a Principia como padrão, basta publicar o conteúdo de `principia.html` como `index.html`.
-- **Regras de Minhas Fichas:** mudanças de conteúdo (habilidades, deuses, itens, ajustes de estacas) chegam sozinhas pelo Core. Quando a **lógica** da Ficha Oficial mudar (novo `app-v5xx.js`), abra `scripts/gerar-motor-ficha.html` (no site publicado ou num servidor local), informe o arquivo e a versão, gere e compare. Se mudou, baixe o `motor.js`, substitua `principia/ficha/motor.js`, suba o `?v=` dele no `principia.html` e confira os números de alguns personagens contra a Ficha Oficial antes de publicar. Se a ferramenta avisar que alguma função sumiu ou que o código novo chama uma função de tela, a ficha do Guia precisa de ajuste antes.
+- **Regras de Minhas Fichas:** mudanças de conteúdo (habilidades, deuses, itens, ajustes de estacas) chegam sozinhas pelo Core. A lógica (contas, criação, descansos) fica em `principia/ficha/motor.js` e é editada ali: a Ficha Oficial antiga foi aposentada em 14/12/2026.
 - As preferências ficam no navegador de cada pessoa (`principia_wall`, `principia_motion`, `principia_boot`, `principia_wins`, `principia_seen`). A chave antiga `principia_music` não é mais lida.
 
 ## Pontos para validar

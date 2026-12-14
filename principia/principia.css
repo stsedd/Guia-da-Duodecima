@@ -264,7 +264,7 @@ html[data-theme="light"] .os-side-title span{color:#8a6528}
 .os-secnav .os-secnav-group::after{content:"";flex:1;height:1px;background:var(--os-win-line)}
 .os-secnav .os-secnav-group:first-child{margin-top:2px}
 html[data-theme="light"] .os-secnav .os-secnav-group{color:#8a6528}
-.os-side-cta{position:relative;display:block;margin-top:auto;padding:14px 14px 13px;border-radius:12px;text-decoration:none;color:#fff;background:linear-gradient(150deg,#c0101f,#7a0008 70%);box-shadow:0 10px 24px rgba(120,0,10,.28);overflow:hidden;transition:transform .25s var(--os-spring)}
+.os-side-cta{appearance:none;border:0;width:100%;text-align:left;cursor:pointer;font:inherit;position:relative;display:block;margin-top:auto;padding:14px 14px 13px;border-radius:12px;text-decoration:none;color:#fff;background:linear-gradient(150deg,#c0101f,#7a0008 70%);box-shadow:0 10px 24px rgba(120,0,10,.28);overflow:hidden;transition:transform .25s var(--os-spring)}
 .os-side-cta::after{content:"";position:absolute;right:-26px;bottom:-30px;width:110px;height:110px;background:url('../assets/principia/brand/mark-white-128.webp') center/contain no-repeat;opacity:.13;transform:rotate(-12deg)}
 .os-side-cta:hover{transform:translateY(-2px)}
 .os-side-cta span{display:block;font:700 9px/1 var(--os-font-ui);letter-spacing:.18em;color:#ffd5a0;margin-bottom:7px}
@@ -805,6 +805,9 @@ html[data-motion="reduce"] .os-reader .content .os-reveal{opacity:1;transform:no
 .nt-perigo{color:var(--os-red-hi)}
 .nt-editor textarea{flex:1;min-height:120px;resize:none;padding:14px;border:1px solid var(--os-win-line);border-radius:10px;background:var(--nt-c);color:var(--nt-ink);font:500 14px/1.6 var(--os-font-ui)}
 .nt-editor textarea:focus{outline:2px solid var(--os-focus);outline-offset:2px}
+.nt-editor .nt-titulo{padding:9px 12px;border:1px solid var(--os-win-line);border-radius:10px;background:transparent;color:var(--os-win-ink);font:700 16px/1.3 var(--os-font-ui)}
+.nt-editor .nt-titulo:focus{outline:2px solid var(--os-focus);outline-offset:2px}
+.nt-editor .nt-titulo::placeholder{color:var(--os-win-muted);font-weight:600}
 .nt-status,.nt-vazio{color:var(--os-win-muted)}
 .nt-cor-papiro{--nt-c:#f6e7b8;--nt-ink:#2b2010}
 .nt-cor-rosa{--nt-c:#f6cbd1;--nt-ink:#3a1219}
@@ -821,6 +824,10 @@ html[data-motion="reduce"] .os-reader .content .os-reveal{opacity:1;transform:no
 .nt-fixa-topo button:hover{opacity:1;background:rgba(0,0,0,.1)}
 .nt-fixa-topo button:focus-visible{outline:2px solid currentColor;opacity:1}
 .nt-fixa-topo .os-svg{width:14px;height:14px}
+.nt-fixa-titulo{flex:1;min-width:0;height:22px;margin:0 4px;padding:0 6px;border:0;border-radius:5px;background:transparent;color:inherit;font:700 12.5px/22px var(--os-font-ui);text-overflow:ellipsis;cursor:text}
+.nt-fixa-titulo::placeholder{color:inherit;opacity:.45;font-weight:600}
+.nt-fixa-titulo:hover{background:rgba(0,0,0,.06)}
+.nt-fixa-titulo:focus{outline:none;background:rgba(0,0,0,.1)}
 .nt-fixa-topo button[data-fx="cor"] i{width:12px;height:12px;border-radius:50%;background:currentColor;opacity:.55}
 .nt-fixa textarea{flex:1;min-height:0;resize:none;border:0;padding:10px 12px;background:transparent;color:inherit;font:500 13.5px/1.55 var(--os-font-ui)}
 .nt-fixa textarea:focus{outline:none}

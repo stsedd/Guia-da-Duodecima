@@ -584,7 +584,7 @@
             ${S.M ? `<button class="fg-btn" type="button" role="menuitem" data-a="exportar">Exportar JSON</button><button class="fg-btn" type="button" role="menuitem" data-a="cartao">Cartão para compartilhar</button>
             <button class="fg-btn" type="button" role="menuitem" data-a="versoes">Versões salvas</button>
             <button class="fg-btn" type="button" role="menuitem" data-a="aparencia">Tema da ficha</button>` : ''}
-            ${S.oficial.length ? `<button class="fg-btn" type="button" role="menuitem" data-a="oficial">Trazer da Ficha Oficial (${S.oficial.length})</button>` : ''}
+            ${S.oficial.length ? `<button class="fg-btn" type="button" role="menuitem" data-a="oficial">Trazer da ficha antiga (${S.oficial.length})</button>` : ''}
             <button class="fg-btn" type="button" role="menuitem" data-a="guia-ao-lado">Abrir o Guia ao lado</button>
             ${S.M ? `<button class="fg-btn fg-btn--danger" type="button" role="menuitem" data-a="excluir">Excluir esta ficha</button>` : ''}
           </div>
@@ -596,11 +596,11 @@
       return `<div class="fg-welcome">
         <span class="fg-seal" aria-hidden="true"></span>
         <h2>Sua ficha no Guia</h2>
-        <p>Crie um personagem do zero, importe o JSON exportado pela Ficha Oficial ou traga as fichas que já estão neste navegador. As contas são as mesmas da Ficha Oficial.</p>
+        <p>Crie um personagem do zero, importe um JSON de ficha ou traga as fichas da ficha antiga que ficaram neste navegador.</p>
         <div class="fg-actions" style="justify-content:center">
           <button class="fg-btn fg-btn--pri" type="button" data-a="nova">${ICO.plus}Criar personagem</button>
           <button class="fg-btn" type="button" data-a="importar">Importar JSON</button>
-          ${S.oficial.length ? `<button class="fg-btn" type="button" data-a="oficial">Trazer da Ficha Oficial (${S.oficial.length})</button>` : ''}
+          ${S.oficial.length ? `<button class="fg-btn" type="button" data-a="oficial">Trazer da ficha antiga (${S.oficial.length})</button>` : ''}
         </div>
         <p class="fg-muted" style="font-size:12.5px">${FG.nuvem?.ativa?.() ? 'Com a conta do Discord, a ficha fica salva na sua conta e abre em qualquer aparelho. Exportar o JSON continua sendo uma cópia de segurança extra.' : 'A ficha fica salva neste navegador, com cópias automáticas das últimas versões. Exportar o JSON continua sendo a cópia de segurança fora dele.'}</p>
       </div>`;
@@ -905,7 +905,7 @@
       a.download = `duodecima-${String(s.name || 'personagem').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'personagem'}.json`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-      toast('JSON exportado. Ele abre também na Ficha Oficial.');
+      toast('JSON exportado.');
     };
     acoes.excluir = async () => {
       S.menu = false; render();
@@ -942,12 +942,12 @@
       if (!item) return;
       const existe = S.lista.find(r => r.nome === item.nome);
       if (existe) {
-        const v = await FG.dialogo({ titulo: 'Já existe uma ficha com esse nome', texto: `${item.nome} já está no Guia. Substituir pela versão da Ficha Oficial ou trazer como outra ficha?`, botoes: [{ texto: 'Cancelar', v: null }, { texto: 'Trazer como outra', v: 'nova' }, { texto: 'Substituir', v: 'subst', pri: true }] });
+        const v = await FG.dialogo({ titulo: 'Já existe uma ficha com esse nome', texto: `${item.nome} já está no Guia. Substituir pela versão da ficha antiga ou trazer como outra ficha?`, botoes: [{ texto: 'Cancelar', v: null }, { texto: 'Trazer como outra', v: 'nova' }, { texto: 'Substituir', v: 'subst', pri: true }] });
         if (!v) return;
-        if (v === 'subst') { await substituirFicha(existe, item.data); toast(`${item.nome} atualizado com a Ficha Oficial.`); S.drawer = null; render(); return; }
+        if (v === 'subst') { await substituirFicha(existe, item.data); toast(`${item.nome} atualizado com a ficha antiga.`); S.drawer = null; render(); return; }
       }
       await adicionarFicha(item.data, 'oficial');
-      toast(`${item.nome} trazido da Ficha Oficial.`);
+      toast(`${item.nome} trazido da ficha antiga.`);
       S.drawer = null;
       render();
     };
@@ -1093,9 +1093,9 @@
     /* Gavetas gerais */
     FG.gavetas = FG.gavetas || {};
     FG.gavetas.oficial = c => `<div class="fg-drawer-body">
-      <div style="display:flex;justify-content:space-between;align-items:center"><span class="fg-kicker">Ficha Oficial</span><button class="fg-btn fg-btn--sm fg-btn--icon" type="button" data-a="fechar-gaveta" aria-label="Fechar">${ICO.close}</button></div>
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="fg-kicker">Ficha antiga</span><button class="fg-btn fg-btn--sm fg-btn--icon" type="button" data-a="fechar-gaveta" aria-label="Fechar">${ICO.close}</button></div>
       <h3>Trazer fichas deste navegador</h3>
-      <p class="fg-muted">A Ficha Oficial guarda os personagens neste mesmo navegador. Trazer faz uma cópia para o Guia; a Ficha Oficial não muda.</p>
+      <p class="fg-muted">A ficha antiga (Ficha Oficial) guardava os personagens neste mesmo navegador, e eles continuam aqui mesmo com ela fora do ar. Trazer faz uma cópia para o Guia; o original não muda.</p>
       <div class="fg-rows">${S.oficial.map((o, i) => `<div class="fg-row"><div class="fg-row-main"><b>${esc(o.nome)}</b><small>${esc(godDe(o.data.godId)?.name || (o.data.originType === 'mortal' ? 'Mortal da Névoa' : ''))} · nível ${num(o.data.level) || 1}</small></div><button class="fg-btn fg-btn--sm fg-btn--pri" type="button" data-a="trazer-oficial" data-i="${i}">Trazer</button></div>`).join('') || '<p class="fg-empty-line">Nenhuma ficha encontrada.</p>'}</div>
     </div>`;
     FG.gavetas.versoes = (c, d) => `<div class="fg-drawer-body">

@@ -121,7 +121,7 @@
   const OPENINGS = {
     personagem: () => `
 <div class="about-opening pg-opening"><span>ARCHIVVM · PERSONAGEM</span><h1>Character Archive.</h1><p>Tudo o que é preciso para criar um personagem e fazê-lo funcionar: poderes, origem, atributos, status, perícias, treinamento, talentos e as regras de mesa.</p></div>
-<aside class="sheet-cta-hero"><div><span>FICHA OFICIAL DA DUODÉCIMA</span><h2>Crie sua ficha aqui</h2><p>Monte seu personagem e acompanhe nível, prole, atributos, recursos, talentos, equipamentos e poderes em uma ficha integrada ao mesmo sistema do Guia.</p></div><a href="https://stsedd.github.io/ficha-oficial-duodecima-rpg/" target="_blank" rel="noopener noreferrer">ABRIR CRIADOR <b>↗</b></a></aside>
+<aside class="sheet-cta-hero"><div><span>MINHAS FICHAS</span><h2>Crie sua ficha aqui</h2><p>Monte seu personagem e acompanhe nível, prole, atributos, recursos, talentos, equipamentos e poderes em uma ficha integrada ao mesmo sistema do Guia.</p></div><button type="button" data-action="criar-ficha">CRIAR FICHA <b>+</b></button></aside>
 <div class="jump-grid">
 <a href="#poderes"><span>01</span><strong>Quem é seu personagem?</strong><small>Poderes, legado e reclamação.</small></a>
 <a href="#criacao"><span>02</span><strong>Como ele funciona?</strong><small>Atributos, status, descanso, perícias e talentos.</small></a>

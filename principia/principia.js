@@ -120,7 +120,6 @@
   const svg = (name, cls = 'os-svg') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${SVG[name] || ''}</svg>`;
 
   /* ---------- Apps ---------- */
-  const FICHA_URL = 'https://stsedd.github.io/ficha-oficial-duodecima-rpg/';
   /* Canal antigo do iMessage no Discord (o app agora é a janela "imessage"; o link fica dentro dela). */
   const IMESSAGE_URL = 'https://discord.com/channels/1498461819902234624/1498486495668080761';
   // ?v= muda quando os ícones mudam, para ninguém ficar com a imagem antiga no cache.
@@ -146,7 +145,6 @@
     tabularium: { kind: 'win', win: 'tabularium', title: 'Tabularium', art: ICON('tabularium'), tilt: 3 },
     mapa: { kind: 'menu', menu: 'mapas', title: 'Mapas', route: EST ? ['casa-do-lobo', 'mapa-acampamento'] : ['roma', 'mapa-acampamento'], art: ICON('mapa'), tilt: -2 },
     minhaficha: { kind: 'win', win: 'ficha', title: 'Minhas Fichas', short: 'Ficha', art: ICON('ficha'), tilt: -2 },
-    ficha: { kind: 'external', title: 'Ficha Oficial', href: FICHA_URL, glyph: 'book', tilt: 2 },
     imessage: { kind: 'win', win: 'imessage', title: 'iMessage', custom: 'phone', glyph: 'phone', tilt: -2 },
     notes: { kind: 'win', win: 'notes', title: 'Notae · Bloco de notas', short: 'Notae', glyph: 'quill', tilt: 0 },
     leiame: { kind: 'win', win: 'leiame', title: 'Leia-me', glyph: 'note', tilt: -3 },
@@ -1141,10 +1139,7 @@
         <button class="os-dd-item" type="button" role="menuitem" data-app="imessage">${svg('phone')}iMessage</button>
         <div class="os-dd-sep" role="separator"></div>
         <button class="os-dd-item" type="button" role="menuitem" data-action="desktop">${svg('desktop')}Mostrar área de trabalho</button>
-        <button class="os-dd-item" type="button" role="menuitem" data-action="reboot">${svg('power')}Reiniciar terminal</button>
-        <div class="os-dd-sep" role="separator"></div>
-        <a class="os-dd-item" role="menuitem" href="${FICHA_URL}" target="_blank" rel="noopener noreferrer">${svg('ext')}Ficha Oficial (antiga)<em>nova aba</em></a>
-        <a class="os-dd-item" role="menuitem" href="index.html?classico" target="_blank" rel="noopener">${svg('ext')}Guia clássico (antigo)<em>nova aba</em></a>`;
+        <button class="os-dd-item" type="button" role="menuitem" data-action="reboot">${svg('power')}Reiniciar terminal</button>`;
     }
     if (name === 'mapas') {
       const MAPAS = [['assets/mapa-acampamento.webp', 'Mapa do Acampamento'], ['assets/nazzano/mapa-nazzano.webp', 'Mapa de Nazzano'], ['assets/mapa-panteoes.webp', 'Influência dos panteões']];

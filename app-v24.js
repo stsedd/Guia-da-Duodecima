@@ -470,6 +470,23 @@
     buttons.forEach((b,i)=>{const active=i===activeSearchIndex;b.classList.toggle('is-active',active);b.setAttribute('aria-selected',active?'true':'false');});
     const active=buttons[activeSearchIndex];if(active){active.id=`search-result-${activeSearchIndex}`;search.setAttribute('aria-activedescendant',active.id);active.scrollIntoView({block:'nearest'});}
   }
+  // Pontuação da busca (14/12/2026). As cartas de kit são mais de 80% do índice; antes, só o título contava e
+  // cartas de deus ganhavam +1, então "vantagem" ou "sanidade" mostravam cartas de Aemulatio antes da regra.
+  // Agora: título exato ou começando pela busca vale muito; seções de regra pesam mais que magias, e magias
+  // mais que cartas de kit, e conta quantas vezes o termo aparece (até 10). Nas cartas ("Deus — Habilidade"),
+  // o título comparado é o da habilidade.
+  function searchScore(item,q,tokens,hay){
+    const card=!!(item.deity&&item.anchor!==item.deity);
+    const full=norm(item.title),own=card&&full.includes(' — ')?full.split(' — ').slice(1).join(' — '):full;
+    let score=tokens.reduce((n,t)=>n+(full.includes(t)?6:1),0);
+    if(own===q)score+=20;else if(own.startsWith(q))score+=8;else if(tokens.length>1&&full.includes(q))score+=6;
+    // Quantas vezes a busca inteira aparece (até 10): a seção que define a regra fala dela mais vezes.
+    let freq=0;for(let i=hay.indexOf(q);i>=0&&freq<10;i=hay.indexOf(q,i+q.length))freq++;
+    score+=freq;
+    if(!item.deity)score+=/^magia-/.test(item.anchor||'')?2:5;
+    else if(!card)score+=3;
+    return score;
+  }
   function doSearch(rawQuery){
     const q=norm(rawQuery.trim()); if(q.length<2){closeSearch();return;}
     const tokens=q.split(/\s+/).filter(Boolean);const found=[];
@@ -478,10 +495,13 @@
       const base=item.title+' '+item.text;
       if(item._hayDe!==base){item._hay=norm(base);item._hayDe=base;}
       const hay=item._hay;
-      if(tokens.every(t=>hay.includes(t))){const titleNorm=norm(item.title);let score=tokens.reduce((n,t)=>n+(titleNorm.includes(t)?6:1),0);if(item.deity)score+=1;found.push({...item,score});}
+      if(tokens.every(t=>hay.includes(t))){found.push({...item,score:searchScore(item,q,tokens,hay)});}
     }
     found.sort((a,b)=>b.score-a.score||a.title.localeCompare(b.title));
-    const limited=found.slice(0,30);results._items=limited;activeSearchIndex=-1;
+    // Um deus não toma a lista inteira: depois de 4 cartas do mesmo deus, as próximas descem para o fim.
+    const perDeity=new Map(),first=[],rest=[];
+    for(const x of found){const card=x.deity&&x.anchor!==x.deity;if(!card){first.push(x);continue;}const n=(perDeity.get(x.deity)||0)+1;perDeity.set(x.deity,n);(n<=4?first:rest).push(x);}
+    const limited=[...first,...rest].slice(0,30);results._items=limited;activeSearchIndex=-1;
     results.innerHTML=limited.length?limited.map((x,i)=>`<button class="search-result" role="option" aria-selected="false" data-result="${i}"><small>${escapeHtml(pages[x.page]?.title||x.page)}</small><b>${highlightSimple(x.title,rawQuery)}</b><span>${highlightSimple(searchSnippet(x,tokens),rawQuery)}</span></button>`).join(''):'<div class="search-empty">Nada encontrado.</div>';
     results.hidden=false;search.setAttribute('aria-expanded','true');
   }
