@@ -40,7 +40,7 @@ begin
     end if;
     return coalesce((select jsonb_agg(jsonb_build_object('msg', m.id, 'texto', m.texto, 'minha', m.autor = perfil,
                        'autor_nome', ap.nome, 'em', m.criada_em, 'foto', m.anexo_id is not null, 'por', pp.nome, 'fixada_em', f.fixada_em)
-                     order by f.fixada_em desc)
+                     order by f.fixada_em desc, f.id desc)
       from public.imsg_msgs_fixadas f join public.imsg_mensagens m on m.id = f.msg_id
       left join public.imsg_perfis ap on ap.id = m.autor left join public.imsg_perfis pp on pp.id = f.fixada_por
      where f.conversa_id = conversa and m.apagada_em is null), '[]'::jsonb);
@@ -49,7 +49,7 @@ begin
   if not found then raise exception 'Este grupo não é deste perfil.' using errcode = '42501'; end if;
   return coalesce((select jsonb_agg(jsonb_build_object('msg', m.id, 'texto', m.texto, 'minha', m.autor is not distinct from perfil,
                      'autor_nome', ap.nome, 'em', m.criada_em, 'foto', m.anexo_id is not null, 'por', pp.nome, 'fixada_em', f.fixada_em)
-                   order by f.fixada_em desc)
+                   order by f.fixada_em desc, f.id desc)
     from public.imsg_msgs_fixadas f join public.imsg_grupo_mensagens m on m.id = f.gmsg_id
     left join public.imsg_perfis ap on ap.id = m.autor left join public.imsg_perfis pp on pp.id = f.fixada_por
    where f.grupo_id = grupo and m.apagada_em is null and m.criada_em >= entrou), '[]'::jsonb);
@@ -81,12 +81,12 @@ begin
       insert into public.imsg_msgs_fixadas (grupo_id, gmsg_id, fixada_por) values (m_grupo, mensagem, perfil) on conflict do nothing;
       delete from public.imsg_msgs_fixadas f where f.id in (
         select x.id from public.imsg_msgs_fixadas x join public.imsg_grupo_mensagens gm on gm.id = x.gmsg_id
-         where x.grupo_id = m_grupo and gm.apagada_em is null order by x.fixada_em desc offset 3);
+         where x.grupo_id = m_grupo and gm.apagada_em is null order by x.fixada_em desc, x.id desc offset 3);
     else
       insert into public.imsg_msgs_fixadas (conversa_id, msg_id, fixada_por) values (m_conv, mensagem, perfil) on conflict do nothing;
       delete from public.imsg_msgs_fixadas f where f.id in (
         select x.id from public.imsg_msgs_fixadas x join public.imsg_mensagens im on im.id = x.msg_id
-         where x.conversa_id = m_conv and im.apagada_em is null order by x.fixada_em desc offset 3);
+         where x.conversa_id = m_conv and im.apagada_em is null order by x.fixada_em desc, x.id desc offset 3);
     end if;
   else
     delete from public.imsg_msgs_fixadas f where (grupo and f.gmsg_id = mensagem) or (not grupo and f.msg_id = mensagem);
@@ -267,17 +267,23 @@ grant execute on function public.imsg_push_destinos(text, bigint) to service_rol
 grant execute on function public.imsg_push_resultado(uuid[], uuid[]) to service_role;
 
 -- Gatilho: avisa a Edge Function (pg_net, sem esperar resposta). Falhas aqui nunca impedem a mensagem.
+-- (new.tipo só existe nas mensagens de grupo: lido por to_jsonb, senão o gatilho quebra as conversas a dois.)
 create or replace function public.imsg_push_gatilho()
 returns trigger language plpgsql security definer set search_path = '' as $$
-declare codigo text;
+declare codigo text; tipo text;
 begin
-  if TG_TABLE_NAME = 'imsg_grupo_mensagens' and new.tipo = 'sistema' then return new; end if;
   begin
+    if TG_TABLE_NAME = 'imsg_grupo_mensagens' then
+      if to_jsonb(new)->>'tipo' = 'sistema' then return new; end if;
+      tipo := 'grupo';
+    else
+      tipo := 'dm';
+    end if;
     select decrypted_secret into codigo from vault.decrypted_secrets where name = 'imsg_push_codigo' limit 1;
     if codigo is not null and exists (select 1 from public.imsg_push_inscricoes limit 1) then
       perform net.http_post(
         url := 'https://ovgshjdzowyxagqxrtny.supabase.co/functions/v1/imsg-push',
-        body := jsonb_build_object('tipo', case when TG_TABLE_NAME = 'imsg_mensagens' then 'dm' else 'grupo' end, 'id', new.id),
+        body := jsonb_build_object('tipo', tipo, 'id', new.id),
         headers := jsonb_build_object('Content-Type', 'application/json', 'x-codigo', codigo),
         timeout_milliseconds := 10000);
     end if;

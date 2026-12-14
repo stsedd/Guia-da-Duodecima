@@ -196,3 +196,11 @@ As regras vêm do documento-mestre:
   - usa o mesmo armazenamento e a mesma cota das fotos (R2 quando as chaves estiverem nas funções; até lá, Supabase);
   - links assinados com data fixa por semana + arquivo com cache de 1 ano: cada aparelho baixa cada figurinha no máximo 1× por semana. No R2 cada link entra no teto mensal de leituras (9 mi, abaixo dos 10 mi gratuitos).
 - Testes: `node supabase/testes/figurinhas.test.mts` e `supabase/testes/imsg_figurinhas.sql`.
+
+## Atualização: fixar mensagem, silenciar e notificações no aparelho (14/12/2026)
+
+- Migração `20261214240000_duodecima_imsg_fixar_silenciar_push.sql` (aplicada).
+- **Mensagens fixadas:** até 3 por conversa, para todos (`imsg_fixar_msg`, `imsg_msgs_fixadas_de`).
+- **Silenciar:** por perfil e conversa (`imsg_silenciar`, `imsg_silenciadas_de`): sem push e sem tremor do "chamar atenção".
+- **Web Push:** service worker `principia-sw.js` (só notificações, sem cache); inscrições em `imsg_push_inscricoes`; gatilho com pg_net chama a Edge Function `imsg-push` (Verify JWT desligado, autorizada pelo código `imsg_push_codigo` do Vault). Chaves VAPID geradas pela própria função e guardadas no Vault (`imsg_vapid_publica` / `imsg_vapid_privada`). Criptografia própria com WebCrypto (`supabase/functions/imsg-push/webpush.ts`), testada em `supabase/testes/push.test.mts`.
+- iPhone/iPad: push só com o Principia na Tela de Início (iOS 16.4+). Vibração só no Android.
