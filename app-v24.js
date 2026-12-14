@@ -111,7 +111,7 @@
   }
 
   const TALENT_GROUPS={
-    combate:/ataque|duelista|campe[aã]o|mestre das armas|gambito|comandante|descuidado/i,
+    combate:/ataque|duelista|campe[aã]o|mestre das armas|gambito|comandante|descuidado|sentinela/i,
     defesa:/defensor|interceptador|resiliente|bruto|[áa]gil|escudos|corpo saud[aá]vel|dur[aá]vel/i,
     pericia:/expert|perito|l[ií]ngua de prata|pau pra toda obra|aumento de atributo/i,
     suporte:/curandeiro|chef|querido|inspirado/i,

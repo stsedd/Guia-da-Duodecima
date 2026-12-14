@@ -153,7 +153,7 @@
     const levels=core.system.talents.gainLevels;
     sec.innerHTML=sectionHead('MECÂNICAS · VII','Talentos','DOM')+`
       <article class="paper-card feature"><h3>Níveis de talento</h3><p>O personagem recebe talentos nos níveis <strong>${levels.join(', ')}</strong>. Por padrão um talento pode ser escolhido novamente, salvo quando o próprio talento disser o contrário.</p><div class="milestones">${levels.map(x=>`<span>${x}</span>`).join('')}</div></article>
-      <div class="talent-grid-full">${core.talents.talents.map(t=>`<article class="talent-card" data-talent-id="${esc(t.id)}" data-repeatable="${t.repeatable!==false}"><h3>${esc(t.name)}${t.minLevel>1?`<span>Nível ${t.minLevel}+</span>`:''}</h3><p>${esc(t.description)}${t.repeatable===false?' <strong>Este talento só pode ser escolhido uma vez.</strong>':''}</p></article>`).join('')}</div>`;
+      <div class="talent-grid-full">${core.talents.talents.map(t=>`<article class="talent-card" data-talent-id="${esc(t.id)}" data-repeatable="${t.repeatable!==false}"><h3>${esc(t.name)}${t.minLevel>1?`<span>Nível ${t.minLevel}+</span>`:''}</h3><p>${esc(t.description)}</p></article>`).join('')}</div>`;
   }
   function patchCombat(box,core){
     const sec=box.querySelector('#combate'); if(!sec)return;

@@ -2,7 +2,7 @@
   "manifest": {
     "core": "Duodécima Core",
     "schemaVersion": 2,
-    "contentVersion": "2026.12.14.1",
+    "contentVersion": "2026.12.14.2",
     "updatedAt": "2026-12-14",
     "status": "canonical-phase-2",
     "counts": {
@@ -31,6 +31,7 @@
       "kits": "data/kits.json"
     },
     "notes": [
+      "14/12: Sentinela deixa explícito que é reação (talentos.json).",
       "14/12: talentos novos Escultor de Poder, Escultor de Magia e Sentinela (talentos.json, nível 1, sem automação).",
       "13/12: erratas de habilidades em scripts/kits/erratas.cjs (aplicadas ao kits.json e no build): Persistência Brutal (Ruína uma vez por rodada), O Lobo de Marte (não acumula), Câmara Mortuária (HP temporário de 2× e 3× o nível), Presságio Celeste (texto de efeito separado) e O Último Aprendiz (escolha do Ensinamento). Magia: afinidade arcana não vale para estrangeiros, exceto com o kit de Trívia, sem legado (magia.json arcaneAffinity.foreignerExceptions).",
       "09/12: novos custos de Energia por espaço da árvore (H1 10, H2 20, H3 30, H4 40, H5 60, H6 75, H7 90, H8 105, H9 115, H10 130; exceções como 200 ficam). Magia: despertar dá +20 de Energia máxima e +5 a cada 5 níveis; afinidade arcana (Jano, Libitina, Trívia, Somnium) soma +20 e +7; HP de mágico 20 e +3 a cada 10 níveis; mágico evolui habilidades com estacas só até a segunda, passivas livres.",
@@ -666,7 +667,7 @@
         "id": "sentinela",
         "name": "Sentinela",
         "minLevel": 1,
-        "description": "Uma vez por rodada, quando uma criatura ao alcance de sua arma corpo a corpo tentar se afastar voluntariamente, pode realizar um ataque básico contra ela. Em acerto, a criatura não consegue se mover pra longe de você.",
+        "description": "Uma vez por rodada, como reação: quando uma criatura ao alcance de sua arma corpo a corpo tentar se afastar voluntariamente, pode realizar um ataque básico contra ela. Em acerto, a criatura não consegue se mover para longe de você.",
         "repeatable": false,
         "params": [],
         "automation": null,

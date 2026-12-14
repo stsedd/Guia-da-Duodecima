@@ -24,13 +24,15 @@
     { id: 'alati', nome: 'Bronze dos Alati', c: '#e0702a', dia: '#a84a12', ink: '#1c0d04' },
     { id: 'ventis', nome: 'Azul dos Ventis', c: '#4a9ade', dia: '#21679f', ink: '#04121e' },
     { id: 'numina', nome: 'Verde dos Numina', c: '#5aa866', dia: '#2f7a3d', ink: '#051207' },
+    // Rosa pastel (14/12/2026): cor lisa, sem metal. No fundo claro, um rosa mais fundo para o texto ler.
+    { id: 'rosa', nome: 'Rosa pastel', c: '#f4b6cc', dia: '#a8456f', ink: '#2a0f1b', inkDia: '#fff', pastel: true },
     // Metais (12/12/2026): o tom exato e o degradê vêm de tema.js, conforme o fundo.
     { id: 'prata', nome: 'Prata', c: '#c9ced4', dia: '#626a73', ink: '#0d0f12', metal: 'prata' },
     { id: 'dourado', nome: 'Dourado', c: '#e6c66a', dia: '#866116', ink: '#1c1205', metal: 'dourado' },
     { id: 'bronze', nome: 'Bronze', c: '#d08a4e', dia: '#77401a', ink: '#1c0d04', metal: 'bronze' },
     { id: 'rose', nome: 'Rosé', c: '#eea3c0', dia: '#8f3a5e', ink: '#1c0710', metal: 'rose' },
     { id: 'lilas', nome: 'Lilás', c: '#c7b1ea', dia: '#5c4588', ink: '#120a1f', metal: 'lilas' },
-    { id: 'rubi', nome: 'Rubi', c: '#e2525e', dia: '#8c1622', ink: '#fff', metal: 'rubi' }
+    { id: 'rubi', nome: 'Rubi', c: '#e2525e', dia: '#8c1622', ink: '#1c0508', metal: 'rubi' }
   ];
   const ABAS = [
     ['geral', 'Visão geral'], ['poderes', 'Poderes'], ['arsenal', 'Arsenal'], ['magia', 'Magia'],

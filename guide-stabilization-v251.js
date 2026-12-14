@@ -184,6 +184,8 @@
     box.querySelectorAll('[data-talent-id]').forEach(card=>{
       if(card.querySelector('.core-stacking-note'))return;
       const policy=policies?.policies?.[card.dataset.talentId];
+      // 14/12/2026: o único já leva a etiqueta ÚNICO; a nota fica só para os modos que pedem explicação.
+      if(policy?.mode==='unique')return;
       const text=stackingText(policy?.mode);if(!text)return;
       const note=document.createElement('small');note.className='core-stacking-note';note.textContent=text;card.appendChild(note);
     });

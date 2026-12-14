@@ -3,8 +3,10 @@
 
    Cada ficha escolhe três coisas, salvas dentro dela (state.appearance):
    - Fundo (guiaTema.base): Seguir o Guia, Escuro, Preto absoluto ou Claro.
-   - Destaque (guiaAccent): as cores de grupo de sempre ou um metal (Prata, Dourado, Bronze).
-   - Ambiente (guiaTema.ambiente): Nenhum, Luz, Estrelas, Brasas, Bolhas ou Poeira dourada.
+   - Destaque (guiaAccent): as cores de grupo de sempre, o Rosa pastel (cor lisa, sem metal) ou
+     um metal (Prata, Dourado, Bronze, Rosé, Lilás, Rubi).
+   - Ambiente (guiaTema.ambiente): Nenhum, Luz, Estrelas, Brasas, Bolhas, Poeira dourada, Sombras,
+     Pétalas ou Louros.
 
    Tudo vale só dentro da janela da ficha. As cores entram como variáveis no
    estilo da própria janela: o motor de cores do site (principia-tema.js) não
@@ -19,7 +21,7 @@
 
   const BASES = [
     { id: 'site', nome: 'Seguir o Guia', desc: 'Noite ou Dia, como o resto do site' },
-    { id: 'escuro', nome: 'Escuro', desc: 'Grafite neutro, sem tom de vinho', dia: false,
+    { id: 'escuro', nome: 'Escuro', desc: 'Cinza quase preto, neutro, sem tom de vinho', dia: false,
       v: { bg: '#0c0c0d', chrome: '#141416', side: '#101012', line: '#29292d', ink: '#f2f2f3', muted: '#a3a3a9', soft: '#18181b', card: '#121214' } },
     { id: 'absoluto', nome: 'Preto absoluto', desc: 'Preto puro e branco puro', dia: false,
       v: { bg: '#000000', chrome: '#000000', side: '#000000', line: '#2e2e2e', ink: '#ffffff', muted: '#b3b3b3', soft: '#0b0b0b', card: '#050505' } },
@@ -39,7 +41,7 @@
     bronze: { nome: 'Bronze', noite: ['#5a2e12', '#a8622c', '#d08a4e', '#ffd9b0'], dia: ['#43210b', '#77401a', '#a5612d', '#d49a66'], ink: '#1c0d04' },
     rose: { nome: 'Rosé', noite: ['#7a2f4c', '#c9668f', '#eea3c0', '#fff0f6'], dia: ['#561c34', '#8f3a5e', '#b8648a', '#e2a4bf'], ink: '#1c0710' },
     lilas: { nome: 'Lilás', noite: ['#4b3570', '#9478c4', '#c7b1ea', '#f6f0ff'], dia: ['#30204c', '#5c4588', '#8467b0', '#bba6de'], ink: '#120a1f' },
-    rubi: { nome: 'Rubi', noite: ['#560812', '#ad1e2c', '#e2525e', '#ffd0d3'], dia: ['#46060d', '#8c1622', '#b8323f', '#e48e96'], ink: '#fff' }
+    rubi: { nome: 'Rubi', noite: ['#560812', '#ad1e2c', '#e2525e', '#ffd0d3'], dia: ['#46060d', '#8c1622', '#b8323f', '#e48e96'], ink: '#1c0508' }
   };
   const AMBIENTES = [
     { id: 'nenhum', nome: 'Nenhum', desc: 'Só o fundo' },
@@ -122,12 +124,13 @@
       } else {
         cor = dia ? acento.dia : acento.c;
         st.setProperty('--fg-accent', cor);
-        st.setProperty('--fg-accent-ink', acento.ink);
+        // inkDia: tinta para o tom do fundo claro, quando difere da do escuro (ex.: Rosa pastel).
+        st.setProperty('--fg-accent-ink', dia && acento.inkDia ? acento.inkDia : acento.ink);
       }
     }
 
     // Cartas (13/12/2026): acompanham o fundo e o destaque.
-    cartas(win, { dia, metal: metal ? (dia ? metal.dia : metal.noite) : null, cor, legio: !metal && (!acento || acento.id === 'legio'), base: t.base });
+    cartas(win, { dia, metal: metal ? (dia ? metal.dia : metal.noite) : null, cor, legio: !metal && (!acento || acento.id === 'legio'), base: t.base, pastel: !metal && !!acento?.pastel });
 
     // Ambiente
     ambiente(win, t.ambiente, { cor, dia, metal: metal ? (dia ? metal.dia : metal.noite) : null, metalId: acento?.metal || '' });
@@ -136,11 +139,12 @@
   /* --------------------------------------------------------------- cartas
      Ficha clara: cartas claras com texto escuro. Destaque colorido: cartas na cor, com texto branco.
      Metal: cartas escuras puxadas para o metal, com borda e detalhes no metal.
+     Rosa pastel: cartas claras rosadas também no escuro.
      Escuro/Preto absoluto com o vermelho: cartas pretas neutras. Sem tema próprio: como sempre. */
   const PROPS_CD = ['--fg-cd-1', '--fg-cd-2', '--fg-card-ink', '--fg-card-muted', '--fg-cd-linha', '--fg-cd-borda', '--fg-cd-ouro', '--fg-cd-caixa', '--fg-cd-tinta'];
   const mistura = (a, b, t) => a.map((v, i) => Math.round(v * (1 - t) + b[i] * t));
   const hex = rgb => '#' + rgb.map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('');
-  function cartas(win, { dia, metal, cor, legio, base }) {
+  function cartas(win, { dia, metal, cor, legio, base, pastel }) {
     const st = win.style, P = (k, v) => st.setProperty(k, v);
     const acc = hexRgb(cor), preto = [0, 0, 0], branco = [255, 255, 255];
     let tipo = '';
@@ -152,6 +156,15 @@
       P('--fg-cd-borda', metal ? metal[1] : rgba(acc, 0.35));
       P('--fg-cd-ouro', metal ? metal[1] : '#8a6312');
       P('--fg-cd-tinta', `linear-gradient(180deg,${rgba(acc, 0.35)},${rgba(mistura(acc, preto, 0.5), 0.75)})`);
+    } else if (pastel) {
+      // Rosa pastel no escuro (14/12/2026): cartas claras e rosadas com texto escuro. Na cor lisa com
+      // texto branco, o pastel ficaria acinzentado e sem contraste.
+      tipo = 'claro';
+      P('--fg-cd-1', '#fff4f8'); P('--fg-cd-2', hex(mistura(acc, [255, 255, 255], 0.55)));
+      P('--fg-card-ink', '#2a0f1b'); P('--fg-card-muted', '#6e4a59');
+      P('--fg-cd-linha', '#efcfdb'); P('--fg-cd-caixa', 'rgba(90,20,50,.06)');
+      P('--fg-cd-borda', rgba(acc, 0.9)); P('--fg-cd-ouro', '#a8456f');
+      P('--fg-cd-tinta', `linear-gradient(180deg,${rgba(acc, 0.3)},${rgba(mistura(acc, [60, 10, 30], 0.55), 0.7)})`);
     } else if (metal) {
       tipo = 'metal';
       const s0 = hexRgb(metal[0]);
