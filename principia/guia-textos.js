@@ -334,12 +334,6 @@
 
   T.push({ page: 'crafting', id: 'alquimia', fonte: M('§5 Alquimia; Produções Críticas; Receitas; Valores de Ingredientes'), append: `
 <article class="paper-card"><h3>Produções críticas</h3><p>Em um crítico positivo, o teste conta como <strong>duas etapas concluídas</strong>; em um crítico negativo, o processo <strong>recua uma etapa</strong>. Um crítico positivo na última etapa e um negativo na primeira são ignorados. Um alquimista também pode vender qualquer poção à Legio ou à Religio pelo preço da tabela de trabalhos.</p></article>
-<h3 class="subheading">Receitas novas</h3>
-<details><summary>Poção de Lágrimas de Grifo <i>DT 13</i></summary><p><strong>Efeito:</strong> recupera 1d4+1 HP no início do turno do usuário, por 3 turnos. <strong>Ingredientes:</strong> lágrimas de grifo, pena de grifo. <strong>Preparo:</strong> 3 ações, intervalo 30 min. Duas ou mais falhas fazem perder as lágrimas de grifo, e a poção recomeça do zero.</p></details>
-<details><summary>Poção de Lágrimas de Grifo Maior <i>DT 15</i></summary><p><strong>Efeito:</strong> recupera 2d4+2 HP no início do turno do usuário, por 3 turnos. <strong>Ingredientes:</strong> 2 doses de lágrimas de grifo, 1 pena de grifo. <strong>Preparo:</strong> 4 ações, intervalo 45 min. Duas ou mais falhas fazem perder as lágrimas de grifo, e a poção recomeça do zero.</p></details>
-<details><summary>Poção de Lágrimas de Grifo Suprema <i>DT 18</i></summary><p><strong>Efeito:</strong> recupera 3d4+4 HP no início do turno do usuário, por 3 turnos. <strong>Ingredientes:</strong> 3 doses de lágrimas de grifo, 2 penas de grifo, 2 pós de monstro. <strong>Preparo:</strong> 5 ações, intervalo 1 h. Duas ou mais falhas fazem perder as lágrimas de grifo, e a poção recomeça do zero.</p></details>
-<details><summary>Poção do Aqueronte <i>DT 18</i></summary><p><strong>Efeito:</strong> granada venenosa que causa <strong>3d6+3</strong> de dano de veneno a qualquer criatura em uma área curta. Um teste de Tolerância reduz o dano à metade. <strong>Ingredientes:</strong> cristal do Aqueronte, algas do Pequeno Tibre, pó de monstro. <strong>Preparo:</strong> 4 ações, intervalo 45 min. Duas ou mais falhas em qualquer teste fazem perder o pó de monstro, e a poção recomeça do zero, com todos os ingredientes. Falhar na criação por 5 ou mais reduz <strong>1d6</strong> de Sanidade.</p></details>
-<details><summary>Poção de Resistência Física e à Exaustão <i>DT 15</i></summary><p><strong>Efeito:</strong> por 12 horas, redução de dano 1 contra danos físicos; enquanto durar, os ônus de exaustão caem pela metade. <strong>Ingredientes:</strong> pena de grifo, raspas de chifre do cervo da lua. <strong>Preparo:</strong> 4 ações, intervalo 45 min.</p></details>
 <h3 class="subheading">Detalhes das receitas</h3>
 <ul>
 <li><strong>Porte Físico:</strong> o bônus não vale para ataques nem Defesa, só para perícias e testes semelhantes. A raiz de Hércules pode ser plantada e colhida no Jardim de Bacchus.</li>
@@ -385,6 +379,18 @@
 <li>A dose de adrenalina é gratuita, mas só para criação real de poção, emergência médica ou necessidade justificada.</li>
 <li>Lágrimas de grifo são caras porque o difícil é fazer um grifo chorar: quem tenta coletá-las rola Adestrar Animais e, com 12 ou menos, leva uma bicada (2d6+4 de dano) e fica sem as lágrimas. Dá para tentar quantas vezes quiser – até conseguir ou morrer tentando.</li>
 </ul>` });
+
+  // 14/12/2026: as "receitas novas" (Lágrimas de Grifo, Aqueronte, Resistência Física) entram na mesma
+  // grade das outras poções, no mesmo formato, em vez de numa lista à parte.
+  T.push({ page: 'crafting', fonte: M('§5 Receitas'), fn(root) {
+    const grade = root.querySelector('#alquimia .recipe-grid') || root.querySelector('.recipe-grid');
+    if (!grade || grade.querySelector('[data-receita-grifo]')) return;
+    grade.insertAdjacentHTML('beforeend', `<details data-receita-grifo><summary>Poção de Lágrimas de Grifo <i>DT 13</i></summary><p><strong>Efeito:</strong> recupera 1d4+1 HP no início do turno do usuário, por 3 turnos. <strong>Ingredientes:</strong> lágrimas de grifo, pena de grifo. <strong>Preparo:</strong> 3 ações, intervalo 30 min. Duas ou mais falhas fazem perder as lágrimas de grifo, e a poção recomeça do zero.</p></details>
+<details><summary>Poção de Lágrimas de Grifo Maior <i>DT 15</i></summary><p><strong>Efeito:</strong> recupera 2d4+2 HP no início do turno do usuário, por 3 turnos. <strong>Ingredientes:</strong> 2 doses de lágrimas de grifo, 1 pena de grifo. <strong>Preparo:</strong> 4 ações, intervalo 45 min. Duas ou mais falhas fazem perder as lágrimas de grifo, e a poção recomeça do zero.</p></details>
+<details><summary>Poção de Lágrimas de Grifo Suprema <i>DT 18</i></summary><p><strong>Efeito:</strong> recupera 3d4+4 HP no início do turno do usuário, por 3 turnos. <strong>Ingredientes:</strong> 3 doses de lágrimas de grifo, 2 penas de grifo, 2 pós de monstro. <strong>Preparo:</strong> 5 ações, intervalo 1 h. Duas ou mais falhas fazem perder as lágrimas de grifo, e a poção recomeça do zero.</p></details>
+<details><summary>Poção do Aqueronte <i>DT 18</i></summary><p><strong>Efeito:</strong> granada venenosa que causa <strong>3d6+3</strong> de dano de veneno a qualquer criatura em uma área curta. Um teste de Tolerância reduz o dano à metade. <strong>Ingredientes:</strong> cristal do Aqueronte, algas do Pequeno Tibre, pó de monstro. <strong>Preparo:</strong> 4 ações, intervalo 45 min. Duas ou mais falhas em qualquer teste fazem perder o pó de monstro, e a poção recomeça do zero, com todos os ingredientes. Falhar na criação por 5 ou mais reduz <strong>1d6</strong> de Sanidade.</p></details>
+<details><summary>Poção de Resistência Física e à Exaustão <i>DT 15</i></summary><p><strong>Efeito:</strong> por 12 horas, redução de dano 1 contra danos físicos; enquanto durar, os ônus de exaustão caem pela metade. <strong>Ingredientes:</strong> pena de grifo, raspas de chifre do cervo da lua. <strong>Preparo:</strong> 4 ações, intervalo 45 min.</p></details>`);
+  } });
 
   T.push({ page: 'crafting', id: 'runas', fonte: M('§5 Sistema de Runas'), append: `
 <h3 class="subheading">Em detalhe</h3>
