@@ -48,9 +48,9 @@
 .im-menu button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:10px;cursor:pointer;color:var(--os-win-ink);font:600 13px/1.2 var(--os-font-ui)}
 .im-menu button:hover,.im-menu button:focus-visible{background:var(--os-menu-hover)}
 .im-menu button[aria-checked="true"]{background:var(--os-win-soft)}
-.im-menu button>span{flex:1;min-width:0;display:grid;gap:2px}
+.im-menu button>span:not(.im-av){flex:1;min-width:0;display:grid;gap:2px}
 .im-menu button small{font-weight:500;font-size:11.5px;color:var(--os-win-muted)}
-.im-menu .im-av{width:30px;height:30px;font-size:11px}
+.im-menu .im-av{width:30px;height:30px;min-width:30px;flex:none;font-size:11px;aspect-ratio:1}
 .im-menu-acao{border-top:1px solid var(--os-menu-line);border-radius:0 0 10px 10px!important;margin-top:4px;padding-top:10px!important;color:var(--os-win-muted)!important}
 .im-menu-acao .os-svg{width:18px;height:18px;margin:0 6px}
 
@@ -438,6 +438,35 @@ html[data-theme="light"] .im-autor[class*="im-cor-"]{filter:none}
 @keyframes im-reac-in{from{opacity:0;transform:translateY(6px) scale(.9)}to{opacity:1;transform:none}}
 .im-reac-nova{font-style:normal;font-size:13px;line-height:1;animation:im-reac-in .25s ease both}
 @media (pointer:coarse){.im-reagir-barra button{width:40px;height:40px;font-size:22px}}
+
+/* Reações e conversas fixadas — ajuste de 14/12/2026 */
+.im-body{position:relative}
+.im-reagir-emojis{display:flex;gap:2px}
+.im-reagir-barra.com-acoes{flex-direction:column;align-items:stretch;gap:4px;border-radius:20px;padding:6px}
+.im-reagir-barra.com-acoes .im-reagir-emojis{justify-content:space-between}
+.im-reagir-acoes{display:grid;border-top:1px solid var(--os-win-line);padding-top:4px}
+.im-reagir-barra .im-reagir-acoes button{width:auto;height:auto;border-radius:12px;display:block;padding:11px 12px;font:500 14.5px/1.2 var(--os-font-ui);color:var(--os-win-ink);text-align:left}
+.im-reagir-barra .im-reagir-acoes button:hover,.im-reagir-barra .im-reagir-acoes button:focus-visible{transform:none}
+.im-reagir-barra .im-reagir-acoes button.is-perigo{color:var(--os-red-hi)}
+.im-msg.is-reagindo{position:relative;z-index:4}
+.im-msg.is-reagindo .im-bolha{transform:scale(1.02);box-shadow:0 10px 28px rgba(0,0,0,.35);transition:transform .15s,box-shadow .15s}
+@media (hover:none),(pointer:coarse){
+  /* No celular, segurar o balão abre reações e ações: os links soltos embaixo de cada balão saem. */
+  .im-msgs .im-bolha{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+  .im-hora .im-apagar{display:none}
+  .im-lista .im-item{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+}
+.im-lista-sec{display:flex;align-items:center;gap:6px;margin:8px 8px 4px;font:700 10.5px/1 var(--os-font-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--os-win-muted)}
+.im-lista-sec:first-child{margin-top:4px}
+.im-pin{width:12px;height:12px;flex:none;stroke-width:2}
+.im-item-meta small{display:inline-flex;align-items:center;gap:4px}
+.im-item.is-menu{background:var(--os-win-soft)}
+.im-pop{position:absolute;z-index:30;min-width:180px;padding:5px;border-radius:12px;background:var(--os-menu-bg,var(--os-win-bg));border:1px solid var(--os-win-line);box-shadow:0 14px 34px rgba(0,0,0,.38);animation:im-reac-in .15s ease both}
+.im-pop button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:9px;width:100%;padding:9px 11px;border-radius:8px;cursor:pointer;font:500 13.5px/1.2 var(--os-font-ui);color:var(--os-win-ink)}
+.im-pop button:hover,.im-pop button:focus-visible{background:var(--os-win-soft)}
+.im-pop .im-pin{width:15px;height:15px}
+.im-btn-fixar{display:inline-flex;align-items:center;gap:7px}
+.im-btn-fixar .im-pin{width:14px;height:14px}
 @media (prefers-reduced-motion:reduce){.im-reagir-barra,.im-reac-nova{animation:none}}
 
 /* ---------- Foto em tela cheia ---------- */

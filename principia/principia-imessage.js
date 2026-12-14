@@ -126,6 +126,7 @@
       tela: 'lista',             // 'lista' | 'conversa' | 'perfil' | 'adicionar' | 'novo' | 'novo-grupo'
       menu: false, menuMais: false,
       conversas: [], grupos: [],
+      fixadas: [],               // [{ conversa, grupo, em }] do perfil atual (14/12/2026)
       tipo: 'dm',                // conversa aberta: 'dm' (a dois) ou 'grupo'
       conversa: null, msgs: [], mais: false, carregandoMsgs: false,
       grupoDet: null,            // participantes do grupo aberto
@@ -280,12 +281,14 @@
     async function carregarConversas() {
       if (!perfilAtual()) { M.conversas = []; M.grupos = []; return; }
       // Grupos são opcionais: se o banco ainda não tiver a seção 9.2, as conversas a dois seguem normais.
-      const [dms, grupos] = await Promise.all([
+      const [dms, grupos, fixadas] = await Promise.all([
         rpc('imsg_conversas_de', { perfil: M.perfil }),
-        rpc('imsg_grupos_de', { perfil: M.perfil }).catch(() => [])
+        rpc('imsg_grupos_de', { perfil: M.perfil }).catch(() => []),
+        rpc('imsg_fixadas_de', { perfil: M.perfil }).catch(() => M.fixadas)   // falhou: mantém o que já estava na tela
       ]);
       M.conversas = dms || [];
       M.grupos = grupos || [];
+      M.fixadas = Array.isArray(fixadas) ? fixadas : [];
       const p = perfilAtual();
       if (p) p.nao_lidas = M.conversas.reduce((s, c) => s + (c.bloqueei ? 0 : c.nao_lidas || 0), 0) + M.grupos.reduce((s, g) => s + (g.nao_lidas || 0), 0);
       atualizarSelo();
@@ -362,22 +365,45 @@
         return `<button type="button" class="im-reacao${minha ? ' is-minha' : ''}" data-im="reacao" data-id="${id}" data-emoji="${esc(e)}" title="${esc(nomes)}" aria-label="${esc(e)} de ${esc(nomes)}${minha ? ' (toque para tirar a sua)' : ''}"${podeReagir() ? '' : ' disabled'}>${esc(e)}${q.length > 1 ? `<b>${q.length}</b>` : ''}</button>`;
       }).join('')}</div>`;
     }
-    function fecharBarra() { $$('.im-reagir-barra', body).forEach(x => x.remove()); }
-    function abrirBarra(id) {
+    function fecharBarra() {
+      $$('.im-reagir-barra', body).forEach(x => x.remove());
+      $$('.im-msg.is-reagindo', body).forEach(x => x.classList.remove('is-reagindo'));
+    }
+    // Barra de reações. No celular (segurar o balão) vem junto o menu com Responder, Copiar e Apagar,
+    // que ali não ficam mais soltos embaixo de cada balão.
+    function abrirBarra(id, comAcoes = false) {
       fecharBarra();
       const msg = $(`.im-msgs .im-msg[data-msg="${id}"]`, body);
       const col = msg && $('.im-msg-col', msg);
-      if (!col || !podeReagir()) return;
+      if (!col) return;
+      const pode = podeReagir() && !!msg.querySelector('[data-im="reagir"]');
+      const m = M.msgs.find(x => x.id === id);
+      const texto = m && !m.apagada ? semResposta(m.texto).trim() : '';
+      const acoes = !comAcoes ? '' : [
+        msg.querySelector('[data-im="responder"]') ? `<button type="button" data-im="responder" data-id="${id}">Responder</button>` : '',
+        texto && !texto.startsWith('⟦') && navigator.clipboard ? `<button type="button" data-im="copiar" data-id="${id}">Copiar texto</button>` : '',
+        msg.querySelector('[data-im="apagar"]') ? `<button type="button" class="is-perigo" data-im="apagar" data-id="${id}">Apagar para todos</button>` : ''
+      ].join('');
+      if (!pode && !acoes) return;
       const minha = (M.reacoes.get(id) || []).find(x => x.minha)?.emoji;
       const barra = document.createElement('div');
-      barra.className = 'im-reagir-barra';
+      barra.className = 'im-reagir-barra' + (acoes ? ' com-acoes' : '');
       barra.setAttribute('role', 'toolbar');
-      barra.setAttribute('aria-label', 'Reagir à mensagem');
-      barra.innerHTML = REACOES.map(e => `<button type="button" data-im="reacao" data-id="${id}" data-emoji="${e}" aria-pressed="${e === minha}" title="${e === minha ? 'Tirar a reação' : 'Reagir com ' + e}">${e}</button>`).join('');
+      barra.setAttribute('aria-label', pode ? 'Reagir à mensagem' : 'Ações da mensagem');
+      barra.innerHTML = (pode ? `<div class="im-reagir-emojis">${REACOES.map(e => `<button type="button" data-im="reacao" data-id="${id}" data-emoji="${e}" aria-pressed="${e === minha}" title="${e === minha ? 'Tirar a reação' : 'Reagir com ' + e}">${e}</button>`).join('')}</div>` : '')
+        + (acoes ? `<div class="im-reagir-acoes">${acoes}</div>` : '');
       col.append(barra);
+      msg.classList.add('is-reagindo');
       const box = $('.im-msgs', body);
-      const r = barra.getBoundingClientRect(), rb = box?.getBoundingClientRect();
-      if (rb && r.top < rb.top + 4) barra.classList.add('is-baixo');
+      const rb = box?.getBoundingClientRect();
+      let r = barra.getBoundingClientRect();
+      if (rb && r.top < rb.top + 4) { barra.classList.add('is-baixo'); r = barra.getBoundingClientRect(); }
+      // Nunca sai pelos lados da janela (balões estreitos, janela pequena).
+      if (rb) {
+        const dx = r.left < rb.left + 6 ? rb.left + 6 - r.left : r.right > rb.right - 6 ? rb.right - 6 - r.right : 0;
+        if (dx) barra.style.translate = `${dx}px 0`;
+        if (barra.classList.contains('is-baixo') && r.bottom > rb.bottom) barra.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
       barra.querySelector('[aria-pressed="true"], button')?.focus({ preventScroll: true });
     }
     async function reagir(id, emoji) {
@@ -532,7 +558,7 @@
       return `<button class="im-item${c.id === M.conversa && M.tipo === 'dm' && M.tela === 'conversa' ? ' is-atual' : ''}${c.nao_lidas && !c.bloqueei ? ' is-nova' : ''}" type="button" role="listitem" data-im="abrir" data-id="${esc(c.id)}">
           ${avatar(c.outro)}
           <span class="im-item-txt"><b>${esc(c.outro.nome)}</b><small>${dig ? '<i class="im-digitando-txt">digitando…</i>' : `${c.bloqueada ? '<i>Bloqueada</i> · ' : ''}${c.ultima?.minha && !c.ultima.apagada ? tiques(estadoVisto(c.ultima.id, { lida_ate: c.outro_lida_ate || 0, entregue_ate: c.outro_entregue_ate || 0 })) : ''}${esc(previa(c))}`}</small></span>
-          <span class="im-item-meta"><small>${esc(quando(c.ultima?.em || c.ultima_em, true))}</small>${reacNova(c.id)}${c.nao_lidas && !c.bloqueei ? `<em class="im-n">${c.nao_lidas > 99 ? '99+' : c.nao_lidas}</em>` : ''}</span>
+          <span class="im-item-meta"><small>${fixadaEm('dm', c.id) ? ICONE_PIN : ''}${esc(quando(c.ultima?.em || c.ultima_em, true))}</small>${reacNova(c.id)}${c.nao_lidas && !c.bloqueei ? `<em class="im-n">${c.nao_lidas > 99 ? '99+' : c.nao_lidas}</em>` : ''}</span>
         </button>`;
     }
     function itemGrupo(g) {
@@ -540,14 +566,54 @@
       return `<button class="im-item${g.id === M.conversa && M.tipo === 'grupo' && M.tela === 'conversa' ? ' is-atual' : ''}${g.nao_lidas ? ' is-nova' : ''}${g.ativo ? '' : ' is-inativo'}" type="button" role="listitem" data-im="abrir-grupo" data-id="${esc(g.id)}">
           ${avatarGrupo(g)}
           <span class="im-item-txt"><b>${esc(g.nome)}</b><small>${dig.length ? `<i class="im-digitando-txt">${esc(dig.length === 1 ? dig[0] + ' está digitando…' : dig.length + ' pessoas digitando…')}</i>` : previaGrupo(g)}</small></span>
-          <span class="im-item-meta"><small>${esc(quando(g.ultima?.em || g.ultima_em, true))}</small>${reacNova(g.id)}${g.nao_lidas ? `<em class="im-n">${g.nao_lidas > 99 ? '99+' : g.nao_lidas}</em>` : ''}</span>
+          <span class="im-item-meta"><small>${fixadaEm('grupo', g.id) ? ICONE_PIN : ''}${esc(quando(g.ultima?.em || g.ultima_em, true))}</small>${reacNova(g.id)}${g.nao_lidas ? `<em class="im-n">${g.nao_lidas > 99 ? '99+' : g.nao_lidas}</em>` : ''}</span>
         </button>`;
     }
+    /* Conversas fixadas: ficam no topo, na ordem em que foram fixadas. */
+    const fixadaEm = (tipo, id) => M.fixadas.find(f => (tipo === 'grupo' ? f.grupo : f.conversa) === id)?.em || null;
+    const ICONE_PIN = '<svg class="os-svg im-pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l-1 6 3 3v1H7v-1l3-3-1-6Z"/><path d="M12 14v6"/></svg>';
+    async function alternarFixada(tipo, id) {
+      if (!id || M.modo !== 'perfil') return;
+      const fixar = !fixadaEm(tipo, id);
+      if (fixar && M.fixadas.length >= 9) return toast('Dá para fixar até 9 conversas. Desafixe uma antes.');
+      const antes = M.fixadas;
+      M.fixadas = fixar ? [...antes, { conversa: tipo === 'grupo' ? null : id, grupo: tipo === 'grupo' ? id : null, em: new Date().toISOString() }]
+                        : antes.filter(f => (tipo === 'grupo' ? f.grupo : f.conversa) !== id);
+      renderLista(); renderContato($('.im-main', body));
+      try {
+        const r = await rpc('imsg_fixar', { perfil: M.perfil, conversa: tipo === 'grupo' ? null : id, grupo: tipo === 'grupo' ? id : null, fixar });
+        if (Array.isArray(r)) M.fixadas = r;
+        toast(fixar ? 'Conversa fixada no topo.' : 'Conversa desafixada.');
+      } catch (err) { M.fixadas = antes; toast(msgErro(err)); }
+      renderLista(); renderContato($('.im-main', body));
+    }
+    // Menu do item da lista (botão direito no computador, segurar no celular).
+    function menuItem(el, x, y) {
+      fecharMenuItem();
+      const tipo = el.dataset.im === 'abrir-grupo' ? 'grupo' : 'dm', id = el.dataset.id;
+      const fix = !!fixadaEm(tipo, id);
+      const m = document.createElement('div');
+      m.className = 'im-pop'; m.setAttribute('role', 'menu');
+      m.innerHTML = `<button type="button" role="menuitem" data-im="fixar" data-tipo="${tipo}" data-id="${esc(id)}">${ICONE_PIN}${fix ? 'Desafixar conversa' : 'Fixar no topo'}</button>`;
+      body.append(m);
+      const rb = body.getBoundingClientRect(), r = m.getBoundingClientRect();
+      m.style.left = Math.max(6, Math.min(x - rb.left, rb.width - r.width - 6)) + 'px';
+      m.style.top = Math.max(6, Math.min(y - rb.top, rb.height - r.height - 6)) + 'px';
+      el.classList.add('is-menu');
+      m.querySelector('button').focus({ preventScroll: true });
+    }
+    function fecharMenuItem() { $$('.im-pop', body).forEach(x => x.remove()); $$('.im-item.is-menu', body).forEach(x => x.classList.remove('is-menu')); }
     function listaPerfil() {
-      const itens = [
-        ...M.conversas.map(c => ({ em: c.ultima?.em || c.ultima_em, html: () => itemDm(c) })),
-        ...M.grupos.map(g => ({ em: g.ultima?.em || g.ultima_em, html: () => itemGrupo(g) }))
-      ].sort((a, b) => String(b.em).localeCompare(String(a.em)));
+      const todos = [
+        ...M.conversas.map(c => ({ em: c.ultima?.em || c.ultima_em, fix: fixadaEm('dm', c.id), html: () => itemDm(c) })),
+        ...M.grupos.map(g => ({ em: g.ultima?.em || g.ultima_em, fix: fixadaEm('grupo', g.id), html: () => itemGrupo(g) }))
+      ];
+      const fixadas = todos.filter(i => i.fix).sort((a, b) => String(a.fix).localeCompare(String(b.fix)));
+      const itens = todos.filter(i => !i.fix).sort((a, b) => String(b.em).localeCompare(String(a.em)));
+      if (fixadas.length) {
+        return `<h4 class="im-lista-sec">${ICONE_PIN}Fixadas</h4>${fixadas.map(i => i.html()).join('')}`
+          + (itens.length ? `<h4 class="im-lista-sec">Conversas</h4>${itens.map(i => i.html()).join('')}` : '');
+      }
       if (!itens.length) return `<div class="im-lista-vazia"><p>Nenhum contato ainda.</p><p>Peça a chave de acesso de outro personagem em on e adicione aqui.</p><button class="os-btn os-btn--primary" type="button" data-im="adicionar">Adicionar contato</button></div>`;
       return itens.map(i => i.html()).join('');
     }
@@ -852,9 +918,11 @@
           <h3>${esc(c.outro.nome)}</h3>
           ${c.outro.recado ? `<p class="im-contato-recado">“${esc(c.outro.recado)}”</p>` : ''}
           ${desde ? `<p class="im-contato-desde">Nas suas conversas desde ${esc(desde)}</p>` : ''}
+          ${botaoFixar('dm', c.id)}
           ${c.bloqueada && !c.bloqueei ? '<p class="im-contato-desde">Esta conversa está bloqueada.</p>' : `<button class="os-btn${c.bloqueei ? '' : ' on-btn-danger'}" type="button" data-im="bloquear">${c.bloqueei ? 'Desbloquear' : `Bloquear ${esc(c.outro.nome)}`}</button>`}
         </div>`;
     }
+    const botaoFixar = (tipo, id) => M.modo !== 'perfil' ? '' : `<button class="os-btn im-btn-fixar" type="button" data-im="fixar" data-tipo="${tipo}" data-id="${esc(id)}" aria-pressed="${!!fixadaEm(tipo, id)}">${ICONE_PIN}${fixadaEm(tipo, id) ? 'Desafixar conversa' : 'Fixar no topo da lista'}</button>`;
     function painelGrupo(g) {
       const det = M.grupoDet && M.grupoDet.id === g.id ? M.grupoDet : null;
       if (!det) return `<div class="im-contato-corpo">${carregando('Carregando o grupo…')}</div>`;
@@ -873,6 +941,7 @@
           ${admin ? `<form class="im-grupo-nome" data-im-form="renomear"><label class="os-vh" for="imGrupoNome">Nome do grupo</label><input id="imGrupoNome" name="nome" maxlength="60" required value="${esc(det.nome)}"><button class="os-btn" type="submit">Salvar</button></form>` : `<h3>${esc(det.nome)}</h3>`}
           <p class="im-contato-desde">Grupo · ${nItens(det.membros.length, 'participante', 'participantes')}${criado ? ' · criado em ' + esc(criado) : ''}</p>
           ${det.ativo ? '' : '<p class="on-alert">Você não participa mais deste grupo.</p>'}
+          ${botaoFixar('grupo', g.id)}
         </div>
         <section class="im-membros">
           <div class="im-membros-head"><h4>${nItens(det.membros.length, 'participante', 'participantes')}</h4>${det.ativo ? '<button class="os-btn os-btn--ghost" type="button" data-im="add-grupo">+ Adicionar</button>' : ''}</div>
@@ -1546,6 +1615,7 @@
     function usarPerfil(id) {
       M.perfil = id;
       M.modo = 'perfil';
+      M.fixadas = [];
       gravarLocal(CHAVE_PERFIL, id);
       M.conversa = null; M.msgs = []; M.tela = 'lista'; M.menu = false; M.grupoDet = null;
       render();
@@ -1557,6 +1627,7 @@
       const b = e.target.closest('[data-im]');
       if (!e.target.closest('.im-figs, [data-im="figurinhas"]') && !$('.im-figs', body)?.hidden) gavetaFigs(false);
       if (!e.target.closest('.im-reagir-barra, [data-im="reagir"]')) fecharBarra();
+      if (!e.target.closest('.im-pop')) fecharMenuItem();
       if (!b || !body.contains(b)) {
         if ((M.menu && !e.target.closest('.im-menu')) || (M.menuMais && !e.target.closest('.im-menu'))) { M.menu = false; M.menuMais = false; renderLado(); }
         return;
@@ -1573,6 +1644,12 @@
         if (act === 'emoji') return porEmoji(b.dataset.e);
         if (act === 'fig') { gavetaFigs(false); await mandar(codFig(id), $('.im-compor', body)); if (!toque.matches) $('#imTexto', body)?.focus(); return; }
         if (act === 'chamar') return chamar();
+        if (b.closest('.im-reagir-barra') && act !== 'reacao') fecharBarra();
+        if (act === 'copiar') {
+          const m = M.msgs.find(x => x.id === Number(id));
+          try { await navigator.clipboard.writeText(semResposta(m?.texto || '').trim()); toast('Texto copiado.'); } catch { toast('Não deu para copiar neste navegador.'); }
+          return;
+        }
         if (act === 'responder') return responderA(Number(id));
         if (act === 'reagir') { const aberta = $(`.im-msg[data-msg="${id}"] .im-reagir-barra`, body); return aberta ? fecharBarra() : abrirBarra(Number(id)); }
         if (act === 'reacao') return reagir(Number(id), b.dataset.emoji);
@@ -1600,6 +1677,7 @@
           return renderMsgs('fim');
         }
         if (act === 'voltar') { M.tela = 'lista'; M.contato = false; M.addGrupo = false; return render(); }
+        if (act === 'fixar') { fecharMenuItem(); return alternarFixada(b.dataset.tipo === 'grupo' ? 'grupo' : 'dm', id); }
         if (act === 'contato') { M.contato = !M.contato; M.addGrupo = false; return renderContato($('.im-main', body)); }
         if (act === 'fechar-contato') { M.contato = false; M.addGrupo = false; return renderContato($('.im-main', body)); }
         if (act === 'tirar-foto') { if (confirm('Remover a foto de perfil?')) await tirarFoto(); return; }
@@ -1932,7 +2010,7 @@
       responderA(id);
     });
     body.addEventListener('pointerup', e => {
-      if (e.pointerType === 'mouse') return;
+      if (e.pointerType === 'mouse' || performance.now() < engolirAte) return;
       const id = alvoResposta(e.target);
       const agora = performance.now();
       if (id && toqueAnt && toqueAnt.id === id && agora - toqueAnt.t < 400 && Math.hypot(e.clientX - toqueAnt.x, e.clientY - toqueAnt.y) < 30) {
@@ -1941,21 +2019,48 @@
       } else toqueAnt = id ? { id, t: agora, x: e.clientX, y: e.clientY } : null;
     });
 
-    // Segurar o balão (toque) abre as reações.
-    let segurar = null;
+    // Segurar (toque): no balão abre reações e ações; na lista abre o menu de fixar.
+    // Depois de segurar, o navegador ainda manda um clique ao soltar o dedo: esse clique é engolido,
+    // senão a barra fechava na hora (ou a conversa abria por baixo do menu).
+    let segurar = null, engolirAte = 0;
     const cancelarSegurar = () => { if (segurar) { clearTimeout(segurar.t); segurar = null; } };
     body.addEventListener('pointerdown', e => {
       if (e.pointerType === 'mouse') return;
-      const bolha = e.target.closest?.('.im-bolha');
-      const msg = bolha?.closest('.im-msg[data-msg]');
-      if (!msg || !msg.querySelector('[data-im="reagir"]') || e.target.closest('a, button')) return;
       cancelarSegurar();
-      segurar = { x: e.clientX, y: e.clientY, t: setTimeout(() => { segurar = null; navigator.vibrate?.(12); abrirBarra(Number(msg.dataset.msg)); }, 480) };
+      const item = M.modo === 'perfil' && e.target.closest?.('.im-lista .im-item[data-im="abrir"], .im-lista .im-item[data-im="abrir-grupo"]');
+      const bolha = item ? null : e.target.closest?.('.im-bolha');
+      const msg = bolha ? bolha.closest('.im-msg[data-msg]') : null;
+      if (!item && (!msg || e.target.closest('a, button, .im-spoiler:not(.is-visto)'))) return;
+      if (msg && !msg.querySelector('[data-im="reagir"], [data-im="responder"], [data-im="apagar"]')) return;
+      const x = e.clientX, y = e.clientY;
+      segurar = { x, y, t: setTimeout(() => {
+        segurar = null; engolirAte = performance.now() + 800; toqueAnt = null;
+        navigator.vibrate?.(12);
+        window.getSelection?.()?.removeAllRanges();
+        if (item) menuItem(item, x, y); else abrirBarra(Number(msg.dataset.msg), true);
+      }, 450) };
     });
     body.addEventListener('pointermove', e => { if (segurar && Math.hypot(e.clientX - segurar.x, e.clientY - segurar.y) > 10) cancelarSegurar(); });
     ['pointerup', 'pointercancel', 'scroll'].forEach(t => body.addEventListener(t, cancelarSegurar, true));
-    body.addEventListener('contextmenu', e => { if (e.target.closest?.('.im-bolha') && toque.matches) e.preventDefault(); });
-    body.addEventListener('keydown', e => { if (e.key === 'Escape' && $('.im-reagir-barra', body)) { e.preventDefault(); e.stopPropagation(); fecharBarra(); } }, true);
+    body.addEventListener('click', e => {
+      if (performance.now() < engolirAte && !e.target.closest('.im-reagir-barra, .im-pop')) { e.preventDefault(); e.stopPropagation(); engolirAte = 0; }
+    }, true);
+    // Botão direito (computador) faz o mesmo; no celular o menu do sistema fica desligado nesses lugares.
+    body.addEventListener('contextmenu', e => {
+      const item = M.modo === 'perfil' && e.target.closest?.('.im-lista .im-item[data-im="abrir"], .im-lista .im-item[data-im="abrir-grupo"]');
+      const bolha = e.target.closest?.('.im-msgs .im-bolha');
+      if (toque.matches) { if (item || bolha) e.preventDefault(); return; }
+      if (item) { e.preventDefault(); return menuItem(item, e.clientX, e.clientY); }
+      const msg = bolha?.closest('.im-msg[data-msg]');
+      if (msg && !e.target.closest('a, img.im-anexo-img') && msg.querySelector('[data-im="reagir"]') && !window.getSelection?.()?.toString()) {
+        e.preventDefault(); abrirBarra(Number(msg.dataset.msg));
+      }
+    });
+    body.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      if ($('.im-reagir-barra', body)) { e.preventDefault(); e.stopPropagation(); fecharBarra(); }
+      else if ($('.im-pop', body)) { e.preventDefault(); e.stopPropagation(); const el = $('.im-item.is-menu', body); fecharMenuItem(); el?.focus(); }
+    }, true);
 
     // Foto de perfil ou de grupo: abre em tela cheia (menos na lista de conversas, onde o toque abre a conversa).
     function verFoto(img, nome) {
@@ -1998,7 +2103,7 @@
       const quem = uid() && membro() ? uid() : null;
       if (quem !== contaDe) {
         contaDe = quem;
-        Object.assign(M, { carregado: false, perfis: [], livres: [], conversas: [], grupos: [], conversa: null, tipo: 'dm', msgs: [], tela: 'lista', modo: 'perfil', menu: false, menuMais: false, grupoDet: null });
+        Object.assign(M, { carregado: false, perfis: [], livres: [], conversas: [], grupos: [], fixadas: [], conversa: null, tipo: 'dm', msgs: [], tela: 'lista', modo: 'perfil', menu: false, menuMais: false, grupoDet: null });
         M.adm = { conversas: [], grupos: [], conversa: null, tipo: 'dm', msgs: [], mais: false };
         body.innerHTML = '';
         atualizarSelo();
