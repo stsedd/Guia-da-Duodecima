@@ -14,7 +14,10 @@
      supabase/schema.sql, seções 9, 9.1 e 9.2).
    - Tempo real pelo Supabase; sem ele, o app confere sozinho de tempos em tempos.
      "Digitando…" passa pelo canal de transmissão (nada vai para o banco).
-   - Só texto (fotos só no perfil e no grupo).
+   - Fotos nas conversas e nos grupos (14/12/2026): comprimidas aqui (WebP, até 300 KB) e enviadas
+     pela Edge Function imsg-foto-enviar para o bucket privado "duodecima-imessage"; a leitura usa
+     URLs assinadas de 5 minutos (imsg-foto-ler). Quem pode ver decide o banco (imsg_anexo_*).
+     Fotos de perfil e de grupo seguem no bucket público "imsg-fotos", como antes.
    - Reações (11/12/2026): uma por perfil por mensagem, como no iMessage (imsg_reagir,
      imsg_reacoes_de, imsg_reacoes_recebidas). Reação recebida entra no selo do ícone.
    - Foto de perfil/grupo: tocar abre em tela cheia.
@@ -134,6 +137,7 @@
       addGrupo: false,           // escolhendo contatos para o grupo aberto
       digitando: {},             // perfil → { nome, ate }
       enviandoFoto: false,
+      anexos: {},                // conversa → foto escolhida e ainda não enviada { blob, url, idem, largura, altura }
       adm: { conversas: [], grupos: [], conversa: null, tipo: 'dm', msgs: [], mais: false }
     };
     const perfilAtual = () => M.perfis.find(p => p.id === M.perfil) || null;
@@ -212,6 +216,7 @@
       const e = especial(semResposta(m.texto));
       if (e) return e.tipo === 'fig' ? `Figurinha: ${e.nome}` : 'Chamou a atenção';
       const t = semMarcas(semResposta(m.texto)).replace(/\s+/g, ' ').trim();
+      if (m.anexo && !t) return 'Foto';
       return t.length > 110 ? t.slice(0, 108) + '…' : t;
     }
     function nomeDe(m) {
@@ -235,6 +240,7 @@
       if (!c.ultima) return 'Conversa nova. Diga olá!';
       if (c.ultima.apagada) return 'Mensagem apagada';
       const e = especial(c.ultima.texto);
+      if (c.ultima.foto || c.ultima.anexo) return '📷 ' + (semMarcas(c.ultima.texto).trim() || 'Foto');
       return e ? previaEspecial(e, c.ultima.minha) : semMarcas(c.ultima.texto);
     };
     function previaGrupo(g) {
@@ -244,7 +250,8 @@
       if (u.apagada) return '<i>Mensagem apagada</i>';
       const e = especial(u.texto);
       if (e?.tipo === 'chamar') return `<i>${u.minha ? 'Você chamou a atenção do grupo' : `${esc(u.autor_nome || '?')} chamou a atenção do grupo`}</i>`;
-      return `<b class="im-prev-autor">${u.minha ? 'Você' : esc(u.autor_nome || '?')}:</b> ${esc(e ? previaEspecial(e, u.minha) : semMarcas(u.texto))}`;
+      const txt = u.foto || u.anexo ? '📷 ' + (semMarcas(u.texto).trim() || 'Foto') : e ? previaEspecial(e, u.minha) : semMarcas(u.texto);
+      return `<b class="im-prev-autor">${u.minha ? 'Você' : esc(u.autor_nome || '?')}:</b> ${esc(txt)}`;
     }
     const vazio = (titulo, texto, extra = '') => `<div class="on-empty im-empty"><span class="on-empty-seal" aria-hidden="true"></span><h2>${titulo}</h2><p>${texto}</p>${extra}</div>`;
     const carregando = txt => `<div class="on-loading" role="status"><span class="on-spin" aria-hidden="true"></span>${esc(txt)}</div>`;
@@ -736,7 +743,7 @@
           ${grupo && !m.minha ? `<span class="im-msg-av">${mesmoLado ? '' : avatar({ nome: m.autor_nome, cor: m.autor_cor, foto: m.autor_foto })}</span>` : ''}
           <div class="im-msg-col">
             ${nomeAutor ? `<small class="im-autor${grupo ? ' im-cor-' + esc(m.autor_cor || 'cinza') : ''}">${esc(nomeAutor)}</small>` : ''}
-            <div class="im-bolha">${m.apagada ? '' : citacao(m.texto, msgs, autorNome)}${m.apagada && !autorNome ? '<i>Mensagem apagada</i>' : esp?.tipo === 'fig' ? `<img class="im-fig" src="${semMovimento.matches ? figParada(esp.id) : figAnimada(esp.id)}" alt="Figurinha: ${esc(esp.nome)}" title="${esc(esp.nome)}" width="128" height="128" loading="lazy" decoding="async">` : formatar(semResposta(m.texto))}${m.apagada && autorNome ? ' <em class="im-tag">apagada</em>' : ''}${estado ? `<span class="im-bolha-meta">${esc(hora(m.em))}${tiques(estado)}</span>` : ''}</div>
+            <div class="im-bolha${m.anexo && (!m.apagada || autorNome) ? ' tem-anexo' : ''}">${m.anexo && (!m.apagada || autorNome) ? fotoAnexo(m.anexo) : ''}${m.apagada ? '' : citacao(m.texto, msgs, autorNome)}${m.apagada && !autorNome ? '<i>Mensagem apagada</i>' : m.anexo && !semResposta(m.texto).trim() ? '' : esp?.tipo === 'fig' ? `<img class="im-fig" src="${semMovimento.matches ? figParada(esp.id) : figAnimada(esp.id)}" alt="Figurinha: ${esc(esp.nome)}" title="${esc(esp.nome)}" width="128" height="128" loading="lazy" decoding="async">` : formatar(semResposta(m.texto))}${m.apagada && autorNome ? ' <em class="im-tag">apagada</em>' : ''}${estado ? `<span class="im-bolha-meta">${esc(hora(m.em))}${tiques(estado)}</span>` : ''}</div>
             ${!autorNome && !m.apagada ? chipsReacao(m.id) : ''}
             <span class="im-hora">${legenda ? `<b class="im-visto is-${estado}"${quemLeu ? ` title="Visualizada por: ${esc(quemLeu)}"` : ''}>${esc(legenda)}</b>` : estado ? '' : esc(quando(m.em))}${!m.apagada && !autorNome && podeReagir() ? `<button type="button" class="im-apagar im-reagir" data-im="reagir" data-id="${m.id}" title="Reagir (ou segure o balão, no celular)">Reagir</button>` : ''}${!m.apagada && !autorNome ? `<button type="button" class="im-apagar im-responder" data-im="responder" data-id="${m.id}" title="Responder a esta mensagem (ou clique duas vezes no balão)">Responder</button>` : ''}${m.minha && !m.apagada && !autorNome ? `<button type="button" class="im-apagar" data-im="apagar" data-id="${m.id}" title="Apagar para todos">Apagar</button>` : ''}</span>
           </div>
@@ -768,7 +775,9 @@
               <div class="im-figs-grade" data-painel="fig" hidden>${FIGS.map(([id, nome]) => `<button type="button" data-im="fig" data-id="${id}" title="${esc(nome)}" aria-label="Enviar figurinha: ${esc(nome)}"><img data-src="${figParada(id)}" alt="" width="40" height="40" decoding="async"></button>`).join('')}</div>
               <small class="im-figs-pe" data-painel="fig" hidden>Figurinhas animadas Noto Emoji, do Google (CC BY 4.0)</small>
             </div>
+            <div class="im-anexo-prev" hidden></div>
             <div class="im-extras">
+              <label class="im-extra im-extra-foto" title="Enviar foto" aria-label="Enviar foto">${CAMERA}<input type="file" accept="image/*,.heic,.heif" data-im-anexo class="im-foto-input"></label>
               <button class="im-extra" type="button" data-im="figurinhas" aria-expanded="false" title="Emojis e figurinhas" aria-label="Emojis e figurinhas">${ICONE_FIG}</button>
               <button class="im-extra" type="button" data-im="chamar" title="Chamar a atenção (faz a tela do contato tremer)" aria-label="Chamar a atenção">${ICONE_SINO}</button>
             </div>
@@ -791,6 +800,10 @@
       const travado = grupo ? !c.ativo || !p?.ativo : c.bloqueada || !p?.ativo;
       form.classList.toggle('is-travado', travado);
       ta.disabled = travado;
+      const inFoto = $('[data-im-anexo]', form);
+      if (inFoto) inFoto.disabled = travado;
+      if (travado) delete M.anexos[c.id];
+      renderAnexoPrev();
       ta.placeholder = grupo
         ? (!c.ativo ? 'Você não participa mais deste grupo.' : !p?.ativo ? 'Personagem excluído: só leitura.' : `Mensagem como ${p.nome}`)
         : c.bloqueada ? (c.bloqueei ? 'Você bloqueou esta conversa.' : 'Não é possível enviar mensagens nesta conversa.') : !p?.ativo ? 'Personagem excluído: só leitura.' : `Mensagem como ${p.nome}`;
@@ -1027,6 +1040,7 @@
         + (lista.length ? bolhas(lista, nomes) : `<p class="im-comeco">${M.carregandoMsgs ? 'Carregando…' : 'Nenhuma mensagem ainda.'}</p>`));
       if (rolarPara === 'topo-mantido') box.scrollTop = box.scrollHeight - alturaAntes;
       else if (rolarPara === 'fim' || noFim) box.scrollTop = box.scrollHeight;
+      carregarFotos();
     }
     function renderThreadAdm(main) {
       const c = admAtual();
@@ -1104,6 +1118,19 @@
       const c = abertaAtual();
       const resp = M.respostas[c?.id];
       const texto = ta.value.trim() ? (resp ? `⟦resp:${resp}⟧\n` : '') + ta.value.trim() : '';
+      const foto = c && M.anexos[c.id];
+      if (foto) {
+        if (await mandarFoto(c, foto, texto, form)) {
+          ta.value = '';
+          delete M.rascunhos[c.id];
+          delete M.respostas[c.id];
+          renderResp();
+          crescer(ta);
+          avisarDigitando(false);
+        }
+        if (!toque.matches) ta.focus();
+        return;
+      }
       if (!texto || !c) return;
       if (await mandar(texto, form)) {
         ta.value = '';
@@ -1115,6 +1142,170 @@
       }
       if (!toque.matches) ta.focus();
     }
+
+    /* ---------------------------------------------------------------- fotos nas conversas
+       Comprime aqui (lado maior até 1600 px, WebP; JPEG se o navegador não gerar WebP) até caber em
+       300 KB. O servidor confere de novo o tamanho e o formato real. */
+    const FN = nome => `${CFG.supabaseUrl}/functions/v1/${nome}`;
+    const LIMITE_FOTO = 300 * 1024;
+    async function comprimirAnexo(arquivo) {
+      const GI = window.GUIA_IMAGEM;
+      const img = await GI.abrir(arquivo);
+      const W = GI.largura(img), H = GI.altura(img);
+      let lado = Math.min(1600, Math.max(W, H));
+      let blob = null, w = 0, h = 0;
+      for (let tentativa = 0; tentativa < 5 && !blob; tentativa++) {
+        const k = lado / Math.max(W, H);
+        w = Math.max(1, Math.round(W * k)); h = Math.max(1, Math.round(H * k));
+        const tela = document.createElement('canvas');
+        tela.width = w; tela.height = h;
+        const g = tela.getContext('2d');
+        g.imageSmoothingQuality = 'high';
+        g.drawImage(img, 0, 0, w, h);
+        const gerar = (tipo, q) => new Promise(ok => tela.toBlob(ok, tipo, q));
+        let b = await gerar('image/webp', .82);
+        if (!b || b.type !== 'image/webp') b = await gerar('image/jpeg', .82);
+        for (let q = .72; b && b.size > LIMITE_FOTO - 4096 && q > .35; q -= .1) b = await gerar(b.type, q);
+        if (b && b.size <= LIMITE_FOTO - 4096) blob = b;
+        else lado = Math.round(lado * .75);
+      }
+      img.close?.();
+      if (!blob) throw new Error('Não consegui deixar esta foto com até 300 KB. Tente outra.');
+      return { blob, largura: w, altura: h };
+    }
+    const novoIdem = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16)));
+    async function escolherAnexo(arquivo) {
+      const c = abertaAtual();
+      if (!c) return;
+      const prev = $('.im-anexo-prev', body);
+      if (prev) { prev.hidden = false; prev.innerHTML = '<span class="on-spin" aria-hidden="true"></span><span>Preparando a foto…</span>'; }
+      try {
+        const r = await comprimirAnexo(arquivo);
+        if (M.anexos[c.id]?.url) URL.revokeObjectURL(M.anexos[c.id].url);
+        M.anexos[c.id] = { ...r, url: URL.createObjectURL(r.blob), idem: novoIdem() };
+      } catch (err) { toast(msgErro(err)); }
+      renderAnexoPrev();
+      if (!toque.matches) $('#imTexto', body)?.focus();
+    }
+    function tirarAnexo(id) {
+      const a = M.anexos[id];
+      if (a?.url) URL.revokeObjectURL(a.url);
+      delete M.anexos[id];
+      renderAnexoPrev();
+    }
+    function renderAnexoPrev() {
+      const prev = $('.im-anexo-prev', body);
+      const c = abertaAtual();
+      if (!prev) return;
+      const a = c && M.anexos[c.id];
+      prev.hidden = !a;
+      prev.innerHTML = a ? `<img src="${a.url}" alt="Foto escolhida" width="${a.largura}" height="${a.altura}"><span>${esc(Math.round(a.blob.size / 1024) + ' KB')} · a mensagem vira a legenda</span><button type="button" class="im-anexo-x" data-im="tirar-anexo" aria-label="Tirar a foto">×</button>` : '';
+      $('.im-compor', body)?.classList.toggle('tem-anexo', !!a);
+    }
+    async function tokenAtual() {
+      try { const { data } = await sb().auth.getSession(); return data?.session?.access_token || S().session?.access_token || ''; }
+      catch { return S().session?.access_token || ''; }
+    }
+    async function chamarFuncao(nome, corpo, json) {
+      const token = await tokenAtual();
+      if (!token) throw new Error('Entre com o Discord para usar fotos.');
+      const r = await fetch(FN(nome), {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, apikey: CFG.supabaseKey, ...(json ? { 'Content-Type': 'application/json' } : {}) },
+        body: json ? JSON.stringify(corpo) : corpo
+      });
+      let dados = null;
+      try { dados = await r.json(); } catch {}
+      if (!r.ok) { const e = new Error(dados?.erro || 'Não consegui falar com o servidor de fotos.'); e.codigo = dados?.codigo || ''; e.status = r.status; throw e; }
+      return dados;
+    }
+    // Envia a foto com a legenda. O mesmo "idem" vale para as novas tentativas: o servidor não duplica.
+    async function mandarFoto(c, foto, texto, form) {
+      if (M.enviando) return false;
+      M.enviando = true;
+      form?.classList.add('is-enviando');
+      let ok = false;
+      const montar = () => {
+        const f = new FormData();
+        f.set('foto', foto.blob, foto.blob.type === 'image/webp' ? 'foto.webp' : 'foto.jpg');
+        f.set('perfil', M.perfil);
+        f.set(M.tipo === 'grupo' ? 'grupo' : 'conversa', c.id);
+        f.set('idem', foto.idem);
+        f.set('texto', texto);
+        return f;
+      };
+      try {
+        let r;
+        try { r = await chamarFuncao('imsg-foto-enviar', montar()); }
+        catch (err) {
+          // Queda de conexão: tenta de novo uma vez, com o mesmo idem.
+          if (err.status) throw err;
+          await new Promise(ok2 => setTimeout(ok2, 1500));
+          r = await chamarFuncao('imsg-foto-enviar', montar());
+        }
+        const m = r.mensagem;
+        if (m && !M.msgs.some(x => x.id === m.id)) M.msgs.push(m);
+        if (m?.anexo) fotosUrl.set(m.anexo.id, { url: foto.url, ate: Infinity, local: true, largura: m.anexo.largura, altura: m.anexo.altura });
+        delete M.anexos[c.id];
+        c.ultima = m;
+        c.ultima_em = m.em;
+        renderAnexoPrev();
+        renderMsgs('fim');
+        renderLista();
+        ok = true;
+      } catch (err) {
+        if (err.codigo === 'cota') {
+          // Sem espaço: a foto sai; o texto fica no campo para seguir como mensagem comum.
+          tirarAnexo(c.id);
+          toast(err.message);
+        } else toast(msgErro(err));
+      }
+      M.enviando = false;
+      form?.classList.remove('is-enviando');
+      return ok;
+    }
+    // Leitura: URLs assinadas (5 min), pedidas em lote e renovadas quando vencem.
+    const fotosUrl = new Map();    // id do anexo → { url, ate, largura, altura }
+    const fotosPedindo = new Set();
+    function fotoAnexo(a) {
+      const w = a.largura || 4, h = a.altura || 3;
+      const em = fotosUrl.get(a.id);
+      const valida = em && em.ate > Date.now() + 15000;
+      return `<button type="button" class="im-anexo" data-im="ver-anexo" aria-label="Abrir a foto" style="aspect-ratio:${Number(w)}/${Number(h)}"><img alt="Foto" data-anexo="${esc(a.id)}"${valida ? ` src="${esc(em.url)}"` : ''} width="${Number(w)}" height="${Number(h)}" decoding="async"></button>`;
+    }
+    let fotosTimer = 0;
+    function carregarFotos() {
+      clearTimeout(fotosTimer);
+      fotosTimer = setTimeout(async () => {
+        const imgs = [...body.querySelectorAll('img[data-anexo]')].filter(i => !i.getAttribute('src') || i.dataset.vencida);
+        const ids = [...new Set(imgs.map(i => i.dataset.anexo))].filter(id => !fotosPedindo.has(id)).slice(0, 50);
+        if (!ids.length) return;
+        ids.forEach(id => fotosPedindo.add(id));
+        try {
+          const r = await chamarFuncao('imsg-foto-ler', { ids }, true);
+          const ate = Date.now() + (Number(r.validade) || 300) * 1000;
+          for (const [id, f] of Object.entries(r.fotos || {})) fotosUrl.set(id, { url: f.url, ate, largura: f.largura, altura: f.altura });
+          for (const img of body.querySelectorAll('img[data-anexo]')) {
+            const f = fotosUrl.get(img.dataset.anexo);
+            if (!f) { if ((r.negadas || []).includes(img.dataset.anexo)) img.closest('.im-anexo')?.classList.add('is-indisponivel'); continue; }
+            if (img.getAttribute('src') !== f.url) img.src = f.url;
+            delete img.dataset.vencida;
+            img.closest('.im-anexo')?.style.setProperty('aspect-ratio', `${f.largura}/${f.altura}`);
+          }
+        } catch (err) { console.warn('[iMessage] fotos', err); }
+        finally { ids.forEach(id => fotosPedindo.delete(id)); }
+      }, 60);
+    }
+    // URL vencida (aba aberta por muito tempo): pede outra.
+    body.addEventListener('error', e => {
+      const img = e.target;
+      if (!(img instanceof HTMLImageElement) || !img.dataset.anexo || img.dataset.vencida) return;
+      const f = fotosUrl.get(img.dataset.anexo);
+      if (f?.local) return;
+      fotosUrl.delete(img.dataset.anexo);
+      img.dataset.vencida = '1';
+      carregarFotos();
+    }, true);
 
     // Barra "Respondendo a …" acima do campo de mensagem.
     function renderResp() {
@@ -1330,6 +1521,8 @@
       if (act !== 'mais-menu') M.menuMais = false;
       try {
         if (act === 'figurinhas') return gavetaFigs();
+        if (act === 'tirar-anexo') { const c = abertaAtual(); if (c) tirarAnexo(c.id); return; }
+        if (act === 'ver-anexo') { const img = $('img', b); if (img?.getAttribute('src')) verFoto(img, ''); return; }
         if (act === 'aba-emo') return abaEmo(b.dataset.aba);
         if (act === 'emoji') return porEmoji(b.dataset.e);
         if (act === 'fig') { gavetaFigs(false); await mandar(codFig(id), $('.im-compor', body)); if (!toque.matches) $('#imTexto', body)?.focus(); return; }
@@ -1506,6 +1699,12 @@
       avisarDigitando(!!e.target.value.trim());
     });
     body.addEventListener('change', e => {
+      if (e.target.matches('[data-im-anexo]')) {
+        const arq = e.target.files?.[0];
+        e.target.value = '';
+        if (arq) escolherAnexo(arq);
+        return;
+      }
       if (e.target.matches('[data-im-foto], [data-im-foto-grupo]')) {
         const arq = e.target.files?.[0];
         const grupo = e.target.matches('[data-im-foto-grupo]');
@@ -1555,7 +1754,9 @@
       if (ev.eventType === 'INSERT') talvezTremer(m, 'dm');
       if (M.modo === 'perfil' && M.tipo === 'dm' && m.conversa_id && m.conversa_id === M.conversa) {
         const minha = m.autor === M.perfil;
-        const local = { id: m.id, texto: m.texto, apagada: !!m.apagada_em, minha, em: m.criada_em };
+        const antesDm = M.msgs.find(x => x.id === m.id);
+        const local = { id: m.id, texto: m.texto, apagada: !!m.apagada_em, minha, em: m.criada_em,
+          ...(m.anexo_id && !m.apagada_em ? { anexo: antesDm?.anexo || { id: m.anexo_id } } : {}) };
         const i = M.msgs.findIndex(x => x.id === m.id);
         if (i >= 0) M.msgs[i] = local;
         else if (ev.eventType === 'INSERT') M.msgs.push(local);
@@ -1573,7 +1774,8 @@
         const quem = (M.grupoDet?.membros || []).find(x => x.id === m.autor);
         const antes = M.msgs.find(x => x.id === m.id);
         const local = { id: m.id, tipo: m.tipo, texto: m.texto, apagada: !!m.apagada_em, minha, autor: m.autor,
-          autor_nome: quem?.nome || antes?.autor_nome, autor_cor: quem?.cor || antes?.autor_cor, autor_foto: quem?.foto || antes?.autor_foto, em: m.criada_em };
+          autor_nome: quem?.nome || antes?.autor_nome, autor_cor: quem?.cor || antes?.autor_cor, autor_foto: quem?.foto || antes?.autor_foto, em: m.criada_em,
+          ...(m.anexo_id && !m.apagada_em ? { anexo: antes?.anexo || { id: m.anexo_id } } : {}) };
         const i = M.msgs.findIndex(x => x.id === m.id);
         if (i >= 0) M.msgs[i] = local;
         else if (ev.eventType === 'INSERT') M.msgs.push(local);
