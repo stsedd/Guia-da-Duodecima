@@ -1,0 +1,77 @@
+// Guia da Duodécima · iMessage · onde as fotos ficam (usado pelas duas Edge Functions).
+//
+// (Cópia idêntica em imsg-foto-enviar/ e imsg-foto-ler/: cada função é implantada sozinha.)
+// - Cloudflare R2 (API compatível com S3, assinatura SigV4 pelo aws4fetch) quando os segredos
+//   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME (e R2_ENDPOINT, opcional)
+//   existem nas Edge Functions. Acesso só servidor a servidor e por URL assinada: o bucket fica
+//   privado e não precisa de CORS (a foto entra no site por <img>).
+// - Supabase Storage (bucket privado "duodecima-imessage") enquanto o R2 não estiver ligado, e
+//   sempre para as fotos que já foram para lá.
+// A chave de serviço e as chaves do R2 ficam só nas variáveis do servidor.
+import { createClient } from 'npm:@supabase/supabase-js@2';
+import { AwsClient } from 'npm:aws4fetch@1.0.20';
+
+export const BUCKET_SUPABASE = 'duodecima-imessage';
+
+function chaveDeServico(): string {
+  const antiga = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  if (antiga) return antiga;
+  try { return Object.values(JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}'))[0] as string; } catch (_) { return ''; }
+}
+export const admin = createClient(Deno.env.get('SUPABASE_URL')!, chaveDeServico(), {
+  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+});
+
+const env = (k: string) => (Deno.env.get(k) || '').trim();
+const conta = env('R2_ACCOUNT_ID');
+const balde = env('R2_BUCKET_NAME');
+const ponto = (env('R2_ENDPOINT') || (conta ? `https://${conta}.r2.cloudflarestorage.com` : '')).replace(/\/+$/, '');
+const r2 = env('R2_ACCESS_KEY_ID') && env('R2_SECRET_ACCESS_KEY') && balde && ponto
+  ? new AwsClient({ accessKeyId: env('R2_ACCESS_KEY_ID'), secretAccessKey: env('R2_SECRET_ACCESS_KEY'), service: 's3', region: 'auto' })
+  : null;
+export const r2Ativo = !!r2;
+export const provedorNovo: 'supabase' | 'r2' = r2 ? 'r2' : 'supabase';
+const urlR2 = (chave: string) => `${ponto}/${encodeURIComponent(balde)}/${chave.split('/').map(encodeURIComponent).join('/')}`;
+
+export async function guardar(provedor: 'supabase' | 'r2', chave: string, bytes: Uint8Array, mime: string, upsert: boolean) {
+  if (provedor === 'r2') {
+    if (!r2) return { error: { message: 'R2 não configurado.' } };
+    const r = await r2.fetch(urlR2(chave), {
+      method: 'PUT', body: bytes,
+      headers: { 'Content-Type': mime, 'Cache-Control': 'private, max-age=300', 'Content-Length': String(bytes.length) }
+    });
+    return r.ok ? { error: null } : { error: { message: `R2 respondeu ${r.status}`, statusCode: r.status } };
+  }
+  const { error } = await admin.storage.from(BUCKET_SUPABASE).upload(chave, bytes, { contentType: mime, upsert, cacheControl: '300' });
+  return { error };
+}
+
+export async function remover(provedor: 'supabase' | 'r2', chaves: string[]) {
+  if (provedor === 'r2') {
+    if (!r2) return;
+    for (const k of chaves) await r2.fetch(urlR2(k), { method: 'DELETE' }).catch(() => {});   // exclusão não é cobrada
+    return;
+  }
+  await admin.storage.from(BUCKET_SUPABASE).remove(chaves);
+}
+
+export async function assinar(provedor: 'supabase' | 'r2', chaves: string[], segundos: number) {
+  if (provedor === 'r2') {
+    if (!r2) return { data: null, error: 'R2 não configurado.' };
+    const data = [];
+    for (const k of chaves) {
+      const u = new URL(urlR2(k));
+      u.searchParams.set('X-Amz-Expires', String(segundos));
+      const assinado = await r2.sign(new Request(u, { method: 'GET' }), { aws: { signQuery: true } });
+      data.push({ path: k, signedUrl: assinado.url, error: null });
+    }
+    return { data, error: null };
+  }
+  // deno-lint-ignore no-explicit-any
+  return await admin.storage.from(BUCKET_SUPABASE).createSignedUrls(chaves, segundos) as any;
+}
+
+export async function usuario(token: string) {
+  const { data, error } = await admin.auth.getUser(token);
+  return error ? null : data.user?.id ?? null;
+}

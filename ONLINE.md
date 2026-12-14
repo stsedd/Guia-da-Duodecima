@@ -113,6 +113,35 @@ Já aplicada no banco (migração `duodecima_fama_ajuste_staff`).
 - **Ajuste da Staff:** Donos e Staff lançam pelo Praetorium sem link do Discord. O banco grava o lançamento como ajuste da Staff (`staff:<id>`), e ele aparece assim na conta e no histórico. Fama negativa retira. Jogadores continuam obrigados a mandar o link da mensagem.
 - **Ver ficha:** a Staff abre a ficha da conta de qualquer jogador em modo só leitura pelo Praetorium. A leitura continua protegida pelo banco: só o dono do personagem e a Staff conseguem.
 
+## Atualização: fotos no iMessage (14/12/2026)
+
+Fotos dentro das conversas e dos grupos. Destino: **Cloudflare R2** (plano gratuito de 10 GB) assim que os segredos `R2_*` existirem nas Edge Functions; até lá, o bucket privado `duodecima-imessage` do Supabase (teto de 300 MB). As fotos de perfil e de grupo continuam no bucket público `imsg-fotos`, sem mudança.
+
+**Estado (14/12/2026):** migração aplicada; Edge Functions `imsg-foto-enviar` e `imsg-foto-ler` implantadas (Verify JWT desligado, sessão validada dentro); no site, o botão de foto aparece **só para os Donos** (fase de teste). Para liberar a todos: em `principia/principia-imessage.js`, `fotosLigadas()` passa a devolver `true`.
+
+**Como funciona**
+- O site comprime a foto (WebP, lado maior até 1600 px, até 300 KB) e envia para `imsg-foto-enviar`, com barra de progresso.
+- A função valida a sessão, o tamanho e o formato real pelos bytes (WebP, JPEG ou PNG). O banco (`imsg_anexo_reservar`) confere membro, perfil e conversa/grupo, aplica as travas e gera a chave. A função guarda o arquivo e o banco publica a mensagem (`imsg_anexo_publicar`).
+- Reenvio com o mesmo `idem` não duplica. Falha depois da reserva apaga o arquivo e devolve o espaço. Reservas esquecidas (mais de 15 min) são limpas aos poucos.
+- Leitura: `imsg-foto-ler` devolve links assinados de 5 minutos só para quem pode ver (participantes; no grupo, quem estava nele quando a foto foi enviada; mensagem apagada, só os Donos).
+- Sem exclusão automática.
+
+**Travas para não sair do gratuito do R2** (tabela `imsg_cota_anexos`, linha `r2`; contadas de forma atômica; os contadores mensais zeram quando o mês vira)
+- Espaço: 9 GB (gratuito: 10 GB).
+- Envios (escritas, Classe A): 900 mil por mês (gratuito: 1 milhão).
+- Links de leitura entregues (Classe B): 9 milhões por mês (gratuito: 10 milhões). No teto, as fotos do R2 ficam indisponíveis até o mês virar.
+- Exclusões não são cobradas. O bucket fica privado e não precisa de CORS (o site só lê por link assinado; quem escreve é o servidor).
+- Limite que o Guia não controla: um link vale 5 minutos e poderia ser aberto muitas vezes de propósito. Por isso, deixe ligado o aviso de cobrança do Cloudflare.
+
+**Ligar o Cloudflare R2 (passo a passo)**
+1. Em dash.cloudflare.com, entre na conta e abra **R2 Object Storage**. Ative o R2 (o Cloudflare pede uma forma de pagamento, mesmo para o gratuito).
+2. **Create bucket** → nome `duodecima-imessage`, localização automática, classe **Standard** (o gratuito não vale para Infrequent Access). Deixe o acesso público desligado.
+3. No R2, **Manage API tokens** → **Create API token** → permissão **Object Read & Write**, só para o bucket `duodecima-imessage`. Guarde o *Access Key ID* e o *Secret Access Key* (o segredo aparece uma vez só) e copie o *Account ID* e o endpoint S3 (`https://<account id>.r2.cloudflarestorage.com`).
+4. No Supabase: Edge Functions → **Secrets** → adicione `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ENDPOINT` e `R2_BUCKET_NAME` (= `duodecima-imessage`). As funções passam a mandar as fotos novas para o R2 sozinhas; as que já foram para o Supabase continuam lidas de lá.
+5. No Cloudflare: **Manage Account → Billing → Notifications**, ligue o aviso de uso/cobrança por e-mail.
+
+**Vídeo (desligado):** quando for a hora, envio em duas etapas (link de envio assinado → o navegador envia direto ao R2 → a função finaliza conferindo tamanho, tipo e duração antes de publicar), com limites de tamanho, duração e uso por conta. Nesse caso o bucket precisa de CORS para `https://stsedd.github.io` com `PUT` e `content-type`.
+
 ## Segurança
 
 - **Regras no banco:** todas as permissões estão no banco (RLS e funções em `supabase/schema.sql`). Esconder um botão no site é só conforto visual.
@@ -150,6 +179,7 @@ As regras vêm do documento-mestre:
 | Arquivo | O que faz |
 | --- | --- |
 | `supabase/schema.sql` | Banco inteiro: tabelas, regras de acesso, fama, títulos, fichas e versões, bucket de imagens, auditoria e sinal de vida. Pode rodar de novo sem perder dados. |
+| `supabase/functions/imsg-foto-enviar/` e `imsg-foto-ler/` | Edge Functions das fotos do iMessage (`logica.ts` tem as regras; `index.ts` liga ao Supabase). |
 | `supabase/functions/discord-app/index.ts` | Edge Function do login pelo app do Discord no celular: devolve o endereço de autorização para o site abrir no app. |
 | `principia/ficha/nuvem.js` | Ficha na conta: envio, recebimento, conflitos entre aparelhos, imagens no Storage e a gaveta "Ficha na conta". |
 | `principia/online-config.js` | Endereço e chave pública do Supabase. |

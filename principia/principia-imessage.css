@@ -466,3 +466,23 @@ html[data-theme="light"] .im-autor[class*="im-cor-"]{filter:none}
 /* Mensagem só de emojis: grande, sem balão (como no WhatsApp). */
 .im-msg.is-emoji .im-bolha{background:none!important;border-color:transparent!important;box-shadow:none!important;padding:2px 4px;font-size:44px;line-height:1.15}
 .im-msg.is-emoji .im-bolha-meta{font-size:11px}
+
+/* Fotos nas conversas (14/12/2026) */
+.im-extra-foto{position:relative}
+.im-extra-foto:has(input:disabled){opacity:.4;pointer-events:none}
+.im-extra-foto:focus-within{outline:2px solid var(--os-focus,#fff);outline-offset:1px}
+.im-anexo-prev{position:absolute;left:12px;right:12px;bottom:calc(100% + 6px);display:flex;align-items:center;gap:10px;padding:8px;border-radius:14px;background:var(--os-win-bg);border:1px solid var(--os-win-line);box-shadow:0 10px 24px rgba(0,0,0,.25);font:500 12px/1.3 var(--os-font-ui);color:var(--os-win-muted);z-index:3}
+.im-anexo-prev[hidden]{display:none}
+.im-anexo-prev img{width:56px;height:56px;object-fit:cover;border-radius:10px;flex:none}
+.im-anexo-prev span{flex:1;min-width:0}
+.im-anexo-x{all:unset;cursor:pointer;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;font-size:20px;color:var(--os-win-ink);background:var(--os-win-soft)}
+.im-anexo-x:focus-visible{outline:2px solid var(--os-focus,#fff)}
+.im-bolha.tem-anexo{padding-top:4px}
+.im-anexo{all:unset;display:block;margin:0 -8px 4px;cursor:zoom-in;width:min(280px,62vw);max-height:360px;border-radius:14px;overflow:hidden;background:color-mix(in srgb,var(--os-win-soft) 70%,#000)}
+.im-anexo:focus-visible{outline:2px solid var(--os-focus,#fff);outline-offset:2px}
+.im-anexo img{display:block;width:100%;height:100%;object-fit:cover}
+.im-anexo img:not([src]){visibility:hidden}
+.im-anexo.is-indisponivel{cursor:default}
+.im-anexo.is-indisponivel::after{content:"Foto indisponível";display:grid;place-items:center;height:100%;font:600 12px var(--os-font-ui);color:var(--os-win-muted)}
+.im-anexo-prev.is-enviando{background:linear-gradient(90deg,color-mix(in srgb,var(--os-red-hi,#c8172c) 22%,var(--os-win-bg)) calc(var(--progresso,0)*100%),var(--os-win-bg) 0)}
+.im-anexo-prev.is-enviando .im-anexo-x{visibility:hidden}
