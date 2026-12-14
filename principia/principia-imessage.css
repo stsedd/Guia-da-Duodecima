@@ -593,3 +593,9 @@ html[data-theme="light"] .im-autor[class*="im-cor-"]{filter:none}
 .im-chamado-flash{position:fixed;inset:0;z-index:99999;pointer-events:none;animation:im-chamado-flash 1.6s ease-out both}
 @keyframes im-chamado-flash{0%,30%,60%{box-shadow:inset 0 0 0 0 rgba(211,17,42,0);background:rgba(211,17,42,0)}15%,45%{box-shadow:inset 0 0 120px 20px rgba(211,17,42,.75);background:rgba(211,17,42,.18)}100%{background:rgba(211,17,42,0)}}
 @media (prefers-reduced-motion:reduce){.im-chamado-flash{animation-duration:.9s}}
+
+/* Editar mensagem */
+.im-editada{font-style:italic;opacity:.8;margin-right:4px}
+.im-bolha-meta .im-editada{font-size:inherit}
+.im-resp.is-editando{box-shadow:inset 3px 0 0 #53bdeb}
+.im-resp.is-editando b{color:#53bdeb}

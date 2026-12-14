@@ -390,6 +390,7 @@
         msg.querySelector('[data-im="responder"]') ? `<button type="button" data-im="responder" data-id="${id}">Responder</button>` : '',
         msg.querySelector('[data-im="figp-salvar"]') ? `<button type="button" data-im="figp-salvar" data-fig="${esc(msg.querySelector('[data-im="figp-salvar"]').dataset.fig)}">Salvar figurinha</button>` : '',
         texto && !texto.startsWith('⟦') && navigator.clipboard ? `<button type="button" data-im="copiar" data-id="${id}">Copiar texto</button>` : '',
+        podeEditar(m) ? `<button type="button" data-im="editar-msg" data-id="${id}">Editar</button>` : '',
         M.modo === 'perfil' && m && !m.apagada && m.tipo !== 'sistema' ? `<button type="button" data-im="fixar-msg" data-id="${id}" data-fixar="${msgFixada(id) ? '0' : '1'}">${msgFixada(id) ? 'Desafixar mensagem' : 'Fixar mensagem'}</button>` : '',
         msg.querySelector('[data-im="apagar"]') ? `<button type="button" class="is-perigo" data-im="apagar" data-id="${id}">Apagar para todos</button>` : ''
       ].join('');
@@ -887,9 +888,9 @@
           ${grupo && !m.minha ? `<span class="im-msg-av">${mesmoLado ? '' : avatar({ nome: m.autor_nome, cor: m.autor_cor, foto: m.autor_foto })}</span>` : ''}
           <div class="im-msg-col">
             ${nomeAutor ? `<small class="im-autor${grupo ? ' im-cor-' + esc(m.autor_cor || 'cinza') : ''}">${esc(nomeAutor)}</small>` : ''}
-            <div class="im-bolha${m.anexo && (!m.apagada || autorNome) ? ' tem-anexo' : ''}">${m.anexo && (!m.apagada || autorNome) ? fotoAnexo(m.anexo) : ''}${m.apagada ? '' : citacao(m.texto, msgs, autorNome)}${m.apagada && !autorNome ? '<i>Mensagem apagada</i>' : m.anexo && !semResposta(m.texto).trim() ? '' : esp?.tipo === 'figp' ? `<img class="im-fig im-figp" data-figp="${esp.id}" alt="Figurinha" width="128" height="128" decoding="async">` : esp?.tipo === 'fig' ? `<img class="im-fig" src="${semMovimento.matches ? figParada(esp.id) : figAnimada(esp.id)}" alt="Figurinha: ${esc(esp.nome)}" title="${esc(esp.nome)}" width="128" height="128" loading="lazy" decoding="async">` : formatar(semResposta(m.texto))}${m.apagada && autorNome ? ' <em class="im-tag">apagada</em>' : ''}${estado ? `<span class="im-bolha-meta">${esc(hora(m.em))}${tiques(estado)}</span>` : ''}</div>
+            <div class="im-bolha${m.anexo && (!m.apagada || autorNome) ? ' tem-anexo' : ''}">${m.anexo && (!m.apagada || autorNome) ? fotoAnexo(m.anexo) : ''}${m.apagada ? '' : citacao(m.texto, msgs, autorNome)}${m.apagada && !autorNome ? '<i>Mensagem apagada</i>' : m.anexo && !semResposta(m.texto).trim() ? '' : esp?.tipo === 'figp' ? `<img class="im-fig im-figp" data-figp="${esp.id}" alt="Figurinha" width="128" height="128" decoding="async">` : esp?.tipo === 'fig' ? `<img class="im-fig" src="${semMovimento.matches ? figParada(esp.id) : figAnimada(esp.id)}" alt="Figurinha: ${esc(esp.nome)}" title="${esc(esp.nome)}" width="128" height="128" loading="lazy" decoding="async">` : formatar(semResposta(m.texto))}${m.apagada && autorNome ? ' <em class="im-tag">apagada</em>' : ''}${estado ? `<span class="im-bolha-meta">${m.editada && !m.apagada ? '<i class="im-editada">editada</i>' : ''}${esc(hora(m.em))}${tiques(estado)}</span>` : ''}</div>
             ${!autorNome && !m.apagada ? chipsReacao(m.id) : ''}
-            <span class="im-hora">${legenda ? `<b class="im-visto is-${estado}"${quemLeu ? ` title="Visualizada por: ${esc(quemLeu)}"` : ''}>${esc(legenda)}</b>` : estado ? '' : esc(quando(m.em))}${!m.apagada && !autorNome && podeReagir() ? `<button type="button" class="im-apagar im-reagir" data-im="reagir" data-id="${m.id}" title="Reagir (ou segure o balão, no celular)">Reagir</button>` : ''}${!m.apagada && !autorNome ? `<button type="button" class="im-apagar im-responder" data-im="responder" data-id="${m.id}" title="Responder a esta mensagem (ou clique duas vezes no balão)">Responder</button>` : ''}${esp?.tipo === 'figp' && !autorNome && !figSalva(esp.id) ? `<button type="button" class="im-apagar" data-im="figp-salvar" data-fig="${esp.id}" title="Guardar nas suas figurinhas">Salvar figurinha</button>` : ''}${m.minha && !m.apagada && !autorNome ? `<button type="button" class="im-apagar" data-im="apagar" data-id="${m.id}" title="Apagar para todos">Apagar</button>` : ''}</span>
+            <span class="im-hora">${legenda ? `<b class="im-visto is-${estado}"${quemLeu ? ` title="Visualizada por: ${esc(quemLeu)}"` : ''}>${esc(legenda)}</b>` : estado ? '' : (m.editada && !m.apagada ? '<i class="im-editada">editada</i> ' : '') + esc(quando(m.em))}${!m.apagada && !autorNome && podeReagir() ? `<button type="button" class="im-apagar im-reagir" data-im="reagir" data-id="${m.id}" title="Reagir (ou segure o balão, no celular)">Reagir</button>` : ''}${!m.apagada && !autorNome ? `<button type="button" class="im-apagar im-responder" data-im="responder" data-id="${m.id}" title="Responder a esta mensagem (ou clique duas vezes no balão)">Responder</button>` : ''}${esp?.tipo === 'figp' && !autorNome && !figSalva(esp.id) ? `<button type="button" class="im-apagar" data-im="figp-salvar" data-fig="${esp.id}" title="Guardar nas suas figurinhas">Salvar figurinha</button>` : ''}${m.minha && !m.apagada && !autorNome ? `<button type="button" class="im-apagar" data-im="apagar" data-id="${m.id}" title="Apagar para todos">Apagar</button>` : ''}</span>
           </div>
         </div>`;
       });
@@ -1266,6 +1267,7 @@
     }
     async function enviar(form) {
       const ta = $('#imTexto', form);
+      if (M.editando) return salvarEdicao(ta);
       const c = abertaAtual();
       const resp = M.respostas[c?.id];
       const texto = ta.value.trim() ? (resp ? `⟦resp:${resp}⟧\n` : '') + ta.value.trim() : '';
@@ -1772,10 +1774,52 @@
     });
 
     // Barra "Respondendo a …" acima do campo de mensagem.
+    /* Editar mensagem (14/12/2026): só as minhas, até 15 minutos, sem figurinha nem chamado. */
+    const podeEditar = m => !!m && M.modo === 'perfil' && m.minha && !m.apagada && m.tipo !== 'sistema'
+      && !especial(semResposta(m.texto)) && Date.now() - new Date(m.em).getTime() < 15 * 60000 - 5000;
+    function editarMsg(id) {
+      const c = abertaAtual(), m = M.msgs.find(x => x.id === id), ta = $('#imTexto', body);
+      if (!c || !ta || !podeEditar(m)) return toast('Só dá para editar as suas mensagens até 15 minutos depois de enviar.');
+      if (!M.editando) M.rascunhoAntes = ta.value;
+      M.editando = { id, conversa: c.id };
+      delete M.respostas[c.id];
+      ta.value = semResposta(m.texto);
+      crescer(ta);
+      renderResp();
+      ta.focus({ preventScroll: true });
+      ta.setSelectionRange(ta.value.length, ta.value.length);
+    }
+    function sairEdicao() {
+      if (!M.editando) return;
+      M.editando = null;
+      const ta = $('#imTexto', body);
+      if (ta) { ta.value = M.rascunhoAntes || ''; crescer(ta); }
+      M.rascunhoAntes = '';
+      renderResp();
+    }
+    async function salvarEdicao(ta) {
+      const ed = M.editando, m = M.msgs.find(x => x.id === ed.id);
+      const novo = ta.value.trim();
+      if (!novo && !m?.anexo) return toast('A mensagem não pode ficar vazia. Para tirar, use Apagar.');
+      try {
+        const r = await rpc('imsg_editar', { perfil: M.perfil, mensagem: ed.id, grupo: M.tipo === 'grupo', texto: novo });
+        if (m && r) { m.texto = r.texto; m.editada = m.editada || !!r.editada; }
+        sairEdicao();
+        renderMsgs();
+      } catch (err) { toast(msgErro(err)); }
+    }
     function renderResp() {
       const barra = $('.im-resp', body);
       const c = abertaAtual();
       if (!barra) return;
+      if (M.editando && c && M.editando.conversa !== c.id) { M.editando = null; M.rascunhoAntes = ''; }
+      barra.classList.toggle('is-editando', !!M.editando);
+      if (M.editando) {
+        barra.hidden = false;
+        $('b', barra).textContent = 'Editando mensagem';
+        $('span', barra).textContent = trechoDe(M.msgs.find(x => x.id === M.editando.id));
+        return;
+      }
       const id = c && M.respostas[c.id];
       const orig = id && M.msgs.find(x => x.id === id);
       barra.hidden = !id;
@@ -2011,7 +2055,8 @@
         if (act === 'responder') return responderA(Number(id));
         if (act === 'reagir') { const aberta = $(`.im-msg[data-msg="${id}"] .im-reagir-barra`, body); return aberta ? fecharBarra() : abrirBarra(Number(id)); }
         if (act === 'reacao') return reagir(Number(id), b.dataset.emoji);
-        if (act === 'cancelar-resp') { const c = abertaAtual(); if (c) delete M.respostas[c.id]; renderResp(); $('#imTexto', body)?.focus(); return; }
+        if (act === 'cancelar-resp') { if (M.editando) { sairEdicao(); $('#imTexto', body)?.focus(); return; } const c = abertaAtual(); if (c) delete M.respostas[c.id]; renderResp(); $('#imTexto', body)?.focus(); return; }
+        if (act === 'editar-msg') return editarMsg(Number(id));
         if (act === 'ir-msg') return irParaMsg(id);
         if (act === 'tema-im') { if (M.perfil && valido(id)) { $$('[data-im="tema-im"]', body).forEach(x => x.setAttribute('aria-checked', String(x.dataset.id === id))); await escolherTema(M.perfil, id); } return; }
         if (act === 'recarregar') { M.erro = null; return recarregarTudo(); }
@@ -2220,6 +2265,12 @@
     });
     body.addEventListener('keydown', e => {
       if (e.key === 'Escape' && !$('.im-figs', body)?.hidden) { e.preventDefault(); e.stopPropagation(); gavetaFigs(false); $('[data-im="figurinhas"]', body)?.focus(); return; }
+      if (e.key === 'Escape' && e.target.id === 'imTexto' && M.editando) { e.preventDefault(); e.stopPropagation(); sairEdicao(); return; }
+      // Seta para cima com o campo vazio: edita a sua última mensagem (como no Discord).
+      if (e.key === 'ArrowUp' && e.target.id === 'imTexto' && !e.target.value && !M.editando) {
+        const ult = [...M.msgs].reverse().find(m => m.minha && !m.apagada);
+        if (ult && podeEditar(ult)) { e.preventDefault(); editarMsg(ult.id); return; }
+      }
       if (e.key === 'Escape' && e.target.id === 'imTexto' && M.respostas[abertaAtual()?.id]) { e.preventDefault(); e.stopPropagation(); delete M.respostas[abertaAtual().id]; renderResp(); return; }
       if (e.target.id === 'imTexto' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.isComposing) {
         const at = ATALHOS.find(([teste]) => teste(e));
@@ -2254,7 +2305,7 @@
       if (M.modo === 'perfil' && M.tipo === 'dm' && m.conversa_id && m.conversa_id === M.conversa) {
         const minha = m.autor === M.perfil;
         const antesDm = M.msgs.find(x => x.id === m.id);
-        const local = { id: m.id, texto: m.texto, apagada: !!m.apagada_em, minha, em: m.criada_em,
+        const local = { id: m.id, texto: m.texto, apagada: !!m.apagada_em, editada: !!m.editada_em, minha, em: m.criada_em,
           ...(m.anexo_id && !m.apagada_em ? { anexo: antesDm?.anexo || { id: m.anexo_id } } : {}) };
         const i = M.msgs.findIndex(x => x.id === m.id);
         if (i >= 0) M.msgs[i] = local;
@@ -2272,7 +2323,7 @@
         const minha = m.autor === M.perfil;
         const quem = (M.grupoDet?.membros || []).find(x => x.id === m.autor);
         const antes = M.msgs.find(x => x.id === m.id);
-        const local = { id: m.id, tipo: m.tipo, texto: m.texto, apagada: !!m.apagada_em, minha, autor: m.autor,
+        const local = { id: m.id, tipo: m.tipo, texto: m.texto, apagada: !!m.apagada_em, editada: !!m.editada_em, minha, autor: m.autor,
           autor_nome: quem?.nome || antes?.autor_nome, autor_cor: quem?.cor || antes?.autor_cor, autor_foto: quem?.foto || antes?.autor_foto, em: m.criada_em,
           ...(m.anexo_id && !m.apagada_em ? { anexo: antes?.anexo || { id: m.anexo_id } } : {}) };
         const i = M.msgs.findIndex(x => x.id === m.id);
