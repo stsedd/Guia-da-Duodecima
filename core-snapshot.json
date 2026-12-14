@@ -2,14 +2,14 @@
   "manifest": {
     "core": "Duodécima Core",
     "schemaVersion": 2,
-    "contentVersion": "2026.12.13.1",
-    "updatedAt": "2026-12-13",
+    "contentVersion": "2026.12.14.1",
+    "updatedAt": "2026-12-14",
     "status": "canonical-phase-2",
     "counts": {
       "deities": 53,
       "kits": 52,
       "skills": 26,
-      "talents": 32,
+      "talents": 35,
       "conditions": 28
     },
     "files": {
@@ -31,6 +31,7 @@
       "kits": "data/kits.json"
     },
     "notes": [
+      "14/12: talentos novos Escultor de Poder, Escultor de Magia e Sentinela (talentos.json, nível 1, sem automação).",
       "13/12: erratas de habilidades em scripts/kits/erratas.cjs (aplicadas ao kits.json e no build): Persistência Brutal (Ruína uma vez por rodada), O Lobo de Marte (não acumula), Câmara Mortuária (HP temporário de 2× e 3× o nível), Presságio Celeste (texto de efeito separado) e O Último Aprendiz (escolha do Ensinamento). Magia: afinidade arcana não vale para estrangeiros, exceto com o kit de Trívia, sem legado (magia.json arcaneAffinity.foreignerExceptions).",
       "09/12: novos custos de Energia por espaço da árvore (H1 10, H2 20, H3 30, H4 40, H5 60, H6 75, H7 90, H8 105, H9 115, H10 130; exceções como 200 ficam). Magia: despertar dá +20 de Energia máxima e +5 a cada 5 níveis; afinidade arcana (Jano, Libitina, Trívia, Somnium) soma +20 e +7; HP de mágico 20 e +3 a cada 10 níveis; mágico evolui habilidades com estacas só até a segunda, passivas livres.",
       "09/12: data/kits.json marca as trilhas só da prole (domains[].noLegacy): Ambrosia e Néctar, de Juventas, não vem por legado (nem nas trocas do Legado direto nem no Legado composto).",
@@ -301,8 +302,8 @@
   },
   "talents": {
     "schemaVersion": 2,
-    "updatedAt": "2026-10-02",
-    "count": 32,
+    "updatedAt": "2026-12-14",
+    "count": 35,
     "talents": [
       {
         "id": "ataque-extra",
@@ -640,12 +641,42 @@
         "params": [],
         "automation": null,
         "manual": true
+      },
+      {
+        "id": "escultor-poder",
+        "name": "Escultor de Poder",
+        "minLevel": 1,
+        "description": "Quando uma habilidade sua necessitar um efeito em área, você pode escolher um número de criaturas igual ao seu bônus de proficiência para não serem afetadas por ela.",
+        "repeatable": false,
+        "params": [],
+        "automation": null,
+        "manual": true
+      },
+      {
+        "id": "escultor-magia",
+        "name": "Escultor de Magia",
+        "minLevel": 1,
+        "description": "Quando uma magia sua necessitar um efeito em área, você pode escolher um número de criaturas igual ao seu bônus de proficiência para não serem afetadas por ela.",
+        "repeatable": false,
+        "params": [],
+        "automation": null,
+        "manual": true
+      },
+      {
+        "id": "sentinela",
+        "name": "Sentinela",
+        "minLevel": 1,
+        "description": "Uma vez por rodada, quando uma criatura ao alcance de sua arma corpo a corpo tentar se afastar voluntariamente, pode realizar um ataque básico contra ela. Em acerto, a criatura não consegue se mover pra longe de você.",
+        "repeatable": false,
+        "params": [],
+        "automation": null,
+        "manual": true
       }
     ]
   },
   "talentPolicies": {
     "schemaVersion": 2,
-    "updatedAt": "2026-10-02",
+    "updatedAt": "2026-12-14",
     "defaultMode": "unique",
     "modes": {
       "unique": "O talento só pode ser adquirido uma vez, salvo texto explícito em contrário.",
@@ -747,6 +778,15 @@
         "mode": "unique"
       },
       "adepto-magico": {
+        "mode": "unique"
+      },
+      "escultor-poder": {
+        "mode": "unique"
+      },
+      "escultor-magia": {
+        "mode": "unique"
+      },
+      "sentinela": {
         "mode": "unique"
       }
     }
@@ -100846,5 +100886,5 @@
       }
     ]
   },
-  "generatedAt": "2026-12-13T23:35:02.530Z"
+  "generatedAt": "2026-12-14T13:43:23.414Z"
 }
