@@ -115,25 +115,32 @@ Já aplicada no banco (migração `duodecima_fama_ajuste_staff`).
 
 ## Atualização: fotos no iMessage (14/12/2026)
 
-Fotos dentro das conversas e dos grupos, guardadas no bucket **privado** `duodecima-imessage`. As fotos de perfil e de grupo continuam no bucket público `imsg-fotos`, sem mudança (em 14/12 nenhuma mensagem usava link do `imsg-fotos`; os 79 arquivos de lá são fotos de perfil e de grupo).
+Fotos dentro das conversas e dos grupos. Destino: **Cloudflare R2** (plano gratuito de 10 GB) assim que os segredos `R2_*` existirem nas Edge Functions; até lá, o bucket privado `duodecima-imessage` do Supabase (teto de 300 MB). As fotos de perfil e de grupo continuam no bucket público `imsg-fotos`, sem mudança.
+
+**Estado (14/12/2026):** migração aplicada; Edge Functions `imsg-foto-enviar` e `imsg-foto-ler` implantadas (Verify JWT desligado, sessão validada dentro); no site, o botão de foto aparece **só para os Donos** (fase de teste). Para liberar a todos: em `principia/principia-imessage.js`, `fotosLigadas()` passa a devolver `true`.
 
 **Como funciona**
-- O site comprime a foto (WebP, ou JPEG se o navegador não gerar WebP; lado maior até 1600 px) e envia para a Edge Function `imsg-foto-enviar`, com barra de progresso.
-- A função valida a sessão (`auth.getUser`), confere o tamanho (até 300 KB) e o formato real pelos bytes (WebP, JPEG ou PNG), e chama `imsg_anexo_reservar`: o banco confere membro, perfil e conversa/grupo, reserva os bytes na cota de forma atômica e gera a chave do objeto. Depois a função sobe o arquivo e chama `imsg_anexo_publicar`, que cria a mensagem com o anexo.
-- Reenvio com o mesmo `idem` devolve a mesma mensagem. Se o envio falha depois da reserva, a função apaga o objeto e devolve a cota; reservas esquecidas (mais de 15 min) são limpas aos poucos.
-- Leitura: `imsg-foto-ler` recebe ids de anexos, o banco (`imsg_anexos_legiveis`) diz quais a conta pode ver e a função devolve URLs assinadas de 5 minutos. Participantes da conversa; no grupo, quem estava nele quando a foto foi enviada; mensagem apagada, só os Donos.
-- Cota (`imsg_cota_anexos`): 300 MB para o iMessage e teto de 900 MB para o projeto inteiro (o plano Free tem 1 GB). Com a cota cheia, a foto é recusada com aviso, o texto segue e as fotos antigas continuam visíveis. Sem exclusão automática.
-- CORS das funções: só `https://stsedd.github.io`. A chave de serviço fica só nas variáveis do projeto.
+- O site comprime a foto (WebP, lado maior até 1600 px, até 300 KB) e envia para `imsg-foto-enviar`, com barra de progresso.
+- A função valida a sessão, o tamanho e o formato real pelos bytes (WebP, JPEG ou PNG). O banco (`imsg_anexo_reservar`) confere membro, perfil e conversa/grupo, aplica as travas e gera a chave. A função guarda o arquivo e o banco publica a mensagem (`imsg_anexo_publicar`).
+- Reenvio com o mesmo `idem` não duplica. Falha depois da reserva apaga o arquivo e devolve o espaço. Reservas esquecidas (mais de 15 min) são limpas aos poucos.
+- Leitura: `imsg-foto-ler` devolve links assinados de 5 minutos só para quem pode ver (participantes; no grupo, quem estava nele quando a foto foi enviada; mensagem apagada, só os Donos).
+- Sem exclusão automática.
 
-**Para publicar (nesta ordem)**
-1. Rodar a migração `supabase/migrations/20261214180000_duodecima_imsg_anexos.sql` (SQL Editor ou `supabase db push`). Testes: `supabase/testes/imsg_anexos.sql`, dentro de `begin;` (desfaz tudo no fim).
-2. Implantar `imsg-foto-enviar` e `imsg-foto-ler` com **Verify JWT desligado** (a sessão é validada dentro da função; o pré-voo CORS chega sem token).
-3. Publicar o site (juntar o ramo `imsg-fotos` ao `main`).
+**Travas para não sair do gratuito do R2** (tabela `imsg_cota_anexos`, linha `r2`; contadas de forma atômica; os contadores mensais zeram quando o mês vira)
+- Espaço: 9 GB (gratuito: 10 GB).
+- Envios (escritas, Classe A): 900 mil por mês (gratuito: 1 milhão).
+- Links de leitura entregues (Classe B): 9 milhões por mês (gratuito: 10 milhões). No teto, as fotos do R2 ficam indisponíveis até o mês virar.
+- Exclusões não são cobradas. O bucket fica privado e não precisa de CORS (o site só lê por link assinado; quem escreve é o servidor).
+- Limite que o Guia não controla: um link vale 5 minutos e poderia ser aberto muitas vezes de propósito. Por isso, deixe ligado o aviso de cobrança do Cloudflare.
 
-**Cloudflare R2 e vídeo (quando o Dono ativar o R2)**
-- Cada anexo já guarda `provedor` (`supabase` ou `r2`) e `tipo` (`foto` ou `video`). A permissão depende só da conversa; o provedor decide só onde o arquivo está e como assinar a leitura. Hoje `imsg_anexo_reservar` recusa qualquer provedor que não seja `supabase`, e o site não oferece vídeo.
-- Ativar: criar o bucket privado `duodecima-imessage` no R2 e os segredos das Edge Functions `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ENDPOINT` e `R2_BUCKET_NAME`. Nas funções, um envio/assinador S3 (assinatura SigV4) para `provedor = 'r2'`; no banco, liberar `r2` em `imsg_anexo_reservar` (com cota própria, separada da do Supabase). Os anexos antigos continuam lidos do Supabase.
-- Vídeo: envio em duas etapas (pedir a URL de envio → o navegador envia direto ao R2 → a função finaliza conferindo tamanho, tipo e duração antes de publicar). Limites a definir com o Dono (tamanho, duração e uso por conta). Se o navegador enviar direto ao R2, configurar o CORS do bucket para `https://stsedd.github.io` com `PUT` e os cabeçalhos `content-type`; acesso só servidor a servidor dispensa CORS.
+**Ligar o Cloudflare R2 (passo a passo)**
+1. Em dash.cloudflare.com, entre na conta e abra **R2 Object Storage**. Ative o R2 (o Cloudflare pede uma forma de pagamento, mesmo para o gratuito).
+2. **Create bucket** → nome `duodecima-imessage`, localização automática, classe **Standard** (o gratuito não vale para Infrequent Access). Deixe o acesso público desligado.
+3. No R2, **Manage API tokens** → **Create API token** → permissão **Object Read & Write**, só para o bucket `duodecima-imessage`. Guarde o *Access Key ID* e o *Secret Access Key* (o segredo aparece uma vez só) e copie o *Account ID* e o endpoint S3 (`https://<account id>.r2.cloudflarestorage.com`).
+4. No Supabase: Edge Functions → **Secrets** → adicione `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ENDPOINT` e `R2_BUCKET_NAME` (= `duodecima-imessage`). As funções passam a mandar as fotos novas para o R2 sozinhas; as que já foram para o Supabase continuam lidas de lá.
+5. No Cloudflare: **Manage Account → Billing → Notifications**, ligue o aviso de uso/cobrança por e-mail.
+
+**Vídeo (desligado):** quando for a hora, envio em duas etapas (link de envio assinado → o navegador envia direto ao R2 → a função finaliza conferindo tamanho, tipo e duração antes de publicar), com limites de tamanho, duração e uso por conta. Nesse caso o bucket precisa de CORS para `https://stsedd.github.io` com `PUT` e `content-type`.
 
 ## Segurança
 

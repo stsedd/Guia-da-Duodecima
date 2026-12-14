@@ -777,7 +777,7 @@
             </div>
             <div class="im-anexo-prev" hidden></div>
             <div class="im-extras">
-              <label class="im-extra im-extra-foto" title="Enviar foto" aria-label="Enviar foto">${CAMERA}<input type="file" accept="image/*,.heic,.heif" data-im-anexo class="im-foto-input"></label>
+              ${fotosLigadas() ? `<label class="im-extra im-extra-foto" title="Enviar foto" aria-label="Enviar foto">${CAMERA}<input type="file" accept="image/*,.heic,.heif" data-im-anexo class="im-foto-input"></label>` : ''}
               <button class="im-extra" type="button" data-im="figurinhas" aria-expanded="false" title="Emojis e figurinhas" aria-label="Emojis e figurinhas">${ICONE_FIG}</button>
               <button class="im-extra" type="button" data-im="chamar" title="Chamar a atenção (faz a tela do contato tremer)" aria-label="Chamar a atenção">${ICONE_SINO}</button>
             </div>
@@ -1147,6 +1147,9 @@
        Comprime aqui (lado maior até 1600 px, WebP; JPEG se o navegador não gerar WebP) até caber em
        300 KB. O servidor confere de novo o tamanho e o formato real. */
     const FN = nome => `${CFG.supabaseUrl}/functions/v1/${nome}`;
+    // Fase de teste (14/12/2026): o botão de foto aparece só para os Donos (ou com imsg_fotos=1 no
+    // navegador). Fotos recebidas aparecem para todos. Para liberar a todos, troque por "() => true".
+    function fotosLigadas() { return dono() || lerLocal('imsg_fotos', '') === '1'; }
     const LIMITE_FOTO = 300 * 1024;
     async function comprimirAnexo(arquivo) {
       const GI = window.GUIA_IMAGEM;

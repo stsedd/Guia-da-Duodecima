@@ -3,7 +3,8 @@
 // Recebe ids de anexos, confere no banco quais a conta pode ver (participantes da conversa ou do
 // grupo no período em que estavam nele; mensagem apagada só para os Donos) e devolve URLs
 // assinadas, válidas por 5 minutos. A permissão vem só do banco; o provedor decide apenas como
-// assinar. Hoje: Supabase Storage. Cloudflare R2 (futuro): entra como outro assinador aqui.
+// assinar (Supabase Storage ou Cloudflare R2). No R2, cada link entregue entra na conta do mês
+// (imsg_r2_reservar_leituras); no teto, as fotos do R2 esperam o mês virar em vez de gerar cobrança.
 
 export const VALIDADE_S = 300;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -12,7 +13,8 @@ export type Deps = {
   origem: string;
   usuario(token: string): Promise<string | null>;
   rpc(fn: string, args: Record<string, unknown>): Promise<{ data: any; error: { message?: string; code?: string } | null }>;
-  assinar(chaves: string[], segundos: number): Promise<{ data: { path: string | null; signedUrl: string; error: string | null }[] | null; error: unknown }>;
+  assinar(provedor: 'supabase' | 'r2', chaves: string[], segundos: number): Promise<{ data: { path: string | null; signedUrl: string; error: string | null }[] | null; error: unknown }>;
+  r2Ativo: boolean;
 };
 
 function cabecalhos(d: Deps, req: Request): Record<string, string> {
@@ -49,17 +51,27 @@ export async function tratar(req: Request, d: Deps): Promise<Response> {
     if (error.code === '42501') return json(h, 403, { erro: error.message, codigo: 'proibido' });
     return json(h, 500, { erro: 'Não consegui conferir as fotos.', codigo: 'erro' });
   }
-  const todas = (data || []) as { id: string; provedor: string; chave: string; largura: number; altura: number }[];
-  const pode = todas.filter(p => p.provedor === 'supabase');   // R2 ainda inativo: sem assinador
+  const todas = (data || []) as { id: string; provedor: 'supabase' | 'r2'; chave: string; largura: number; altura: number }[];
   const fotos: Record<string, { url: string; largura: number; altura: number }> = {};
-  if (pode.length) {
-    const ass = await d.assinar(pode.map(p => p.chave), VALIDADE_S);
+  let limite = false;
+  for (const prov of ['supabase', 'r2'] as const) {
+    let lote = todas.filter(p => p.provedor === prov);
+    if (!lote.length) continue;
+    if (prov === 'r2') {
+      if (!d.r2Ativo) continue;
+      const res = await d.rpc('imsg_r2_reservar_leituras', { n: lote.length });
+      if (res.error || res.data !== true) { limite = true; lote = []; continue; }
+    }
+    const ass = await d.assinar(prov, lote.map(p => p.chave), VALIDADE_S);
     if (ass.error || !ass.data) return json(h, 502, { erro: 'Não consegui abrir as fotos agora.', codigo: 'assinar' });
     const porChave = new Map(ass.data.filter(x => x.path && !x.error).map(x => [x.path as string, x.signedUrl]));
-    for (const p of pode) {
+    for (const p of lote) {
       const url = porChave.get(p.chave);
       if (url) fotos[p.id] = { url, largura: p.largura, altura: p.altura };
     }
+  }
+  if (limite && !Object.keys(fotos).length) {
+    return json(h, 200, { fotos, negadas: ids, validade: VALIDADE_S, aviso: 'As fotos do iMessage atingiram o limite gratuito deste mês e voltam no próximo.' });
   }
   return json(h, 200, { fotos, negadas: ids.filter(id => !fotos[id]), validade: VALIDADE_S });
 }

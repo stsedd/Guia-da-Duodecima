@@ -8,9 +8,12 @@
 --   a reserva. Há também um teto do projeto inteiro (todos os buckets), para deixar margem.
 -- - As fotos de perfil e de grupo continuam no bucket público "imsg-fotos" (fluxo antigo).
 -- - Sem exclusão automática: fotos ficam até a Staff decidir uma regra.
--- - Preparado para o Cloudflare R2 (ainda inativo): cada anexo guarda o provedor ("supabase" ou "r2")
---   e o tipo ("foto"; "video" fica desligado nesta versão). A permissão de leitura depende só da
---   conversa/grupo, nunca do provedor. Hoje só "supabase" é aceito ao reservar.
+-- - Provedor por anexo: "r2" (Cloudflare R2, padrão quando os segredos R2_* existem nas funções) ou
+--   "supabase" (bucket privado acima, enquanto o R2 não estiver ligado). A permissão de leitura
+--   depende só da conversa/grupo, nunca do provedor. Tipo: "foto" ("video" fica desligado).
+-- - Travas do plano gratuito do R2 (10 GB, 1 mi de escritas e 10 mi de leituras por mês): 9 GB,
+--   900 mil envios e 9 mi de links de leitura por mês, contados aqui de forma atômica. No Supabase:
+--   300 MB para o iMessage e 900 MB para o projeto inteiro (o plano Free tem 1 GB).
 --
 -- As funções imsg_anexo_* recebem o id da conta (jogador) que a Edge Function validou e só
 -- podem ser chamadas com a chave de serviço. Dentro delas, auth.uid() passa a valer esse id
@@ -51,16 +54,22 @@ create index if not exists imsg_anexos_jogador on public.imsg_anexos (jogador_id
 alter table public.imsg_anexos enable row level security;
 revoke all on public.imsg_anexos from public, anon, authenticated;
 
--- Orçamento (decidido em 14/12/2026, plano Free = 1 GB de arquivos): fichas ~47 MB, fotos de perfil
--- ~2 MB e cartões ~1 MB hoje. iMessage: 300 MB. Projeto inteiro: 900 MB (100 MB de folga).
+-- Orçamento por provedor (14/12/2026). Hoje: fichas ~47 MB, fotos de perfil ~2 MB, cartões ~1 MB no Supabase.
 create table if not exists public.imsg_cota_anexos (
-  id integer primary key default 1 check (id = 1),
+  provedor text primary key check (provedor in ('supabase', 'r2')),
   teto_bytes bigint not null,
-  teto_projeto_bytes bigint not null,
-  usados_bytes bigint not null default 0 check (usados_bytes >= 0)
+  teto_projeto_bytes bigint,                 -- só Supabase: soma de todos os buckets do projeto
+  usados_bytes bigint not null default 0 check (usados_bytes >= 0),
+  teto_envios_mes integer,                   -- só R2: operações de escrita (Classe A)
+  teto_leituras_mes integer,                 -- só R2: links de leitura entregues (Classe B)
+  mes date not null default date_trunc('month', now())::date,
+  envios_mes integer not null default 0,
+  leituras_mes integer not null default 0
 );
-insert into public.imsg_cota_anexos (id, teto_bytes, teto_projeto_bytes) values (1, 300 * 1024 * 1024, 900 * 1024 * 1024)
-on conflict (id) do nothing;
+insert into public.imsg_cota_anexos (provedor, teto_bytes, teto_projeto_bytes) values ('supabase', 300 * 1024 * 1024, 900 * 1024 * 1024)
+on conflict (provedor) do nothing;
+insert into public.imsg_cota_anexos (provedor, teto_bytes, teto_envios_mes, teto_leituras_mes) values ('r2', 9000000000, 900000, 9000000)
+on conflict (provedor) do nothing;
 alter table public.imsg_cota_anexos enable row level security;
 revoke all on public.imsg_cota_anexos from public, anon, authenticated;
 
@@ -91,13 +100,13 @@ begin
   perform set_config('request.jwt.claim.sub', jogador::text, true);
   perform public.imsg_exigir_membro();
   if (conversa is null) = (grupo is null) then raise exception 'Escolha a conversa da foto.' using errcode = '22023'; end if;
-  if coalesce(provedor, '') <> 'supabase' then
-    raise exception 'Este armazenamento ainda não está ativo.' using errcode = '22023';
+  if coalesce(provedor, '') not in ('supabase', 'r2') then
+    raise exception 'Armazenamento desconhecido.' using errcode = '22023';
   end if;
 
   select * into ax from public.imsg_anexos x where x.jogador_id = jogador and x.idem = imsg_anexo_reservar.idem;
   if found then
-    if ax.bytes <> imsg_anexo_reservar.bytes or ax.perfil_id <> perfil
+    if ax.bytes <> imsg_anexo_reservar.bytes or ax.perfil_id <> perfil or ax.provedor <> imsg_anexo_reservar.provedor
        or ax.conversa_id is distinct from conversa or ax.grupo_id is distinct from grupo then
       raise exception 'Este reenvio não corresponde à foto original.' using errcode = '22023';
     end if;
@@ -130,17 +139,26 @@ begin
     raise exception 'Muitas fotos seguidas. Espere alguns minutos.' using errcode = '54000';
   end if;
 
-  -- Cota atômica: a mesma linha para todos; quem chega junto espera o outro terminar.
-  update public.imsg_cota_anexos set usados_bytes = usados_bytes + imsg_anexo_reservar.bytes
-   where id = 1 and usados_bytes + imsg_anexo_reservar.bytes <= teto_bytes
+  -- Cota atômica: uma linha por provedor; quem chega junto espera o outro terminar. No R2 conta também
+  -- o envio do mês (a contagem zera quando o mês vira).
+  update public.imsg_cota_anexos q set
+         usados_bytes = q.usados_bytes + imsg_anexo_reservar.bytes,
+         envios_mes = case when q.mes = date_trunc('month', now())::date then q.envios_mes else 0 end + 1,
+         leituras_mes = case when q.mes = date_trunc('month', now())::date then q.leituras_mes else 0 end,
+         mes = date_trunc('month', now())::date
+   where q.provedor = imsg_anexo_reservar.provedor
+     and q.usados_bytes + imsg_anexo_reservar.bytes <= q.teto_bytes
+     and (q.teto_envios_mes is null
+          or case when q.mes = date_trunc('month', now())::date then q.envios_mes else 0 end + 1 <= q.teto_envios_mes)
   returning * into cota;
   if not found then
     raise exception 'O espaço para fotos do iMessage acabou. Mensagens de texto continuam funcionando, e as fotos já enviadas seguem disponíveis.'
       using errcode = 'IM001';
   end if;
-  -- Teto do projeto inteiro (todos os buckets mais as reservas ainda não enviadas).
-  if (select coalesce(sum((o.metadata->>'size')::bigint), 0) from storage.objects o)
-     + (select coalesce(sum(x.bytes), 0) from public.imsg_anexos x where x.estado = 'reservado')
+  -- Supabase: teto do projeto inteiro (todos os buckets mais as reservas ainda não enviadas).
+  if cota.teto_projeto_bytes is not null and
+     (select coalesce(sum((o.metadata->>'size')::bigint), 0) from storage.objects o)
+     + (select coalesce(sum(x.bytes), 0) from public.imsg_anexos x where x.estado = 'reservado' and x.provedor = 'supabase')
      + imsg_anexo_reservar.bytes > cota.teto_projeto_bytes then
     raise exception 'O espaço de arquivos do Guia está quase cheio. Fotos estão pausadas; mensagens de texto continuam funcionando.'
       using errcode = 'IM001';
@@ -149,13 +167,14 @@ begin
   k := case when conversa is not null then 'c/' || conversa::text else 'g/' || grupo::text end
        || '/' || gen_random_uuid()::text || '.' || case mime when 'image/webp' then 'webp' when 'image/jpeg' then 'jpg' else 'png' end;
   begin
-    insert into public.imsg_anexos (jogador_id, perfil_id, conversa_id, grupo_id, chave, bytes, mime, largura, altura, idem)
-    values (jogador, perfil, conversa, grupo, k, imsg_anexo_reservar.bytes, mime, largura, altura, imsg_anexo_reservar.idem)
+    insert into public.imsg_anexos (jogador_id, perfil_id, conversa_id, grupo_id, provedor, chave, bytes, mime, largura, altura, idem)
+    values (jogador, perfil, conversa, grupo, imsg_anexo_reservar.provedor, k, imsg_anexo_reservar.bytes, mime, largura, altura, imsg_anexo_reservar.idem)
     returning * into ax;
   exception when unique_violation then
     -- Dois reenvios ao mesmo tempo: o outro ganhou. O update da cota foi feito antes deste bloco
     -- (não volta sozinho), então devolve os bytes aqui e responde com a reserva do outro.
-    update public.imsg_cota_anexos set usados_bytes = greatest(0, usados_bytes - imsg_anexo_reservar.bytes) where id = 1;
+    update public.imsg_cota_anexos q set usados_bytes = greatest(0, q.usados_bytes - imsg_anexo_reservar.bytes)
+     where q.provedor = imsg_anexo_reservar.provedor;
     select * into ax from public.imsg_anexos x where x.jogador_id = jogador and x.idem = imsg_anexo_reservar.idem;
     return jsonb_build_object('id', ax.id, 'provedor', ax.provedor, 'chave', ax.chave, 'mime', ax.mime, 'estado', ax.estado, 'repetido', true);
   end;
@@ -244,9 +263,8 @@ declare a public.imsg_anexos;
 begin
   delete from public.imsg_anexos where id = anexo and estado = 'reservado' returning * into a;
   if not found then return null; end if;
-  if a.provedor = 'supabase' then
-    update public.imsg_cota_anexos set usados_bytes = greatest(0, usados_bytes - a.bytes) where id = 1;
-  end if;
+  -- Devolve o espaço. O envio do mês não volta: no R2 a escrita já pode ter acontecido.
+  update public.imsg_cota_anexos q set usados_bytes = greatest(0, q.usados_bytes - a.bytes) where q.provedor = a.provedor;
   return jsonb_build_object('provedor', a.provedor, 'chave', a.chave);
 end $$;
 
@@ -285,13 +303,28 @@ begin
        )), '[]'::jsonb);
 end $$;
 
+-- R2: reserva n links de leitura no mês. Devolve false quando passaria do teto (as fotos esperam o mês virar).
+create or replace function public.imsg_r2_reservar_leituras(n integer) returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  if n is null or n < 1 then return true; end if;
+  update public.imsg_cota_anexos q set
+         leituras_mes = case when q.mes = date_trunc('month', now())::date then q.leituras_mes else 0 end + n,
+         envios_mes = case when q.mes = date_trunc('month', now())::date then q.envios_mes else 0 end,
+         mes = date_trunc('month', now())::date
+   where q.provedor = 'r2'
+     and case when q.mes = date_trunc('month', now())::date then q.leituras_mes else 0 end + n <= q.teto_leituras_mes;
+  return found;
+end $$;
+
 revoke execute on function public.imsg_anexo_reservar(uuid, uuid, uuid, uuid, uuid, integer, text, integer, integer, text),
                            public.imsg_anexo_json(public.imsg_anexos), public.imsg_anexo_publicar(uuid, uuid, text),
                            public.imsg_anexo_desistir(uuid), public.imsg_anexo_orfaos(integer),
-                           public.imsg_anexos_legiveis(uuid, uuid[]) from public, anon, authenticated;
+                           public.imsg_anexos_legiveis(uuid, uuid[]), public.imsg_r2_reservar_leituras(integer) from public, anon, authenticated;
 grant execute on function public.imsg_anexo_reservar(uuid, uuid, uuid, uuid, uuid, integer, text, integer, integer, text),
                           public.imsg_anexo_publicar(uuid, uuid, text), public.imsg_anexo_desistir(uuid),
-                          public.imsg_anexo_orfaos(integer), public.imsg_anexos_legiveis(uuid, uuid[]) to service_role;
+                          public.imsg_anexo_orfaos(integer), public.imsg_anexos_legiveis(uuid, uuid[]),
+                          public.imsg_r2_reservar_leituras(integer) to service_role;
 
 -- ---------------------------------------------------------------- leitura das mensagens com o anexo
 -- Mesmas funções de antes; só ganham "anexo" ({ id, largura, altura }) e, nas listas, "foto" na última mensagem.

@@ -20,9 +20,11 @@ ok('recusa texto com nome .webp', detectar(new Uint8Array(fs.readFileSync('falso
 
 // banco e storage falsos
 function falso(op = {}) {
-  const s = { cota: 0, teto: op.teto ?? 1e9, reservas: new Map(), objetos: new Map(), msgs: 0, chamadas: [], removidos: [] };
+  const s = { cota: 0, teto: op.teto ?? 1e9, leituras: 0, tetoLeituras: op.tetoLeituras ?? 1e9, porProvedor: {}, reservas: new Map(), objetos: new Map(), msgs: 0, chamadas: [], removidos: [] };
   s.deps = {
     origem: O,
+    provedor: op.provedor || 'supabase',
+    r2Ativo: op.r2Ativo ?? true,
     usuario: async t => t === 'bom' ? U : t === 'outro' ? '99999999-9999-4999-8999-999999999999' : null,
     rpc: async (fn, a) => {
       s.chamadas.push(fn);
@@ -43,12 +45,13 @@ function falso(op = {}) {
       }
       if (fn === 'imsg_anexo_desistir') { for (const [k, r] of s.reservas) if (r.id === a.anexo && r.estado === 'reservado') { s.reservas.delete(k); s.cota -= r.bytes; } return { data: null, error: null }; }
       if (fn === 'imsg_anexo_orfaos') return { data: [], error: null };
-      if (fn === 'imsg_anexos_legiveis') return { data: a.jogador === U ? a.ids.map(id => ({ id, provedor: 'supabase', chave: 'c/x/' + id + '.webp', largura: 10, altura: 20 })) : [], error: null };
+      if (fn === 'imsg_r2_reservar_leituras') { if (s.leituras + a.n > s.tetoLeituras) return { data: false, error: null }; s.leituras += a.n; return { data: true, error: null }; }
+      if (fn === 'imsg_anexos_legiveis') return { data: a.jogador === U ? a.ids.map(id => ({ id, provedor: op.lerDe || 'supabase', chave: 'c/x/' + id + '.webp', largura: 10, altura: 20 })) : [], error: null };
       return { data: null, error: { message: 'fn?' } };
     },
-    upload: async (k, b, m, upsert) => { if (op.uploadFalha) return { error: { message: 'boom' } }; if (s.objetos.has(k) && !upsert) return { error: { message: 'exists' } }; s.objetos.set(k, b.length); return { error: null }; },
-    remover: async ks => { ks.forEach(k => { s.removidos.push(k); s.objetos.delete(k); }); },
-    assinar: async (ks, seg) => ({ data: ks.map(k => ({ path: k, signedUrl: `https://x/sign/${k}?exp=${seg}`, error: null })), error: null }),
+    guardar: async (prov, k, b, m, upsert) => { if (op.uploadFalha) return { error: { message: 'boom' } }; if (s.objetos.has(k) && !upsert) return { error: { message: 'exists' } }; s.objetos.set(k, b.length); s.porProvedor[k] = prov; return { error: null }; },
+    remover: async (prov, ks) => { ks.forEach(k => { s.removidos.push(prov + ':' + k); s.objetos.delete(k); }); },
+    assinar: async (prov, ks, seg) => ({ data: ks.map(k => ({ path: k, signedUrl: `https://${prov}/sign/${k}?exp=${seg}`, error: null })), error: null }),
     depois: p => p
   };
   return s;
@@ -116,7 +119,7 @@ r = await ler(lerReq('bom', [A], 'https://evil.example'), s.deps);
 ok('leitura de outra origem → 403', r.status === 403);
 // nova tentativa depois de falha: mesma idem, uma mensagem só, nenhum objeto sobrando
 s = falso({ uploadFalha: true }); r = await enviar(pedido('a.webp'), s.deps);
-s.deps.upload = async (k, b, m, up) => { s.objetos.set(k, b.length); return { error: null }; };
+s.deps.guardar = async (p2, k, b) => { s.objetos.set(k, b.length); return { error: null }; };
 r = await enviar(pedido('a.webp'), s.deps); j = await r.json();
 const r3 = await enviar(pedido('a.webp'), s.deps); const j3 = await r3.json();
 ok('falha e nova tentativa: 1 mensagem, 1 objeto, cota de 1 foto', r.status === 200 && j3.mensagem.id === j.mensagem.id && s.objetos.size === 1 && s.cota === fs.statSync('a.webp').size);
@@ -125,4 +128,16 @@ s = falso(); s.objetos.set('c/x/velho.webp', 10);
 let desistiu = 0; const rpc0 = s.deps.rpc;
 s.deps.rpc = async (fn, a) => fn === 'imsg_anexo_orfaos' ? { data: [{ id: 'o1', provedor: 'supabase', chave: 'c/x/velho.webp' }, { id: 'o2', provedor: 'r2', chave: 'c/x/r2.webp' }], error: null } : fn === 'imsg_anexo_desistir' ? (desistiu++, { data: null, error: null }) : rpc0(fn, a);
 await limparOrfaos(s.deps);
-ok('órfão do Supabase apagado e devolvido; R2 ignorado', !s.objetos.has('c/x/velho.webp') && desistiu === 1);
+ok('órfãos do Supabase e do R2 apagados e devolvidos', !s.objetos.has('c/x/velho.webp') && desistiu === 2 && s.removidos.includes('r2:c/x/r2.webp'));
+
+// Cloudflare R2
+s = falso({ provedor: 'r2' }); r = await enviar(pedido('a.webp'), s.deps);
+ok('com o R2 ligado, a foto nova vai para o R2', r.status === 200 && Object.values(s.porProvedor)[0] === 'r2');
+s = falso({ lerDe: 'r2' }); r = await ler(lerReq('bom', [A]), s.deps); j = await r.json();
+ok('leitura do R2 conta o link no mês', r.status === 200 && j.fotos[A]?.url.startsWith('https://r2/') && s.leituras === 1);
+s = falso({ lerDe: 'r2', tetoLeituras: 0 }); r = await ler(lerReq('bom', [A]), s.deps); j = await r.json();
+ok('no teto de leituras do mês, nenhum link sai (nada a cobrar)', r.status === 200 && !j.fotos[A] && /próximo/.test(j.aviso || ''));
+s = falso({ lerDe: 'r2', r2Ativo: false }); r = await ler(lerReq('bom', [A]), s.deps); j = await r.json();
+ok('R2 desligado: fotos do R2 não são assinadas', r.status === 200 && !j.fotos[A]);
+const raiz = new URL('../functions/', import.meta.url).pathname;
+ok('armazem.ts idêntico nas duas funções', fs.readFileSync(raiz + 'imsg-foto-enviar/armazem.ts', 'utf8') === fs.readFileSync(raiz + 'imsg-foto-ler/armazem.ts', 'utf8'));

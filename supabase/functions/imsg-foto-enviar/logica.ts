@@ -6,8 +6,8 @@
 // Se algo falhar depois da reserva, apaga o objeto e devolve a cota. Reenvio com o mesmo "idem"
 // devolve a mesma mensagem (idempotente). Reservas esquecidas são limpas aos poucos.
 //
-// Provedor: hoje toda foto nova vai para o Supabase Storage (bucket privado). O banco guarda o
-// provedor de cada anexo, para o Cloudflare R2 entrar depois sem mexer nas permissões. Vídeo segue
+// Provedor: Cloudflare R2 quando os segredos R2_* existem; senão, o bucket privado do Supabase.
+// O banco guarda o provedor de cada anexo e aplica as travas do plano gratuito. Vídeo segue
 // desligado: só fotos passam pelo detector de formato.
 
 export const LIMITE_BYTES = 300 * 1024;
@@ -15,12 +15,14 @@ const LIMITE_PEDIDO = 400 * 1024;   // arquivo + campos do formulário
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type Resultado<T> = { data: T | null; error: { message?: string; code?: string; statusCode?: string | number } | null };
+export type Provedor = 'supabase' | 'r2';
 export type Deps = {
   origem: string;
+  provedor: Provedor;
   usuario(token: string): Promise<string | null>;
   rpc(fn: string, args: Record<string, unknown>): Promise<Resultado<any>>;
-  upload(chave: string, bytes: Uint8Array, mime: string, upsert: boolean): Promise<{ error: { message?: string; statusCode?: string | number } | null }>;
-  remover(chaves: string[]): Promise<void>;
+  guardar(provedor: Provedor, chave: string, bytes: Uint8Array, mime: string, upsert: boolean): Promise<{ error: { message?: string; statusCode?: string | number } | null }>;
+  remover(provedor: Provedor, chaves: string[]): Promise<void>;
   depois?(p: Promise<unknown>): void;
 };
 
@@ -110,8 +112,8 @@ export function erroDoBanco(h: Record<string, string>, e: { message?: string; co
 export async function limparOrfaos(d: Deps) {
   const { data } = await d.rpc('imsg_anexo_orfaos', { limite: 5 });
   for (const o of (data || []) as { id: string; provedor: string; chave: string }[]) {
-    if (o.provedor !== 'supabase') continue;   // R2 ainda não existe: nada a apagar por aqui
-    try { await d.remover([o.chave]); } catch (_) { /* o objeto pode nem existir */ }
+    if (o.provedor !== 'supabase' && o.provedor !== 'r2') continue;
+    try { await d.remover(o.provedor as Provedor, [o.chave]); } catch (_) { /* o objeto pode nem existir */ }
     await d.rpc('imsg_anexo_desistir', { anexo: o.id });
   }
 }
@@ -157,10 +159,10 @@ export async function tratar(req: Request, d: Deps): Promise<Response> {
 
   const res = await d.rpc('imsg_anexo_reservar', {
     jogador, perfil, conversa: conversa || null, grupo: grupo || null, idem,
-    bytes: bytes.length, mime: info.mime, largura: info.largura, altura: info.altura, provedor: 'supabase'
+    bytes: bytes.length, mime: info.mime, largura: info.largura, altura: info.altura, provedor: d.provedor
   });
   if (res.error || !res.data) return erroDoBanco(h, res.error);
-  const r = res.data as { id: string; chave: string; estado: string; repetido: boolean };
+  const r = res.data as { id: string; provedor: Provedor; chave: string; estado: string; repetido: boolean };
 
   if (r.estado === 'anexado') {
     const pub = await d.rpc('imsg_anexo_publicar', { jogador, anexo: r.id, texto });
@@ -168,15 +170,15 @@ export async function tratar(req: Request, d: Deps): Promise<Response> {
     return json(h, 200, { mensagem: pub.data, repetido: true });
   }
 
-  const up = await d.upload(r.chave, bytes, info.mime, r.repetido);
+  const up = await d.guardar(r.provedor, r.chave, bytes, info.mime, r.repetido);
   if (up.error) {
-    await d.remover([r.chave]).catch(() => {});
+    await d.remover(r.provedor, [r.chave]).catch(() => {});
     await d.rpc('imsg_anexo_desistir', { anexo: r.id });
     return json(h, 502, { erro: 'Não consegui guardar a foto. Tente de novo.', codigo: 'upload' });
   }
   const pub = await d.rpc('imsg_anexo_publicar', { jogador, anexo: r.id, texto });
   if (pub.error || !pub.data) {
-    await d.remover([r.chave]).catch(() => {});
+    await d.remover(r.provedor, [r.chave]).catch(() => {});
     await d.rpc('imsg_anexo_desistir', { anexo: r.id });
     return erroDoBanco(h, pub.error);
   }
