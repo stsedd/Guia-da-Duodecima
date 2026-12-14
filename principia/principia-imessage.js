@@ -1177,10 +1177,18 @@
     async function escolherAnexo(arquivo) {
       const c = abertaAtual();
       if (!c) return;
+      if (/^video\//i.test(arquivo.type || '')) { toast('Vídeos ainda não são aceitos no iMessage. Envie uma foto.'); return; }
+      if (arquivo.type && !/^image\//i.test(arquivo.type) && !/\.(heic|heif)$/i.test(arquivo.name || '')) {
+        toast('Este arquivo não é uma foto. Use JPG, PNG, WebP ou HEIC.'); return;
+      }
       const prev = $('.im-anexo-prev', body);
       if (prev) { prev.hidden = false; prev.innerHTML = '<span class="on-spin" aria-hidden="true"></span><span>Preparando a foto…</span>'; }
       try {
-        const r = await comprimirAnexo(arquivo);
+        let r;
+        try { r = await comprimirAnexo(arquivo); }
+        catch (err) {
+          throw /300 KB/.test(err?.message || '') ? err : new Error('Não consegui abrir esta foto. Tente outra (JPG, PNG, WebP ou HEIC).');
+        }
         if (M.anexos[c.id]?.url) URL.revokeObjectURL(M.anexos[c.id].url);
         M.anexos[c.id] = { ...r, url: URL.createObjectURL(r.blob), idem: novoIdem() };
       } catch (err) { toast(msgErro(err)); }
@@ -1199,6 +1207,7 @@
       if (!prev) return;
       const a = c && M.anexos[c.id];
       prev.hidden = !a;
+      prev.classList.remove('is-enviando');
       prev.innerHTML = a ? `<img src="${a.url}" alt="Foto escolhida" width="${a.largura}" height="${a.altura}"><span>${esc(Math.round(a.blob.size / 1024) + ' KB')} · a mensagem vira a legenda</span><button type="button" class="im-anexo-x" data-im="tirar-anexo" aria-label="Tirar a foto">×</button>` : '';
       $('.im-compor', body)?.classList.toggle('tem-anexo', !!a);
     }
@@ -1219,6 +1228,36 @@
       if (!r.ok) { const e = new Error(dados?.erro || 'Não consegui falar com o servidor de fotos.'); e.codigo = dados?.codigo || ''; e.status = r.status; throw e; }
       return dados;
     }
+    // Envio com progresso (fetch não informa o progresso do upload).
+    async function enviarComProgresso(form, aoProgredir) {
+      const token = await tokenAtual();
+      if (!token) throw new Error('Entre com o Discord para usar fotos.');
+      return new Promise((ok, falha) => {
+        const x = new XMLHttpRequest();
+        x.open('POST', FN('imsg-foto-enviar'));
+        x.setRequestHeader('Authorization', `Bearer ${token}`);
+        x.setRequestHeader('apikey', CFG.supabaseKey);
+        x.timeout = 60000;
+        x.upload.onprogress = ev => { if (ev.lengthComputable) aoProgredir(ev.loaded / ev.total); };
+        x.onload = () => {
+          let dados = null;
+          try { dados = JSON.parse(x.responseText); } catch {}
+          if (x.status >= 200 && x.status < 300) return ok(dados);
+          const e = new Error(dados?.erro || 'O envio da foto falhou. Tente de novo.');
+          e.codigo = dados?.codigo || ''; e.status = x.status;
+          falha(e);
+        };
+        x.onerror = x.ontimeout = () => falha(new Error('A conexão caiu durante o envio da foto.'));
+        x.send(form);
+      });
+    }
+    function mostrarProgresso(fr) {
+      const prev = $('.im-anexo-prev span', body);
+      if (prev) prev.textContent = fr >= 1 ? 'Conferindo a foto no servidor…' : `Enviando… ${Math.round(fr * 100)}%`;
+      const barra = $('.im-anexo-prev', body);
+      barra?.style.setProperty('--progresso', String(Math.min(1, fr)));
+      barra?.classList.add('is-enviando');
+    }
     // Envia a foto com a legenda. O mesmo "idem" vale para as novas tentativas: o servidor não duplica.
     async function mandarFoto(c, foto, texto, form) {
       if (M.enviando) return false;
@@ -1236,12 +1275,13 @@
       };
       try {
         let r;
-        try { r = await chamarFuncao('imsg-foto-enviar', montar()); }
+        mostrarProgresso(0);
+        try { r = await enviarComProgresso(montar(), mostrarProgresso); }
         catch (err) {
-          // Queda de conexão: tenta de novo uma vez, com o mesmo idem.
-          if (err.status) throw err;
+          // Queda de conexão ou erro passageiro do servidor: tenta de novo uma vez, com o mesmo idem.
+          if (err.status && err.status < 500) throw err;
           await new Promise(ok2 => setTimeout(ok2, 1500));
-          r = await chamarFuncao('imsg-foto-enviar', montar());
+          r = await enviarComProgresso(montar(), mostrarProgresso);
         }
         const m = r.mensagem;
         if (m && !M.msgs.some(x => x.id === m.id)) M.msgs.push(m);
@@ -1254,11 +1294,14 @@
         renderLista();
         ok = true;
       } catch (err) {
-        if (err.codigo === 'cota') {
-          // Sem espaço: a foto sai; o texto fica no campo para seguir como mensagem comum.
+        if (err.codigo === 'cota' || err.codigo === 'formato' || err.codigo === 'grande') {
+          // Sem espaço ou foto recusada: a foto sai; o texto fica no campo para seguir como mensagem comum.
           tirarAnexo(c.id);
           toast(err.message);
-        } else toast(msgErro(err));
+        } else {
+          renderAnexoPrev();   // a foto continua escolhida para tentar de novo
+          toast(`${msgErro(err)} A foto continua aqui para tentar de novo; o texto também pode ir sozinho se você tirar a foto.`);
+        }
       }
       M.enviando = false;
       form?.classList.remove('is-enviando');

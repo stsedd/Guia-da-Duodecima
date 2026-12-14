@@ -113,6 +113,28 @@ Já aplicada no banco (migração `duodecima_fama_ajuste_staff`).
 - **Ajuste da Staff:** Donos e Staff lançam pelo Praetorium sem link do Discord. O banco grava o lançamento como ajuste da Staff (`staff:<id>`), e ele aparece assim na conta e no histórico. Fama negativa retira. Jogadores continuam obrigados a mandar o link da mensagem.
 - **Ver ficha:** a Staff abre a ficha da conta de qualquer jogador em modo só leitura pelo Praetorium. A leitura continua protegida pelo banco: só o dono do personagem e a Staff conseguem.
 
+## Atualização: fotos no iMessage (14/12/2026)
+
+Fotos dentro das conversas e dos grupos, guardadas no bucket **privado** `duodecima-imessage`. As fotos de perfil e de grupo continuam no bucket público `imsg-fotos`, sem mudança (em 14/12 nenhuma mensagem usava link do `imsg-fotos`; os 79 arquivos de lá são fotos de perfil e de grupo).
+
+**Como funciona**
+- O site comprime a foto (WebP, ou JPEG se o navegador não gerar WebP; lado maior até 1600 px) e envia para a Edge Function `imsg-foto-enviar`, com barra de progresso.
+- A função valida a sessão (`auth.getUser`), confere o tamanho (até 300 KB) e o formato real pelos bytes (WebP, JPEG ou PNG), e chama `imsg_anexo_reservar`: o banco confere membro, perfil e conversa/grupo, reserva os bytes na cota de forma atômica e gera a chave do objeto. Depois a função sobe o arquivo e chama `imsg_anexo_publicar`, que cria a mensagem com o anexo.
+- Reenvio com o mesmo `idem` devolve a mesma mensagem. Se o envio falha depois da reserva, a função apaga o objeto e devolve a cota; reservas esquecidas (mais de 15 min) são limpas aos poucos.
+- Leitura: `imsg-foto-ler` recebe ids de anexos, o banco (`imsg_anexos_legiveis`) diz quais a conta pode ver e a função devolve URLs assinadas de 5 minutos. Participantes da conversa; no grupo, quem estava nele quando a foto foi enviada; mensagem apagada, só os Donos.
+- Cota (`imsg_cota_anexos`): 300 MB para o iMessage e teto de 900 MB para o projeto inteiro (o plano Free tem 1 GB). Com a cota cheia, a foto é recusada com aviso, o texto segue e as fotos antigas continuam visíveis. Sem exclusão automática.
+- CORS das funções: só `https://stsedd.github.io`. A chave de serviço fica só nas variáveis do projeto.
+
+**Para publicar (nesta ordem)**
+1. Rodar a migração `supabase/migrations/20261214180000_duodecima_imsg_anexos.sql` (SQL Editor ou `supabase db push`). Testes: `supabase/testes/imsg_anexos.sql`, dentro de `begin;` (desfaz tudo no fim).
+2. Implantar `imsg-foto-enviar` e `imsg-foto-ler` com **Verify JWT desligado** (a sessão é validada dentro da função; o pré-voo CORS chega sem token).
+3. Publicar o site (juntar o ramo `imsg-fotos` ao `main`).
+
+**Cloudflare R2 e vídeo (quando o Dono ativar o R2)**
+- Cada anexo já guarda `provedor` (`supabase` ou `r2`) e `tipo` (`foto` ou `video`). A permissão depende só da conversa; o provedor decide só onde o arquivo está e como assinar a leitura. Hoje `imsg_anexo_reservar` recusa qualquer provedor que não seja `supabase`, e o site não oferece vídeo.
+- Ativar: criar o bucket privado `duodecima-imessage` no R2 e os segredos das Edge Functions `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ENDPOINT` e `R2_BUCKET_NAME`. Nas funções, um envio/assinador S3 (assinatura SigV4) para `provedor = 'r2'`; no banco, liberar `r2` em `imsg_anexo_reservar` (com cota própria, separada da do Supabase). Os anexos antigos continuam lidos do Supabase.
+- Vídeo: envio em duas etapas (pedir a URL de envio → o navegador envia direto ao R2 → a função finaliza conferindo tamanho, tipo e duração antes de publicar). Limites a definir com o Dono (tamanho, duração e uso por conta). Se o navegador enviar direto ao R2, configurar o CORS do bucket para `https://stsedd.github.io` com `PUT` e os cabeçalhos `content-type`; acesso só servidor a servidor dispensa CORS.
+
 ## Segurança
 
 - **Regras no banco:** todas as permissões estão no banco (RLS e funções em `supabase/schema.sql`). Esconder um botão no site é só conforto visual.
@@ -150,6 +172,7 @@ As regras vêm do documento-mestre:
 | Arquivo | O que faz |
 | --- | --- |
 | `supabase/schema.sql` | Banco inteiro: tabelas, regras de acesso, fama, títulos, fichas e versões, bucket de imagens, auditoria e sinal de vida. Pode rodar de novo sem perder dados. |
+| `supabase/functions/imsg-foto-enviar/` e `imsg-foto-ler/` | Edge Functions das fotos do iMessage (`logica.ts` tem as regras; `index.ts` liga ao Supabase). |
 | `supabase/functions/discord-app/index.ts` | Edge Function do login pelo app do Discord no celular: devolve o endereço de autorização para o site abrir no app. |
 | `principia/ficha/nuvem.js` | Ficha na conta: envio, recebimento, conflitos entre aparelhos, imagens no Storage e a gaveta "Ficha na conta". |
 | `principia/online-config.js` | Endereço e chave pública do Supabase. |

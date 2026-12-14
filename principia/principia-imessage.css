@@ -484,3 +484,5 @@ html[data-theme="light"] .im-autor[class*="im-cor-"]{filter:none}
 .im-anexo img:not([src]){visibility:hidden}
 .im-anexo.is-indisponivel{cursor:default}
 .im-anexo.is-indisponivel::after{content:"Foto indisponível";display:grid;place-items:center;height:100%;font:600 12px var(--os-font-ui);color:var(--os-win-muted)}
+.im-anexo-prev.is-enviando{background:linear-gradient(90deg,color-mix(in srgb,var(--os-red-hi,#c8172c) 22%,var(--os-win-bg)) calc(var(--progresso,0)*100%),var(--os-win-bg) 0)}
+.im-anexo-prev.is-enviando .im-anexo-x{visibility:hidden}

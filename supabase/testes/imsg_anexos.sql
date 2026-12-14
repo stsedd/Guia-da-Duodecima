@@ -23,7 +23,7 @@ begin
   r := public.imsg_anexo_reservar(u1, ip1, conv, null, idem1, 120000, 'image/webp', 800, 600);
   anx := (r->>'id')::uuid;
   select usados_bytes into usados1 from public.imsg_cota_anexos;
-  out := out || format('1 reserva ok=%s chave=%s cota+%s | ', r->>'repetido', left(r->>'chave',2), usados1-usados0);
+  out := out || format('1 reserva repetido=%s provedor=%s chave=%s cota+%s | ', r->>'repetido', r->>'provedor', left(r->>'chave',2), usados1-usados0);
   -- 2 idempotente
   r2 := public.imsg_anexo_reservar(u1, ip1, conv, null, idem1, 120000, 'image/webp', 800, 600);
   out := out || format('2 reenvio repetido=%s mesma=%s cota=%s | ', r2->>'repetido', (r2->>'chave')=(r->>'chave'), (select usados_bytes from public.imsg_cota_anexos)-usados0);
@@ -92,8 +92,11 @@ begin
   delete from public.imsg_grupo_membros where grupo_id = grp and perfil_id = ip3;
   begin perform public.imsg_anexo_reservar(u3, ip3, null, grp, gen_random_uuid(), 9000, 'image/png', 20, 20); out := out || '13b FALHOU | ';
   exception when others then out := out || '13b não membro do grupo: ' || sqlerrm || ' | '; end;
+  -- 13c provedor R2 ainda inativo
+  begin perform public.imsg_anexo_reservar(u1, ip1, conv, null, gen_random_uuid(), 1000, 'image/webp', 10, 10, 'r2'); out := out || '13c FALHOU | ';
+  exception when others then out := out || '13c r2: ' || sqlerrm || ' | '; end;
   -- 14 permissões
-  out := out || format('14 authenticated pode reservar=%s ler=%s tabela=%s', has_function_privilege('authenticated','public.imsg_anexo_reservar(uuid,uuid,uuid,uuid,uuid,integer,text,integer,integer)','execute'),
+  out := out || format('14 authenticated pode reservar=%s ler=%s tabela=%s', has_function_privilege('authenticated','public.imsg_anexo_reservar(uuid,uuid,uuid,uuid,uuid,integer,text,integer,integer,text)','execute'),
      has_function_privilege('authenticated','public.imsg_anexos_legiveis(uuid,uuid[])','execute'), has_table_privilege('authenticated','public.imsg_anexos','select'));
   raise exception 'RESULTADOS: %', out;
 end $$;

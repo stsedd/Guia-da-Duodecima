@@ -8,6 +8,9 @@
 --   a reserva. Há também um teto do projeto inteiro (todos os buckets), para deixar margem.
 -- - As fotos de perfil e de grupo continuam no bucket público "imsg-fotos" (fluxo antigo).
 -- - Sem exclusão automática: fotos ficam até a Staff decidir uma regra.
+-- - Preparado para o Cloudflare R2 (ainda inativo): cada anexo guarda o provedor ("supabase" ou "r2")
+--   e o tipo ("foto"; "video" fica desligado nesta versão). A permissão de leitura depende só da
+--   conversa/grupo, nunca do provedor. Hoje só "supabase" é aceito ao reservar.
 --
 -- As funções imsg_anexo_* recebem o id da conta (jogador) que a Edge Function validou e só
 -- podem ser chamadas com a chave de serviço. Dentro delas, auth.uid() passa a valer esse id
@@ -28,7 +31,9 @@ create table if not exists public.imsg_anexos (
   grupo_id uuid references public.imsg_grupos(id) on delete cascade,
   msg_id bigint,
   gmsg_id bigint,
-  chave text not null unique check (chave ~ '^(c|g)/[0-9a-f-]{36}/[0-9a-f-]{36}\.(webp|jpg|png)$'),
+  provedor text not null default 'supabase' check (provedor in ('supabase', 'r2')),
+  tipo text not null default 'foto' check (tipo in ('foto', 'video')),
+  chave text not null check (chave ~ '^(c|g)/[0-9a-f-]{36}/[0-9a-f-]{36}\.(webp|jpg|png)$'),
   bytes integer not null check (bytes between 1 and 307200),
   mime text not null check (mime in ('image/webp', 'image/jpeg', 'image/png')),
   largura integer not null check (largura between 1 and 4096),
@@ -38,6 +43,7 @@ create table if not exists public.imsg_anexos (
   criado_em timestamptz not null default now(),
   anexado_em timestamptz,
   unique (jogador_id, idem),
+  unique (provedor, chave),
   check ((conversa_id is null) <> (grupo_id is null))
 );
 create index if not exists imsg_anexos_reservados on public.imsg_anexos (criado_em) where estado = 'reservado';
@@ -72,7 +78,8 @@ alter table public.imsg_grupo_mensagens add constraint imsg_grupo_mensagens_chec
 -- Reserva: confere conta, perfil e conversa/grupo, aplica a cota e cria a chave do objeto.
 -- Reenvio com o mesmo idem devolve a mesma reserva (ou a mensagem, se já foi publicada).
 create or replace function public.imsg_anexo_reservar(jogador uuid, perfil uuid, conversa uuid, grupo uuid, idem uuid,
-                                                     bytes integer, mime text, largura integer, altura integer)
+                                                     bytes integer, mime text, largura integer, altura integer,
+                                                     provedor text default 'supabase')
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   ax public.imsg_anexos;
@@ -84,6 +91,9 @@ begin
   perform set_config('request.jwt.claim.sub', jogador::text, true);
   perform public.imsg_exigir_membro();
   if (conversa is null) = (grupo is null) then raise exception 'Escolha a conversa da foto.' using errcode = '22023'; end if;
+  if coalesce(provedor, '') <> 'supabase' then
+    raise exception 'Este armazenamento ainda não está ativo.' using errcode = '22023';
+  end if;
 
   select * into ax from public.imsg_anexos x where x.jogador_id = jogador and x.idem = imsg_anexo_reservar.idem;
   if found then
@@ -91,7 +101,7 @@ begin
        or ax.conversa_id is distinct from conversa or ax.grupo_id is distinct from grupo then
       raise exception 'Este reenvio não corresponde à foto original.' using errcode = '22023';
     end if;
-    return jsonb_build_object('id', ax.id, 'chave', ax.chave, 'mime', ax.mime, 'estado', ax.estado, 'repetido', true);
+    return jsonb_build_object('id', ax.id, 'provedor', ax.provedor, 'chave', ax.chave, 'mime', ax.mime, 'estado', ax.estado, 'repetido', true);
   end if;
 
   if mime is null or mime not in ('image/webp', 'image/jpeg', 'image/png') then
@@ -147,15 +157,15 @@ begin
     -- (não volta sozinho), então devolve os bytes aqui e responde com a reserva do outro.
     update public.imsg_cota_anexos set usados_bytes = greatest(0, usados_bytes - imsg_anexo_reservar.bytes) where id = 1;
     select * into ax from public.imsg_anexos x where x.jogador_id = jogador and x.idem = imsg_anexo_reservar.idem;
-    return jsonb_build_object('id', ax.id, 'chave', ax.chave, 'mime', ax.mime, 'estado', ax.estado, 'repetido', true);
+    return jsonb_build_object('id', ax.id, 'provedor', ax.provedor, 'chave', ax.chave, 'mime', ax.mime, 'estado', ax.estado, 'repetido', true);
   end;
-  return jsonb_build_object('id', ax.id, 'chave', ax.chave, 'mime', ax.mime, 'estado', ax.estado, 'repetido', false);
+  return jsonb_build_object('id', ax.id, 'provedor', ax.provedor, 'chave', ax.chave, 'mime', ax.mime, 'estado', ax.estado, 'repetido', false);
 end $$;
 
 -- Mensagem no formato que o site já usa, com o anexo.
 create or replace function public.imsg_anexo_json(a public.imsg_anexos) returns jsonb
 language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('id', a.id, 'largura', a.largura, 'altura', a.altura);
+  select jsonb_build_object('id', a.id, 'tipo', a.tipo, 'largura', a.largura, 'altura', a.altura);
 $$;
 
 -- Publica: o objeto já está no bucket; cria a mensagem com a legenda (pode ser vazia).
@@ -187,7 +197,8 @@ begin
                               'anexo', public.imsg_anexo_json(ax));
   end if;
 
-  if not exists (select 1 from storage.objects o where o.bucket_id = 'duodecima-imessage' and o.name = ax.chave) then
+  -- No Supabase Storage o banco confere o objeto; no R2 (futuro) quem confere é a função antes de publicar.
+  if ax.provedor = 'supabase' and not exists (select 1 from storage.objects o where o.bucket_id = 'duodecima-imessage' and o.name = ax.chave) then
     raise exception 'A foto não chegou ao servidor. Tente de novo.' using errcode = '22023';
   end if;
   if char_length(t) > 2000 then raise exception 'A mensagem passou de 2.000 caracteres.' using errcode = '22001'; end if;
@@ -227,21 +238,23 @@ begin
 end $$;
 
 -- Desiste de uma reserva que não virou mensagem: devolve os bytes e a chave (a função apaga o objeto).
-create or replace function public.imsg_anexo_desistir(anexo uuid) returns text
+create or replace function public.imsg_anexo_desistir(anexo uuid) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare a public.imsg_anexos;
 begin
   delete from public.imsg_anexos where id = anexo and estado = 'reservado' returning * into a;
   if not found then return null; end if;
-  update public.imsg_cota_anexos set usados_bytes = greatest(0, usados_bytes - a.bytes) where id = 1;
-  return a.chave;
+  if a.provedor = 'supabase' then
+    update public.imsg_cota_anexos set usados_bytes = greatest(0, usados_bytes - a.bytes) where id = 1;
+  end if;
+  return jsonb_build_object('provedor', a.provedor, 'chave', a.chave);
 end $$;
 
 -- Reservas esquecidas (a função caiu no meio do envio): mais de 15 minutos sem virar mensagem.
 create or replace function public.imsg_anexo_orfaos(limite integer default 10) returns jsonb
 language sql stable security definer set search_path = '' as $$
-  select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'chave', x.chave)), '[]'::jsonb)
-    from (select id, chave from public.imsg_anexos where estado = 'reservado' and criado_em < now() - interval '15 minutes'
+  select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'provedor', x.provedor, 'chave', x.chave)), '[]'::jsonb)
+    from (select id, provedor, chave from public.imsg_anexos where estado = 'reservado' and criado_em < now() - interval '15 minutes'
            order by criado_em limit greatest(1, least(coalesce(limite, 10), 50))) x;
 $$;
 
@@ -255,7 +268,7 @@ begin
   if not public.eh_membro() then raise exception 'O iMessage é só para membros da Duodécima.' using errcode = '42501'; end if;
   dono := public.eh_dono();
   return coalesce((
-    select jsonb_agg(jsonb_build_object('id', a.id, 'chave', a.chave, 'largura', a.largura, 'altura', a.altura))
+    select jsonb_agg(jsonb_build_object('id', a.id, 'provedor', a.provedor, 'chave', a.chave, 'tipo', a.tipo, 'largura', a.largura, 'altura', a.altura))
       from public.imsg_anexos a
       left join public.imsg_mensagens m on m.id = a.msg_id and a.conversa_id is not null
       left join public.imsg_grupo_mensagens gm on gm.id = a.gmsg_id and a.grupo_id is not null
@@ -272,11 +285,11 @@ begin
        )), '[]'::jsonb);
 end $$;
 
-revoke execute on function public.imsg_anexo_reservar(uuid, uuid, uuid, uuid, uuid, integer, text, integer, integer),
+revoke execute on function public.imsg_anexo_reservar(uuid, uuid, uuid, uuid, uuid, integer, text, integer, integer, text),
                            public.imsg_anexo_json(public.imsg_anexos), public.imsg_anexo_publicar(uuid, uuid, text),
                            public.imsg_anexo_desistir(uuid), public.imsg_anexo_orfaos(integer),
                            public.imsg_anexos_legiveis(uuid, uuid[]) from public, anon, authenticated;
-grant execute on function public.imsg_anexo_reservar(uuid, uuid, uuid, uuid, uuid, integer, text, integer, integer),
+grant execute on function public.imsg_anexo_reservar(uuid, uuid, uuid, uuid, uuid, integer, text, integer, integer, text),
                           public.imsg_anexo_publicar(uuid, uuid, text), public.imsg_anexo_desistir(uuid),
                           public.imsg_anexo_orfaos(integer), public.imsg_anexos_legiveis(uuid, uuid[]) to service_role;
 

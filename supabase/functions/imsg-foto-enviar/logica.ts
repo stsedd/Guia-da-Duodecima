@@ -5,6 +5,10 @@
 // atômica; chave do objeto gerada no servidor) → sobe para o bucket privado → publica a mensagem.
 // Se algo falhar depois da reserva, apaga o objeto e devolve a cota. Reenvio com o mesmo "idem"
 // devolve a mesma mensagem (idempotente). Reservas esquecidas são limpas aos poucos.
+//
+// Provedor: hoje toda foto nova vai para o Supabase Storage (bucket privado). O banco guarda o
+// provedor de cada anexo, para o Cloudflare R2 entrar depois sem mexer nas permissões. Vídeo segue
+// desligado: só fotos passam pelo detector de formato.
 
 export const LIMITE_BYTES = 300 * 1024;
 const LIMITE_PEDIDO = 400 * 1024;   // arquivo + campos do formulário
@@ -105,7 +109,8 @@ export function erroDoBanco(h: Record<string, string>, e: { message?: string; co
 
 export async function limparOrfaos(d: Deps) {
   const { data } = await d.rpc('imsg_anexo_orfaos', { limite: 5 });
-  for (const o of (data || []) as { id: string; chave: string }[]) {
+  for (const o of (data || []) as { id: string; provedor: string; chave: string }[]) {
+    if (o.provedor !== 'supabase') continue;   // R2 ainda não existe: nada a apagar por aqui
     try { await d.remover([o.chave]); } catch (_) { /* o objeto pode nem existir */ }
     await d.rpc('imsg_anexo_desistir', { anexo: o.id });
   }
@@ -152,7 +157,7 @@ export async function tratar(req: Request, d: Deps): Promise<Response> {
 
   const res = await d.rpc('imsg_anexo_reservar', {
     jogador, perfil, conversa: conversa || null, grupo: grupo || null, idem,
-    bytes: bytes.length, mime: info.mime, largura: info.largura, altura: info.altura
+    bytes: bytes.length, mime: info.mime, largura: info.largura, altura: info.altura, provedor: 'supabase'
   });
   if (res.error || !res.data) return erroDoBanco(h, res.error);
   const r = res.data as { id: string; chave: string; estado: string; repetido: boolean };

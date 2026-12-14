@@ -2,7 +2,8 @@
 //
 // Recebe ids de anexos, confere no banco quais a conta pode ver (participantes da conversa ou do
 // grupo no período em que estavam nele; mensagem apagada só para os Donos) e devolve URLs
-// assinadas do bucket privado, válidas por 5 minutos.
+// assinadas, válidas por 5 minutos. A permissão vem só do banco; o provedor decide apenas como
+// assinar. Hoje: Supabase Storage. Cloudflare R2 (futuro): entra como outro assinador aqui.
 
 export const VALIDADE_S = 300;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -48,7 +49,8 @@ export async function tratar(req: Request, d: Deps): Promise<Response> {
     if (error.code === '42501') return json(h, 403, { erro: error.message, codigo: 'proibido' });
     return json(h, 500, { erro: 'Não consegui conferir as fotos.', codigo: 'erro' });
   }
-  const pode = (data || []) as { id: string; chave: string; largura: number; altura: number }[];
+  const todas = (data || []) as { id: string; provedor: string; chave: string; largura: number; altura: number }[];
+  const pode = todas.filter(p => p.provedor === 'supabase');   // R2 ainda inativo: sem assinador
   const fotos: Record<string, { url: string; largura: number; altura: number }> = {};
   if (pode.length) {
     const ass = await d.assinar(pode.map(p => p.chave), VALIDADE_S);
