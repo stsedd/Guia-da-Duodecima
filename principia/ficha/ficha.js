@@ -264,6 +264,8 @@
 
     /* ---------------------------------------------------------------- motor por personagem */
     function criarMotor(data) {
+      // Sem as regras do Core não dá para montar a ficha (antes isso estourava com "reading 'abilities'").
+      if (!S.dados) throw new Error('As regras da ficha ainda não carregaram' + (S.erroDados ? ` (${S.erroDados})` : '') + '. Verifique a conexão e tente de novo.');
       const dadosP = window.FichaDados.prepararParaPersonagem(S.dados, data);
       // Salvar e redesenhar vão para a janela que tem este motor (com várias fichas abertas).
       let M = null;
@@ -302,7 +304,10 @@
       // no meio (Criar ficha, ficha da Staff) é atropelado pela abertura da última ficha.
       if (cargaDados) return cargaDados;
       if (S.dados) return Promise.resolve();
-      return cargaDados || (cargaDados = carregarDados().finally(() => { cargaDados = null; }));
+      return cargaDados || (cargaDados = carregarDados()
+        // Falhou (rede instável): tenta mais uma vez antes de desistir.
+        .then(() => S.dados ? null : new Promise(r => setTimeout(r, 800)).then(carregarDados))
+        .finally(() => { cargaDados = null; }));
     }
     // "Criar ficha" na barra do Guia: espera as regras e abre a criação.
     FG.novaFicha = async () => { await garantirDados(); if (S.dados) { FG.acoes.nova(); render(); } };
