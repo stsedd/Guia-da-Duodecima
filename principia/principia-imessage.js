@@ -66,6 +66,8 @@
   function especial(texto) {
     const t = String(texto || '').trim();
     if (t === COD_CHAMAR) return { tipo: 'chamar' };
+    const p = /^⟦figp:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})⟧$/.exec(t);
+    if (p) return { tipo: 'figp', id: p[1], nome: 'Figurinha' };
     const m = /^⟦fig:([0-9a-f_]+)⟧$/.exec(t);
     return m && FIG_NOME.has(m[1]) ? { tipo: 'fig', id: m[1], nome: FIG_NOME.get(m[1]) } : null;
   }
@@ -127,6 +129,7 @@
       menu: false, menuMais: false,
       conversas: [], grupos: [],
       fixadas: [],               // [{ conversa, grupo, em }] do perfil atual (14/12/2026)
+      figsMinhas: null,          // figurinhas salvas da conta: [{ id, largura, altura, minha, em }]
       tipo: 'dm',                // conversa aberta: 'dm' (a dois) ou 'grupo'
       conversa: null, msgs: [], mais: false, carregandoMsgs: false,
       grupoDet: null,            // participantes do grupo aberto
@@ -215,7 +218,7 @@
       if (!m) return 'Mensagem anterior';
       if (m.apagada) return 'Mensagem apagada';
       const e = especial(semResposta(m.texto));
-      if (e) return e.tipo === 'fig' ? `Figurinha: ${e.nome}` : 'Chamou a atenção';
+      if (e) return e.tipo === 'figp' ? 'Figurinha' : e.tipo === 'fig' ? `Figurinha: ${e.nome}` : 'Chamou a atenção';
       const t = semMarcas(semResposta(m.texto)).replace(/\s+/g, ' ').trim();
       if (m.anexo && !t) return 'Foto';
       return t.length > 110 ? t.slice(0, 108) + '…' : t;
@@ -236,7 +239,7 @@
     // Prévia na lista: sem as marcas e com o spoiler escondido.
     const semMarcas = t => semResposta(t).replace(/\|\|[\s\S]+?\|\|/g, '▒▒▒').replace(/```(?:[a-z0-9]+\n)?([\s\S]+?)```/gi, '$1')
       .replace(/(\*\*\*|\*\*|__|~~|`)(?=\S)([\s\S]*?\S)\1/g, '$2').replace(/(^|[^\w*])[*_](?=\S)([^*_\n]*?\S)[*_](?![\w*])/g, '$1$2');
-    const previaEspecial = (e, minha) => e.tipo === 'fig' ? `Figurinha: ${e.nome}` : minha ? 'Você chamou a atenção' : 'Chamou sua atenção!';
+    const previaEspecial = (e, minha) => e.tipo === 'figp' ? 'Figurinha' : e.tipo === 'fig' ? `Figurinha: ${e.nome}` : minha ? 'Você chamou a atenção' : 'Chamou sua atenção!';
     const previa = c => {
       if (!c.ultima) return 'Conversa nova. Diga olá!';
       if (c.ultima.apagada) return 'Mensagem apagada';
@@ -289,6 +292,7 @@
       M.conversas = dms || [];
       M.grupos = grupos || [];
       M.fixadas = Array.isArray(fixadas) ? fixadas : [];
+      if (!M.figsMinhas) carregarMinhas().catch(() => {});
       const p = perfilAtual();
       if (p) p.nao_lidas = M.conversas.reduce((s, c) => s + (c.bloqueei ? 0 : c.nao_lidas || 0), 0) + M.grupos.reduce((s, g) => s + (g.nao_lidas || 0), 0);
       atualizarSelo();
@@ -381,6 +385,7 @@
       const texto = m && !m.apagada ? semResposta(m.texto).trim() : '';
       const acoes = !comAcoes ? '' : [
         msg.querySelector('[data-im="responder"]') ? `<button type="button" data-im="responder" data-id="${id}">Responder</button>` : '',
+        msg.querySelector('[data-im="figp-salvar"]') ? `<button type="button" data-im="figp-salvar" data-fig="${esc(msg.querySelector('[data-im="figp-salvar"]').dataset.fig)}">Salvar figurinha</button>` : '',
         texto && !texto.startsWith('⟦') && navigator.clipboard ? `<button type="button" data-im="copiar" data-id="${id}">Copiar texto</button>` : '',
         msg.querySelector('[data-im="apagar"]') ? `<button type="button" class="is-perigo" data-im="apagar" data-id="${id}">Apagar para todos</button>` : ''
       ].join('');
@@ -805,13 +810,13 @@
         }
         const quemLeu = ehUltima && grupo && lg ? lg.outros.filter(o => (o.lida_ate || 0) >= m.id).map(o => o.nome).join(', ') : '';
         const nomeAutor = autorNome ? autorNome(m) : grupo && !m.minha && !continua ? (m.autor_nome || 'perfil excluído') : '';
-        html += `<div class="im-msg${m.minha ? ' is-minha' : ''}${m.apagada ? ' is-apagada' : ''}${esp?.tipo === 'fig' ? ' is-fig' : ''}${!esp && !m.apagada && soEmojis(m.texto) ? ' is-emoji' : ''}${mesmoLado && !ehUltima ? ' is-seguida' : ''}${grupo && !m.minha ? ' is-grupo' : ''}" data-msg="${m.id}">
+        html += `<div class="im-msg${m.minha ? ' is-minha' : ''}${m.apagada ? ' is-apagada' : ''}${esp?.tipo === 'fig' || esp?.tipo === 'figp' ? ' is-fig' : ''}${!esp && !m.apagada && soEmojis(m.texto) ? ' is-emoji' : ''}${mesmoLado && !ehUltima ? ' is-seguida' : ''}${grupo && !m.minha ? ' is-grupo' : ''}" data-msg="${m.id}">
           ${grupo && !m.minha ? `<span class="im-msg-av">${mesmoLado ? '' : avatar({ nome: m.autor_nome, cor: m.autor_cor, foto: m.autor_foto })}</span>` : ''}
           <div class="im-msg-col">
             ${nomeAutor ? `<small class="im-autor${grupo ? ' im-cor-' + esc(m.autor_cor || 'cinza') : ''}">${esc(nomeAutor)}</small>` : ''}
-            <div class="im-bolha${m.anexo && (!m.apagada || autorNome) ? ' tem-anexo' : ''}">${m.anexo && (!m.apagada || autorNome) ? fotoAnexo(m.anexo) : ''}${m.apagada ? '' : citacao(m.texto, msgs, autorNome)}${m.apagada && !autorNome ? '<i>Mensagem apagada</i>' : m.anexo && !semResposta(m.texto).trim() ? '' : esp?.tipo === 'fig' ? `<img class="im-fig" src="${semMovimento.matches ? figParada(esp.id) : figAnimada(esp.id)}" alt="Figurinha: ${esc(esp.nome)}" title="${esc(esp.nome)}" width="128" height="128" loading="lazy" decoding="async">` : formatar(semResposta(m.texto))}${m.apagada && autorNome ? ' <em class="im-tag">apagada</em>' : ''}${estado ? `<span class="im-bolha-meta">${esc(hora(m.em))}${tiques(estado)}</span>` : ''}</div>
+            <div class="im-bolha${m.anexo && (!m.apagada || autorNome) ? ' tem-anexo' : ''}">${m.anexo && (!m.apagada || autorNome) ? fotoAnexo(m.anexo) : ''}${m.apagada ? '' : citacao(m.texto, msgs, autorNome)}${m.apagada && !autorNome ? '<i>Mensagem apagada</i>' : m.anexo && !semResposta(m.texto).trim() ? '' : esp?.tipo === 'figp' ? `<img class="im-fig im-figp" data-figp="${esp.id}" alt="Figurinha" width="128" height="128" decoding="async">` : esp?.tipo === 'fig' ? `<img class="im-fig" src="${semMovimento.matches ? figParada(esp.id) : figAnimada(esp.id)}" alt="Figurinha: ${esc(esp.nome)}" title="${esc(esp.nome)}" width="128" height="128" loading="lazy" decoding="async">` : formatar(semResposta(m.texto))}${m.apagada && autorNome ? ' <em class="im-tag">apagada</em>' : ''}${estado ? `<span class="im-bolha-meta">${esc(hora(m.em))}${tiques(estado)}</span>` : ''}</div>
             ${!autorNome && !m.apagada ? chipsReacao(m.id) : ''}
-            <span class="im-hora">${legenda ? `<b class="im-visto is-${estado}"${quemLeu ? ` title="Visualizada por: ${esc(quemLeu)}"` : ''}>${esc(legenda)}</b>` : estado ? '' : esc(quando(m.em))}${!m.apagada && !autorNome && podeReagir() ? `<button type="button" class="im-apagar im-reagir" data-im="reagir" data-id="${m.id}" title="Reagir (ou segure o balão, no celular)">Reagir</button>` : ''}${!m.apagada && !autorNome ? `<button type="button" class="im-apagar im-responder" data-im="responder" data-id="${m.id}" title="Responder a esta mensagem (ou clique duas vezes no balão)">Responder</button>` : ''}${m.minha && !m.apagada && !autorNome ? `<button type="button" class="im-apagar" data-im="apagar" data-id="${m.id}" title="Apagar para todos">Apagar</button>` : ''}</span>
+            <span class="im-hora">${legenda ? `<b class="im-visto is-${estado}"${quemLeu ? ` title="Visualizada por: ${esc(quemLeu)}"` : ''}>${esc(legenda)}</b>` : estado ? '' : esc(quando(m.em))}${!m.apagada && !autorNome && podeReagir() ? `<button type="button" class="im-apagar im-reagir" data-im="reagir" data-id="${m.id}" title="Reagir (ou segure o balão, no celular)">Reagir</button>` : ''}${!m.apagada && !autorNome ? `<button type="button" class="im-apagar im-responder" data-im="responder" data-id="${m.id}" title="Responder a esta mensagem (ou clique duas vezes no balão)">Responder</button>` : ''}${esp?.tipo === 'figp' && !autorNome && !figSalva(esp.id) ? `<button type="button" class="im-apagar" data-im="figp-salvar" data-fig="${esp.id}" title="Guardar nas suas figurinhas">Salvar figurinha</button>` : ''}${m.minha && !m.apagada && !autorNome ? `<button type="button" class="im-apagar" data-im="apagar" data-id="${m.id}" title="Apagar para todos">Apagar</button>` : ''}</span>
           </div>
         </div>`;
       });
@@ -836,10 +841,12 @@
               <div class="im-figs-abas" role="tablist">
                 <button type="button" role="tab" data-im="aba-emo" data-aba="emo" aria-selected="true">Emojis</button>
                 <button type="button" role="tab" data-im="aba-emo" data-aba="fig" aria-selected="false">Figurinhas</button>
+                <button type="button" role="tab" data-im="aba-emo" data-aba="minhas" aria-selected="false">Minhas</button>
               </div>
               <div class="im-emo-grade" data-painel="emo"></div>
               <div class="im-figs-grade" data-painel="fig" hidden>${FIGS.map(([id, nome]) => `<button type="button" data-im="fig" data-id="${id}" title="${esc(nome)}" aria-label="Enviar figurinha: ${esc(nome)}"><img data-src="${figParada(id)}" alt="" width="40" height="40" decoding="async"></button>`).join('')}</div>
               <small class="im-figs-pe" data-painel="fig" hidden>Figurinhas animadas Noto Emoji, do Google (CC BY 4.0)</small>
+              <div class="im-figs-minhas" data-painel="minhas" hidden></div>
             </div>
             <div class="im-anexo-prev" hidden></div>
             <div class="im-extras">
@@ -1422,6 +1429,273 @@
       carregarFotos();
     }, true);
 
+    /* ---------------------------------------------------------------- figurinhas dos jogadores (14/12/2026)
+       Como no WhatsApp: cada conta cria as suas (paradas, 512 × 512, até 100 KB) e salva as que recebe,
+       até 50. O arquivo existe uma vez só: mandar, reenviar ou salvar só aponta para ele.
+       Os links (imsg-figurinha) valem a semana toda e ficam guardados neste aparelho; o arquivo vem com
+       cache de 1 ano, então o navegador baixa cada figurinha no máximo uma vez por semana. */
+    const LIMITE_FIGS = 50, LIMITE_FIG = 100 * 1024, CHAVE_FIGP = 'imsg_figp_links';
+    let figsOrganizar = false;
+    const figpUrl = new Map();
+    try {
+      const salvo = JSON.parse(lerLocal(CHAVE_FIGP, '{}')) || {};
+      for (const [id, v] of Object.entries(salvo)) if (v?.url && v.ate > Date.now() + 3600e3) figpUrl.set(id, v);
+    } catch {}
+    function gravarFigp() {
+      const l = [...figpUrl].filter(([, v]) => !v.local && v.ate > Date.now() + 3600e3).slice(-400);
+      try { gravarLocal(CHAVE_FIGP, JSON.stringify(Object.fromEntries(l))); } catch {}
+    }
+    const figSalva = id => !!M.figsMinhas?.some(f => f.id === id);
+    async function carregarMinhas() {
+      const r = await rpc('imsg_minhas_figurinhas', {});
+      M.figsMinhas = Array.isArray(r) ? r : [];
+      return M.figsMinhas;
+    }
+    const figpPedindo = new Set();
+    let figpTimer = 0;
+    function carregarFigp() {
+      clearTimeout(figpTimer);
+      figpTimer = setTimeout(async () => {
+        const imgs = [...body.querySelectorAll('img[data-figp]')];
+        for (const img of imgs) { const f = figpUrl.get(img.dataset.figp); if (f && !img.dataset.vencida && img.getAttribute('src') !== f.url) img.src = f.url; }
+        const ids = [...new Set(imgs.filter(i => !i.getAttribute('src') || i.dataset.vencida).map(i => i.dataset.figp))].filter(id => !figpPedindo.has(id)).slice(0, 60);
+        if (!ids.length) return;
+        ids.forEach(id => figpPedindo.add(id));
+        try {
+          const r = await chamarFuncao('imsg-figurinha', { ids }, true);
+          for (const [id, f] of Object.entries(r.figs || {})) figpUrl.set(id, { url: f.url, ate: f.ate });
+          gravarFigp();
+          for (const img of body.querySelectorAll('img[data-figp]')) {
+            const f = figpUrl.get(img.dataset.figp);
+            if (f) { if (img.getAttribute('src') !== f.url) img.src = f.url; delete img.dataset.vencida; }
+            else if ((r.negadas || []).includes(img.dataset.figp)) img.classList.add('is-indisponivel');
+          }
+          if (r.aviso) toast(r.aviso);
+        } catch (err) { console.warn('[iMessage] figurinhas', err); }
+        finally { ids.forEach(id => figpPedindo.delete(id)); }
+      }, 60);
+    }
+    body.addEventListener('error', e => {
+      const img = e.target;
+      if (!(img instanceof HTMLImageElement) || !img.dataset.figp || img.dataset.vencida) return;
+      figpUrl.delete(img.dataset.figp); gravarFigp();
+      img.dataset.vencida = '1';
+      img.removeAttribute('src');
+      carregarFigp();
+    }, true);
+    new MutationObserver(() => { if (body.querySelector('img[data-figp]:not([src]):not(.is-indisponivel)')) carregarFigp(); }).observe(body, { childList: true, subtree: true });
+
+    function renderMinhas() {
+      const p = $('.im-figs-minhas', body);
+      if (!p) return;
+      const l = M.figsMinhas;
+      if (!l) { p.innerHTML = carregando('Carregando as suas figurinhas…'); return; }
+      p.innerHTML = `<div class="im-figs-minhas-topo"><small>${l.length} de ${LIMITE_FIGS}</small>${l.length ? `<button type="button" class="im-link" data-im="figp-organizar" aria-pressed="${figsOrganizar}">${figsOrganizar ? 'Pronto' : 'Organizar'}</button>` : ''}</div>
+        <div class="im-figs-grade im-figs-grade--minhas${figsOrganizar ? ' is-organizando' : ''}">
+          ${figsOrganizar ? '' : `<button type="button" class="im-fig-criar" data-im="figp-criar" title="Criar figurinha" aria-label="Criar figurinha"${l.length >= LIMITE_FIGS ? ' disabled' : ''}><svg class="os-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Criar</span></button>`}
+          ${l.map(f => figsOrganizar
+            ? `<button type="button" class="im-fig-tile is-tirar" data-im="figp-tirar" data-id="${esc(f.id)}" aria-label="Tirar esta figurinha da coleção"><img data-figp="${esc(f.id)}" alt="" width="64" height="64" decoding="async"><span class="im-fig-x" aria-hidden="true">×</span></button>`
+            : `<button type="button" class="im-fig-tile" data-im="figp" data-id="${esc(f.id)}" aria-label="Enviar figurinha"><img data-figp="${esc(f.id)}" alt="" width="64" height="64" decoding="async"></button>`).join('')}
+        </div>
+        ${l.length ? '' : '<p class="im-figs-vazio">Crie a sua primeira figurinha com uma imagem do aparelho ou colando com Ctrl+V. Figurinhas que você receber também podem ser salvas aqui.</p>'}`;
+      carregarFigp();
+    }
+    async function salvarFig(id, salvar) {
+      if (!id) return;
+      if (salvar && M.figsMinhas && M.figsMinhas.length >= LIMITE_FIGS && !figSalva(id)) return toast(`Você já tem ${LIMITE_FIGS} figurinhas. Tire uma em Figurinhas › Minhas › Organizar.`);
+      try {
+        const r = await rpc('imsg_fig_salvar', { fig: id, salvar });
+        M.figsMinhas = Array.isArray(r) ? r : M.figsMinhas;
+        toast(salvar ? 'Figurinha salva em Minhas.' : 'Figurinha tirada da coleção.');
+      } catch (err) { toast(msgErro(err)); }
+      renderMinhas();
+      if (salvar) renderMsgs();
+    }
+
+    /* Criar: escolher, arrastar ou colar uma imagem; enquadrar (arrastar e zoom); escolher a forma. */
+    const criador = { img: null, W: 0, H: 0, zoom: 1, x: 0, y: 0, forma: 'quadrado', enviando: false };
+    const FORMAS = [['inteira', 'Inteira'], ['quadrado', 'Quadrado'], ['arredondado', 'Arredondado'], ['circulo', 'Círculo']];
+    function abrirCriador() {
+      if (M.figsMinhas && M.figsMinhas.length >= LIMITE_FIGS) return toast(`Você já tem ${LIMITE_FIGS} figurinhas. Tire uma em Organizar para criar outra.`);
+      fecharCriador();
+      Object.assign(criador, { img: null, zoom: 1, x: 0, y: 0, forma: 'quadrado', enviando: false, voltar: document.activeElement });
+      const d = document.createElement('div');
+      d.className = 'im-figcria';
+      d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Criar figurinha');
+      d.innerHTML = `<div class="im-figcria-caixa">
+          <header><b>Criar figurinha</b><button type="button" class="im-figcria-x" data-im="figp-cria-fechar" aria-label="Fechar">×</button></header>
+          <div class="im-figcria-palco"></div>
+          <div class="im-figcria-ctrl" hidden>
+            <div class="im-figcria-formas" role="radiogroup" aria-label="Forma">${FORMAS.map(([k, n]) => `<button type="button" role="radio" data-im="figp-cria-forma" data-forma="${k}">${n}</button>`).join('')}</div>
+            <label class="im-figcria-zoom"><span>Zoom</span><input type="range" min="1" max="4" step="0.01" value="1" data-figcria-zoom></label>
+            <label class="im-link im-figcria-trocar">Trocar imagem<input type="file" accept="image/*,.heic,.heif" data-figcria-arquivo hidden></label>
+          </div>
+          <footer><button type="button" class="os-btn" data-im="figp-cria-fechar">Cancelar</button><button type="button" class="os-btn os-btn--primary" data-im="figp-cria-salvar" disabled>Criar figurinha</button></footer>
+        </div>`;
+      body.append(d);
+      desenharCriador(true);
+      $('.im-figcria-solta', d)?.focus();
+    }
+    function fecharCriador() {
+      const d = $('.im-figcria', body);
+      if (!d) return;
+      d.remove();
+      criador.img?.close?.(); criador.img = null;
+      criador.voltar?.focus?.({ preventScroll: true });
+    }
+    async function usarImagem(arquivo) {
+      if (!arquivo || !/^image\//.test(arquivo.type || 'image/')) return toast('Escolha uma imagem.');
+      if (arquivo.size > 25 * 1024 * 1024) return toast('Essa imagem é grande demais (mais de 25 MB).');
+      try {
+        const GI = window.GUIA_IMAGEM;
+        const img = await GI.abrir(arquivo);
+        criador.img?.close?.();
+        Object.assign(criador, { img, W: GI.largura(img), H: GI.altura(img), zoom: 1, x: 0, y: 0 });
+        desenharCriador(true);
+      } catch (err) { toast('Não consegui abrir essa imagem. Tente PNG, JPEG ou WebP.'); }
+    }
+    // Desenha a figurinha (512 × 512) num canvas: o mesmo desenho serve para a prévia e para o arquivo.
+    function pintar(tela, lado) {
+      const g = tela.getContext('2d');
+      const k = lado / 512;
+      g.clearRect(0, 0, lado, lado);
+      if (!criador.img) return;
+      g.save();
+      const forma = criador.forma;
+      if (forma === 'circulo') { g.beginPath(); g.arc(lado / 2, lado / 2, lado / 2, 0, Math.PI * 2); g.clip(); }
+      else if (forma === 'arredondado') { g.beginPath(); g.roundRect ? g.roundRect(0, 0, lado, lado, 96 * k) : g.rect(0, 0, lado, lado); g.clip(); }
+      const base = forma === 'inteira' ? Math.min(512 / criador.W, 512 / criador.H) : Math.max(512 / criador.W, 512 / criador.H);
+      const esc2 = base * criador.zoom * k;
+      const w = criador.W * esc2, h = criador.H * esc2;
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(criador.img, (lado - w) / 2 + criador.x * k, (lado - h) / 2 + criador.y * k, w, h);
+      g.restore();
+    }
+    function desenharCriador(estrutura) {
+      const d = $('.im-figcria', body);
+      if (!d) return;
+      const palco = $('.im-figcria-palco', d);
+      if (estrutura) {
+        palco.innerHTML = criador.img
+          ? `<canvas class="im-figcria-tela" width="512" height="512" aria-label="Arraste para enquadrar"></canvas><small>Arraste para enquadrar${toque.matches ? '' : ' · role para dar zoom'}</small>`
+          : `<label class="im-figcria-solta" tabindex="0"><svg class="os-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg><b>Escolha uma imagem</b><small>${toque.matches ? 'ou cole uma imagem copiada' : 'ou cole com Ctrl+V · ou arraste para cá'}</small><input type="file" accept="image/*,.heic,.heif" data-figcria-arquivo hidden></label>`;
+        $('.im-figcria-ctrl', d).hidden = !criador.img;
+        $('[data-im="figp-cria-salvar"]', d).disabled = !criador.img || criador.enviando;
+        $$('[data-forma]', d).forEach(b => b.setAttribute('aria-checked', String(b.dataset.forma === criador.forma)));
+        const z = $('[data-figcria-zoom]', d); if (z) z.value = criador.zoom;
+      }
+      const tela = $('.im-figcria-tela', d);
+      if (tela) pintar(tela, 512);
+    }
+    async function gerarFig() {
+      const tentar = async (lado, tipo, q, fundo) => {
+        const t = document.createElement('canvas');
+        t.width = t.height = lado;
+        if (fundo) { const g = t.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, lado, lado); }
+        const aux = document.createElement('canvas'); aux.width = aux.height = lado; pintar(aux, lado);
+        t.getContext('2d').drawImage(aux, 0, 0);
+        return await new Promise(ok => t.toBlob(ok, tipo, q));
+      };
+      for (const q of [.86, .76, .64, .5, .38]) {
+        const b = await tentar(512, 'image/webp', q);
+        if (!b || b.type !== 'image/webp') break;          // navegador sem WebP (Safari antigo): segue abaixo
+        if (b.size <= LIMITE_FIG - 2048) return b;
+      }
+      for (const lado of [512, 384, 320, 256]) {            // PNG mantém o fundo transparente
+        const b = await tentar(lado, 'image/png');
+        if (b && b.size <= LIMITE_FIG - 2048) return b;
+      }
+      for (const q of [.85, .7, .55]) {                     // último recurso: JPEG com fundo branco
+        const b = await tentar(512, 'image/jpeg', q, true);
+        if (b && b.size <= LIMITE_FIG - 2048) return b;
+      }
+      return null;
+    }
+    async function criarFig() {
+      if (!criador.img || criador.enviando) return;
+      const d = $('.im-figcria', body);
+      const btn = $('[data-im="figp-cria-salvar"]', d);
+      criador.enviando = true; btn.disabled = true; btn.textContent = 'Criando…';
+      try {
+        const blob = await gerarFig();
+        if (!blob) throw new Error('Não consegui deixar a figurinha com menos de 100 KB. Tente outra imagem.');
+        const form = new FormData();
+        form.append('figurinha', blob, 'figurinha');
+        form.append('idem', crypto.randomUUID());
+        let r;
+        try { r = await chamarFuncao('imsg-figurinha', form, false); }
+        catch (err) { if ((err.status || 0) >= 500) r = await chamarFuncao('imsg-figurinha', form, false); else throw err; }
+        const id = r?.figurinha?.id;
+        if (id) figpUrl.set(id, { url: URL.createObjectURL(blob), ate: Date.now() + 3600e3 * 6, local: true });
+        fecharCriador();
+        await carregarMinhas().catch(() => {});
+        renderMinhas();
+        toast('Figurinha criada. Toque nela para enviar.');
+      } catch (err) {
+        toast(err.message || msgErro(err));
+        criador.enviando = false;
+        if (btn.isConnected) { btn.disabled = false; btn.textContent = 'Criar figurinha'; }
+      }
+    }
+    // Arrastar e zoom no enquadramento.
+    let arrasto = null;
+    body.addEventListener('pointerdown', e => {
+      const tela = e.target.closest?.('.im-figcria-tela');
+      if (!tela) return;
+      e.preventDefault();
+      tela.setPointerCapture?.(e.pointerId);
+      arrasto = { id: e.pointerId, x: e.clientX, y: e.clientY, ox: criador.x, oy: criador.y, k: 512 / tela.getBoundingClientRect().width };
+    });
+    body.addEventListener('pointermove', e => {
+      if (!arrasto || e.pointerId !== arrasto.id) return;
+      criador.x = arrasto.ox + (e.clientX - arrasto.x) * arrasto.k;
+      criador.y = arrasto.oy + (e.clientY - arrasto.y) * arrasto.k;
+      desenharCriador(false);
+    });
+    ['pointerup', 'pointercancel'].forEach(t => body.addEventListener(t, e => { if (arrasto && e.pointerId === arrasto.id) arrasto = null; }));
+    body.addEventListener('wheel', e => {
+      if (!e.target.closest?.('.im-figcria-tela')) return;
+      e.preventDefault();
+      criador.zoom = Math.min(4, Math.max(1, criador.zoom * (e.deltaY < 0 ? 1.08 : 1 / 1.08)));
+      const z = $('[data-figcria-zoom]', body); if (z) z.value = criador.zoom;
+      desenharCriador(false);
+    }, { passive: false });
+    body.addEventListener('input', e => {
+      if (!e.target.matches?.('[data-figcria-zoom]')) return;
+      criador.zoom = Number(e.target.value) || 1;
+      desenharCriador(false);
+    });
+    body.addEventListener('change', e => {
+      if (!e.target.matches?.('[data-figcria-arquivo]')) return;
+      usarImagem(e.target.files?.[0]);
+      e.target.value = '';
+    });
+    body.addEventListener('keydown', e => {
+      if (e.target.matches?.('.im-figcria-solta') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); $('input', e.target)?.click(); }
+      if (e.key === 'Escape' && $('.im-figcria', body)) { e.preventDefault(); e.stopPropagation(); fecharCriador(); }
+    }, true);
+    body.addEventListener('dragover', e => { if (e.target.closest?.('.im-figcria')) { e.preventDefault(); e.target.closest('.im-figcria').classList.add('is-soltando'); } });
+    body.addEventListener('dragleave', e => { if (e.target.closest?.('.im-figcria') && !e.relatedTarget?.closest?.('.im-figcria')) $('.im-figcria', body)?.classList.remove('is-soltando'); });
+    body.addEventListener('drop', e => {
+      const d = e.target.closest?.('.im-figcria');
+      if (!d) return;
+      e.preventDefault(); d.classList.remove('is-soltando');
+      usarImagem([...(e.dataTransfer?.files || [])].find(f => /^image\//.test(f.type)));
+    });
+    // Colar (Ctrl+V): com o criador aberto, a imagem entra nele; com a aba Minhas aberta, abre o criador.
+    document.addEventListener('paste', e => {
+      if (!body.isConnected) return;
+      const aberto = $('.im-figcria', body);
+      const minhas = $('.im-figs', body) && !$('.im-figs', body).hidden && !$('.im-figs-minhas', body)?.hidden;
+      if (!aberto && !minhas) return;
+      const arq = [...(e.clipboardData?.files || [])].find(f => /^image\//.test(f.type))
+        || [...(e.clipboardData?.items || [])].find(i => i.kind === 'file' && /^image\//.test(i.type))?.getAsFile();
+      if (!arq) { if (aberto) toast('Não tem imagem copiada. Copie uma imagem e cole de novo.'); return; }
+      e.preventDefault();
+      if (!aberto) abrirCriador();
+      usarImagem(arq);
+    });
+
     // Barra "Respondendo a …" acima do campo de mensagem.
     function renderResp() {
       const barra = $('.im-resp', body);
@@ -1476,6 +1750,7 @@
       $$('[data-im="aba-emo"]', g).forEach(b => b.setAttribute('aria-selected', String(b.dataset.aba === qual)));
       $$('[data-painel]', g).forEach(p => { p.hidden = p.dataset.painel !== qual; });
       if (qual === 'fig') $$('img[data-src]', g).forEach(img => { img.src = img.dataset.src; img.removeAttribute('data-src'); });
+      else if (qual === 'minhas') { figsOrganizar = false; renderMinhas(); carregarMinhas().then(renderMinhas).catch(err => toast(msgErro(err))); }
       else if (!$('.im-emo-grade', g).children.length) gradeEmojis();
     }
     function gavetaFigs(abrir) {
@@ -1625,7 +1900,7 @@
 
     body.addEventListener('click', async e => {
       const b = e.target.closest('[data-im]');
-      if (!e.target.closest('.im-figs, [data-im="figurinhas"]') && !$('.im-figs', body)?.hidden) gavetaFigs(false);
+      if (!e.target.closest('.im-figs, [data-im="figurinhas"], .im-figcria') && !$('.im-figs', body)?.hidden) gavetaFigs(false);
       if (!e.target.closest('.im-reagir-barra, [data-im="reagir"]')) fecharBarra();
       if (!e.target.closest('.im-pop')) fecharMenuItem();
       if (!b || !body.contains(b)) {
@@ -1677,6 +1952,14 @@
           return renderMsgs('fim');
         }
         if (act === 'voltar') { M.tela = 'lista'; M.contato = false; M.addGrupo = false; return render(); }
+        if (act === 'figp') { gavetaFigs(false); await mandar(`⟦figp:${id}⟧`, $('.im-compor', body)); if (!toque.matches) $('#imTexto', body)?.focus(); return; }
+        if (act === 'figp-salvar') return salvarFig(b.dataset.fig, true);
+        if (act === 'figp-tirar') return salvarFig(id, false);
+        if (act === 'figp-organizar') { figsOrganizar = !figsOrganizar; return renderMinhas(); }
+        if (act === 'figp-criar') return abrirCriador();
+        if (act === 'figp-cria-fechar') return fecharCriador();
+        if (act === 'figp-cria-forma') { criador.forma = b.dataset.forma; criador.zoom = 1; criador.x = criador.y = 0; return desenharCriador(true); }
+        if (act === 'figp-cria-salvar') return criarFig();
         if (act === 'fixar') { fecharMenuItem(); return alternarFixada(b.dataset.tipo === 'grupo' ? 'grupo' : 'dm', id); }
         if (act === 'contato') { M.contato = !M.contato; M.addGrupo = false; return renderContato($('.im-main', body)); }
         if (act === 'fechar-contato') { M.contato = false; M.addGrupo = false; return renderContato($('.im-main', body)); }

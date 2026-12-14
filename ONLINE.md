@@ -186,3 +186,13 @@ As regras vêm do documento-mestre:
 | `principia/principia-online.js` | Login, Minha Conta, Tabula Famae, Praetorium e trava de Minhas Fichas. |
 | `principia/principia-online.css` | Visual das janelas novas. |
 | `.github/workflows/supabase-*.yml` | Sinal diário, lembrete de 5 dias e backup semanal. |
+
+## Atualização: conversas fixadas e figurinhas próprias (14/12/2026)
+
+- **Fixadas** (`20261214210000_duodecima_imsg_fixadas.sql`, aplicada): até 9 por perfil, salvas no banco (`imsg_fixar`, `imsg_fixadas_de`). Só o próprio perfil vê.
+- **Figurinhas** (`20261214220000_duodecima_imsg_figurinhas.sql`, aplicada; Edge Function `imsg-figurinha`, Verify JWT desligado):
+  - só estáticas, 512 × 512, até 100 KB; coleção por conta, até 50 (criadas + salvas);
+  - o arquivo existe uma vez; enviar, reenviar e salvar só apontam para ele (mensagem `⟦figp:<id>⟧`);
+  - usa o mesmo armazenamento e a mesma cota das fotos (R2 quando as chaves estiverem nas funções; até lá, Supabase);
+  - links assinados com data fixa por semana + arquivo com cache de 1 ano: cada aparelho baixa cada figurinha no máximo 1× por semana. No R2 cada link entra no teto mensal de leituras (9 mi, abaixo dos 10 mi gratuitos).
+- Testes: `node supabase/testes/figurinhas.test.mts` e `supabase/testes/imsg_figurinhas.sql`.
