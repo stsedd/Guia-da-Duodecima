@@ -446,9 +446,12 @@ function habDaArvore(dados, k, a, slotAquisicao) {
     coreBlocks: [], coreTiers: [], coreCategory: ativa && !a.slot ? 'extra' : a.kind,
     // Escolhas da carta no Core (ex.: o Ensinamento de O Último Aprendiz, de Febo).
     choices: Array.isArray(a.choices) ? cleanCoreNode(a.choices) : [], skillEffects: [],
-    arvore: { dominio: a.domain, h: a.slot || null, minLevel: a.minLevel || null }
+    // espaco: onde a carta foi adquirida; origemId: id da carta no kit (a 2ª cópia de uma carta repetível tem id próprio).
+    arvore: { dominio: a.domain, h: a.slot || null, minLevel: a.minLevel || null, espaco: ativa && slotAquisicao ? Number(slotAquisicao) : null, origemId: a.id }
   };
 }
+// Carta repetível (repeatSlots no Core, como O Último Aprendiz na H4): a mesma carta pode estar em dois espaços.
+// Cada espaço depois do primeiro vira uma cópia com id e nome próprios, para guardar a sua escolha à parte.
 // Trilha só da prole (domains[].noLegacy no Core, como Ambrosia e Néctar de Juventas): não vem por legado,
 // nem nas trocas do Legado Direto nem em nenhum lado do Legado Composto.
 const soDaProle = (k, a) => !!(k?.domains || []).find(t => t.id === a.domain)?.noLegacy;
@@ -460,10 +463,20 @@ function conjuntoDaArvore(dados, godId, escolhas, composto = false) {
   if (!escolhas || escolhas.deus !== godId) escolhas = { ativas: {}, passivas: [] };
   const porId = new Map(k.abilities.map(a => [a.id, a]));
   const kk = { ...k, coreGodId: godId };
-  const actives = [];
+  const actives = [], vistas = new Map();
   for (let h = 1; h <= (composto ? 5 : 10); h++) {
     const a = porId.get(escolhas.ativas?.[h]);
-    if (a && a.kind !== 'passive' && a.slot && !(composto && soDaProle(k, a))) actives.push(habDaArvore(dados, kk, a, h));
+    if (!(a && a.kind !== 'passive' && a.slot && !(composto && soDaProle(k, a)))) continue;
+    const hab = habDaArvore(dados, kk, a, h);
+    const irmas = vistas.get(a.id);
+    if (irmas) {
+      hab.id = `${a.id}--h${h}`;
+      hab.name = `${a.name} (H${h})`;
+      irmas.push(hab);
+      // As cópias não repetem a escolha umas das outras (ex.: outro Ensinamento, não o mesmo).
+      for (const x of irmas) x.choiceIrmas = irmas.filter(y => y !== x).map(y => y.id);
+    } else vistas.set(a.id, [hab]);
+    actives.push(hab);
   }
   // Habilidades extras (sem espaço, como o Martírio Final de Marte) valem para todo filho do deus.
   if (!composto) for (const a of k.abilities) if (a.kind !== 'passive' && !a.slot) actives.push(habDaArvore(dados, kk, a, null));

@@ -2,7 +2,7 @@
   "manifest": {
     "core": "Duodécima Core",
     "schemaVersion": 2,
-    "contentVersion": "2026.12.14.2",
+    "contentVersion": "2026.12.14.3",
     "updatedAt": "2026-12-14",
     "status": "canonical-phase-2",
     "counts": {
@@ -31,6 +31,7 @@
       "kits": "data/kits.json"
     },
     "notes": [
+      "14/12: O Último Aprendiz pode ser escolhida de novo na H4 (repeatSlots: [4]) para um segundo Ensinamento (kits.json).",
       "14/12: Sentinela deixa explícito que é reação (talentos.json).",
       "14/12: talentos novos Escultor de Poder, Escultor de Magia e Sentinela (talentos.json, nível 1, sem automação).",
       "13/12: erratas de habilidades em scripts/kits/erratas.cjs (aplicadas ao kits.json e no build): Persistência Brutal (Ruína uma vez por rodada), O Lobo de Marte (não acumula), Câmara Mortuária (HP temporário de 2× e 3× o nível), Presságio Celeste (texto de efeito separado) e O Último Aprendiz (escolha do Ensinamento). Magia: afinidade arcana não vale para estrangeiros, exceto com o kit de Trívia, sem legado (magia.json arcaneAffinity.foreignerExceptions).",
@@ -66224,7 +66225,7 @@
             "origin": "revisada",
             "mode": "fixo",
             "summary": "A estrada ensina o que templo nenhum ensina. Você aprende com ladinos que saem do caminho no último segundo, curandeiros que fecham feridas com o que têm no bolso e andarilhos que conhecem atalhos que mapa nenhum registrou.",
-            "effect": "Permanente. Aprende um Ensinamento, usado ao gastar um dado de inspiração de Febo: Acrobacia (soma o dado a uma Resistência de Destreza); Combate Armado (soma ao acerto ou ao dano com arma); Estancar Feridas (fora do turno, soma dado + Carisma a uma cura recebida por aliado); Boxe (dois golpes desarmados, dano igual ao dado); Evocação (muda o tipo de dano de uma habilidade e soma dado + Carisma); Caça (marca uma presa: + dado no dano com arma enquanto mantiver concentração); Tática Imprudente (vantagem no ataque corpo a corpo e + dado + Carisma no dano; −2 na Defesa até o próximo turno). Pode ser escolhida de novo em slots posteriores para aprender outro Ensinamento.",
+            "effect": "Permanente. Aprende um Ensinamento, usado ao gastar um dado de inspiração de Febo: Acrobacia (soma o dado a uma Resistência de Destreza); Combate Armado (soma ao acerto ou ao dano com arma); Estancar Feridas (fora do turno, soma dado + Carisma a uma cura recebida por aliado); Boxe (dois golpes desarmados, dano igual ao dado); Evocação (muda o tipo de dano de uma habilidade e soma dado + Carisma); Caça (marca uma presa: + dado no dano com arma enquanto mantiver concentração); Tática Imprudente (vantagem no ataque corpo a corpo e + dado + Carisma no dano; −2 na Defesa até o próximo turno). Pode ser escolhida de novo na H4 para aprender outro Ensinamento.",
             "polished": true,
             "choices": [
               {
@@ -66264,6 +66265,9 @@
                   }
                 ]
               }
+            ],
+            "repeatSlots": [
+              4
             ]
           },
           {
@@ -100887,5 +100891,5 @@
       }
     ]
   },
-  "generatedAt": "2026-12-14T13:43:23.414Z"
+  "generatedAt": "2026-12-14T16:03:25.650Z"
 }

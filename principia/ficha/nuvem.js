@@ -41,6 +41,9 @@
       timers: new Map(),
       motivos: new Map(),     // motivo da próxima versão na conta, por ficha
       erro: null,
+      // 14/12/2026: ficha que não conseguiu baixar a versão da conta (id local → mensagem). Antes o
+      // erro só ia para o console e o selo seguia dizendo "Salva na conta" com a versão velha.
+      falhas: new Map(),
       indisponivel: null      // o banco ainda não tem a atualização da ficha
     };
     const subiu = new Map();  // data URL → caminho no Storage (nesta sessão)
@@ -131,7 +134,15 @@
     async function baixarImagem(c, caminho) {
       if (desceu.has(caminho)) return desceu.get(caminho);
       const { data, error } = await c.sb.storage.from(BUCKET).download(caminho);
-      if (error) throw error;
+      if (error) {
+        // Imagem que não existe mais no Storage nunca vai baixar: sem ela, o resto da ficha ainda chega.
+        // Outros erros (conexão, sessão) continuam parando tudo, para tentar de novo sem perder nada.
+        if (/object not found|não encontrad/i.test(String(error.message || '')) && !/jwt|token|auth/i.test(String(error.message || ''))) {
+          console.warn('[Ficha] imagem ausente na conta:', caminho);
+          return '';
+        }
+        throw error;
+      }
       const url = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => rej(fr.error); fr.readAsDataURL(data); });
       desceu.set(caminho, url);
       subiu.set(url, caminho);
@@ -275,12 +286,22 @@
           for (const rec of S.lista.filter(r => r.nuvem?.dono === c.uid)) {
             const p = N.lista.find(x => x.id === rec.nuvem.pid);
             if (!p) { desligar(rec, `${rec.nome} não está mais na sua conta. A ficha ficou só neste aparelho.`); mudou = true; continue; }
+            if (p.ficha_revisao === rec.nuvem.rev) N.falhas.delete(rec.id);
             if (p.ficha_revisao !== rec.nuvem.rev) {
               if (!p.ficha_salva_em) { desligar(rec, `A ficha de ${rec.nome} foi tirada da conta em outro aparelho. Aqui ela ficou só neste aparelho.`); mudou = true; continue; }
               if (rec.nuvem.conflito || pendente(rec) || salvandoAqui(rec)) {
                 rec.nuvem.conflito = { rev: p.ficha_revisao, em: p.ficha_salva_em };
                 await FG.dbPut(rec);
-              } else if (await atualizarPelaConta(c, rec)) toast(`${rec.nome} atualizado com a versão da conta.`);
+              } else {
+                // Uma ficha que falha ao baixar não impede as outras de sincronizar.
+                try {
+                  if (await atualizarPelaConta(c, rec)) { N.falhas.delete(rec.id); toast(`${rec.nome} atualizado com a versão da conta.`); }
+                } catch (e) {
+                  if (semAtualizacao(e)) throw e;
+                  N.falhas.set(rec.id, msg(e));
+                  console.warn('[Ficha] baixar da conta', rec.nome, e);
+                }
+              }
               mudou = true;
               continue;
             }
@@ -289,9 +310,15 @@
           const ign = ignorados(c.uid);
           for (const p of N.lista) {
             if (!p.ficha_salva_em || ign.includes(p.id) || S.lista.some(r => r.nuvem?.dono === c.uid && r.nuvem.pid === p.id)) continue;
-            const rec = await baixarNova(c, p);
-            toast(`${rec.nome} veio da sua conta.`);
-            mudou = true;
+            try {
+              const rec = await baixarNova(c, p);
+              toast(`${rec.nome} veio da sua conta.`);
+              mudou = true;
+            } catch (e) {
+              if (semAtualizacao(e)) throw e;
+              N.erro = msg(e);
+              console.warn('[Ficha] baixar ficha nova da conta', p.nome, e);
+            }
           }
         } catch (e) {
           if (semAtualizacao(e)) desativar(e);
@@ -371,6 +398,9 @@
       if (N.erro) partes.push(`<div class="fg-note fg-note--warn">${esc(N.erro)}</div>`);
       if (rec && ligada(rec)) {
         const p = N.lista?.find(x => x.id === rec.nuvem.pid);
+        if (N.falhas.has(rec.id) && !rec.nuvem.conflito) {
+          partes.push(`<div class="fg-note fg-note--warn"><b>A versão da conta não chegou aqui.</b> A conta tem uma versão mais nova desta ficha, mas ela não baixou: ${esc(N.falhas.get(rec.id))} Este aparelho continua mostrando a versão anterior. Toque em "Conferir a conta" para tentar de novo.</div>`);
+        }
         if (rec.nuvem.conflito) {
           partes.push(`<div class="fg-box fg-nuvem-conflito">
             <b>Esta ficha mudou em outro aparelho</b>
@@ -378,7 +408,7 @@
             <div class="fg-actions"><button class="fg-btn fg-btn--pri" type="button" data-a="nuvem-manter-local">Manter a deste aparelho</button><button class="fg-btn" type="button" data-a="nuvem-manter-conta">Usar a da conta</button></div>
           </div>`);
         }
-        partes.push(`<div class="fg-rows"><div class="fg-row"><div class="fg-row-main"><b>${esc(p?.nome || rec.nome)}</b><small>${pendente(rec) ? 'Mudanças ainda não enviadas' : 'Em dia com a conta'}${rec.nuvem.em ? ' · última vez ' + esc(dataHora(rec.nuvem.em)) : ''}</small></div></div></div>
+        partes.push(`<div class="fg-rows"><div class="fg-row"><div class="fg-row-main"><b>${esc(p?.nome || rec.nome)}</b><small>${pendente(rec) ? 'Mudanças ainda não enviadas' : N.falhas.has(rec.id) ? 'Desatualizada: a versão da conta não baixou' : 'Em dia com a conta'}${rec.nuvem.em ? ' · última vez ' + esc(dataHora(rec.nuvem.em)) : ''}</small></div></div></div>
           <div class="fg-actions">
             ${pendente(rec) && !rec.nuvem.conflito ? '<button class="fg-btn fg-btn--pri" type="button" data-a="nuvem-enviar">Enviar agora</button>' : ''}
             <button class="fg-btn" type="button" data-a="nuvem-atualizar">Conferir a conta</button>
@@ -485,6 +515,7 @@
       const c = conta(), rec = S.rec;
       if (!c || !ligada(rec)) return;
       await atualizarPelaConta(c, rec, true);
+      N.falhas.delete(rec.id);
       toast('Ficha atualizada com a versão da conta. A deste aparelho ficou em Versões salvas.');
     });
 
@@ -493,6 +524,7 @@
       if (!conta() || !rec) return null;
       if (!ligada(rec)) return { texto: 'Salvar na conta', classe: 'is-local', dica: 'Esta ficha está salva só neste aparelho. Toque para salvar na sua conta: ela abre em qualquer aparelho e a fama vai para a Tabula Famae.' };
       if (rec.nuvem.conflito) return { texto: 'Conflito: escolha a versão', classe: 'is-bad', dica: 'A ficha mudou em outro aparelho.' };
+      if (N.falhas.has(rec.id) && !pendente(rec)) return { texto: 'Não atualizou pela conta', classe: 'is-warn', dica: N.falhas.get(rec.id) + ' Toque para tentar de novo.' };
       if (salvando || N.enviando.has(rec.id)) return { texto: 'Salvando na conta…', classe: 'is-saving' };
       if (pendente(rec)) return N.erro ? { texto: 'Não salvou na conta', classe: 'is-warn', dica: N.erro + ' Toque para tentar de novo.' } : { texto: 'Salvando na conta…', classe: 'is-saving' };
       return { texto: 'Salva na conta', classe: 'is-ok', dica: rec.nuvem.em ? 'Última vez: ' + dataHora(rec.nuvem.em) : '' };

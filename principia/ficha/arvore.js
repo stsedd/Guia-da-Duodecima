@@ -263,6 +263,14 @@
     const RETRO_ATE = 4;
     const cabeNoEspaco = (slot, h) => !!slot && (h <= RETRO_ATE ? slot <= h : slot === h);
     // Motivo para a habilidade a não caber no espaço h (ou '' se cabe).
+    // Carta repetível (repeatSlots no Core): pode estar num segundo espaço, desde que um dos dois seja um
+    // espaço de repetição (O Último Aprendiz: no H3 e de novo no H4). Nunca mais de duas cópias.
+    function repete(arv, a, h) {
+      const rs = (a.repeatSlots || []).map(Number);
+      if (!rs.length) return false;
+      const em = Object.entries(arv.ativas || {}).filter(([x, id]) => id === a.id && Number(x) !== h).map(([x]) => Number(x));
+      return em.length === 1 && (rs.includes(h) || rs.includes(em[0]));
+    }
     function problema(k, arv, a, h, nivel) {
       if (a.kind !== 'passive' && h && a.slot && !cabeNoEspaco(a.slot, h)) {
         return a.slot > h ? `É do H${a.slot}: abre mais adiante` : `Do H${RETRO_ATE + 1} em diante, só vale habilidade do próprio marco (esta é do H${a.slot})`;
@@ -355,7 +363,7 @@
     function seletor(k, arv, h, u, nivel) {
       const c = casa(h) || { level: '—', cost: '—' };
       const outras = new Set(Object.entries(arv.ativas || {}).filter(([x, id]) => id && Number(x) !== h).map(([, id]) => id));
-      const todas = k.abilities.filter(a => a.kind !== 'passive' && cabeNoEspaco(a.slot, h) && !outras.has(a.id));
+      const todas = k.abilities.filter(a => a.kind !== 'passive' && cabeNoEspaco(a.slot, h) && (!outras.has(a.id) || repete(arv, a, h)));
       const lista = todas.filter(a => u.trilha === 'todas' || a.domain === u.trilha);
       const grupos = [];
       for (let m = h; m >= 1; m--) {
@@ -505,7 +513,8 @@
         if (!a || a.legacyFrom) return '';
         for (const T of arvores(M)) {
           const arv = escolhasDe(M.state, T);
-          const h = Object.keys(arv.ativas || {}).find(x => arv.ativas[x] === a.id);
+          const orig = a.arvore?.origemId || a.id, esp = a.arvore?.espaco;
+          const h = esp && arv.ativas?.[esp] === orig ? String(esp) : Object.keys(arv.ativas || {}).find(x => arv.ativas[x] === orig);
           if (h) return `<button class="fg-btn fg-btn--sm fg-btn--ghost" type="button" data-a="arv-vaga" data-lado="${T.lado}" data-h="${esc(h)}">Trocar habilidade</button>`;
           if (!T.comp && (arv.passivas || []).includes(a.id)) return `<button class="fg-btn fg-btn--sm fg-btn--ghost" type="button" data-a="arv-vaga" data-lado="${T.lado}">Trocar passiva</button>`;
         }

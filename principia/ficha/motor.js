@@ -345,7 +345,14 @@ window.FichaMotor = function criarMotor(DADOS, ganchos) {
   if(choice?.dynamicOptions?.type==='alreadyProficientSkills'||choice?.dynamicOptions==='alreadyProficientSkills'){
     return skills.filter(sk=>skillIsProficient(sk.name)).map(sk=>({id:sk.id||skillId(sk.name),label:sk.name}));
   }
-  return Array.isArray(choice?.options)?choice.options.map(o=>typeof o==='string'?({id:o,label:skillNameById(o)}):o):[];
+  const opts=Array.isArray(choice?.options)?choice.options.map(o=>typeof o==='string'?({id:o,label:skillNameById(o)}):o):[];
+  // Cópias da mesma carta (árvore, repeatSlots): o que uma já escolheu some das outras.
+  if(Array.isArray(a?.choiceIrmas)&&a.choiceIrmas.length){
+    const mine=new Set(chosenFor(a,choice)),taken=new Set();
+    for(const id of a.choiceIrmas){const raw=state.abilityChoices?.[`${a.sourceGodId||state.godId}:${a.type}:${id}:choice:${choice.id}`];(Array.isArray(raw)?raw:[]).forEach(x=>taken.add(x))}
+    return opts.filter(o=>mine.has(o.id)||!taken.has(o.id));
+  }
+  return opts;
 }
   function choiceDetailKey(a,choice,optId){return `${choiceStateKey(a,choice)}:detail:${optId}`}
   function resourceByKey(key){return divineResources().find(r=>resourceKey(r)===key)||null}
