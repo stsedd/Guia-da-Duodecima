@@ -166,18 +166,22 @@ alter table public.imsg_push_inscricoes enable row level security;
 revoke all on public.imsg_push_inscricoes from public, anon, authenticated;
 
 -- O site registra o aparelho (o mesmo endpoint passa para a conta que entrou por último nele).
+-- (#variable_conflict use_column: o parâmetro "endpoint" tem o mesmo nome da coluna.)
 create or replace function public.imsg_push_registrar(endpoint text, p256dh text, auth text, agente text)
 returns boolean language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
+declare ep text := imsg_push_registrar.endpoint;
 begin
   perform public.imsg_exigir_membro();
-  if endpoint is null or endpoint !~ '^https://' then raise exception 'Inscrição inválida.' using errcode = '22023'; end if;
+  if ep is null or ep !~ '^https://' then raise exception 'Inscrição inválida.' using errcode = '22023'; end if;
   if (select count(*) from public.imsg_push_inscricoes i where i.jogador = auth.uid()) >= 10
-     and not exists (select 1 from public.imsg_push_inscricoes i where i.endpoint = imsg_push_registrar.endpoint) then
+     and not exists (select 1 from public.imsg_push_inscricoes i where i.endpoint = ep) then
     delete from public.imsg_push_inscricoes i where i.id = (select x.id from public.imsg_push_inscricoes x where x.jogador = auth.uid() order by coalesce(x.usada_em, x.criada_em) limit 1);
   end if;
-  insert into public.imsg_push_inscricoes (jogador, endpoint, p256dh, auth, agente)
-  values (auth.uid(), imsg_push_registrar.endpoint, imsg_push_registrar.p256dh, imsg_push_registrar.auth, left(agente, 200))
-  on conflict (endpoint) do update set jogador = excluded.jogador, p256dh = excluded.p256dh, auth = excluded.auth, agente = excluded.agente;
+  insert into public.imsg_push_inscricoes as i (jogador, endpoint, p256dh, auth, agente)
+  values (auth.uid(), ep, imsg_push_registrar.p256dh, imsg_push_registrar.auth, left(imsg_push_registrar.agente, 200))
+  on conflict on constraint imsg_push_inscricoes_endpoint_key
+  do update set jogador = excluded.jogador, p256dh = excluded.p256dh, auth = excluded.auth, agente = excluded.agente;
   return true;
 end $$;
 
