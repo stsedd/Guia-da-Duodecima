@@ -2,7 +2,7 @@
   "manifest": {
     "core": "Duodécima Core",
     "schemaVersion": 2,
-    "contentVersion": "2026.12.14.3",
+    "contentVersion": "2026.12.14.4",
     "updatedAt": "2026-12-14",
     "status": "canonical-phase-2",
     "counts": {
@@ -73497,7 +73497,7 @@
             "origin": "revisada",
             "mode": "fixo",
             "summary": "Você desperta o mundano e o transforma em coadjuvante de sonho. Candelabros se curvam, cadeiras trotam, tapeçarias agarram, livros batem asas, bengalas viram espadas ofendidas. Objetos animados por Fântaso obedecem comandos simples e sempre parecem ter personalidade demais para aquilo que ganham por cena.",
-            "effect": "1 ação. Anima um objeto pequeno ou médio a até 15 m por 2 rodadas: ele age no seu turno e ataca (1d6 + Carisma de dano psíquico ou de Sanidade), bloqueia uma passagem ou dá meia cobertura a um aliado.",
+            "effect": "1 ação. Anima um objeto pequeno ou médio a até 15 m por 2 rodadas: ele age no seu turno e ataca (1d6 + Carisma de dano psíquico), cura 1d6 + Carisma de Sanidade de um aliado, bloqueia uma passagem ou dá meia cobertura a um aliado.",
             "polished": false
           },
           {
@@ -100891,5 +100891,5 @@
       }
     ]
   },
-  "generatedAt": "2026-12-14T22:58:15.680Z"
+  "generatedAt": "2026-12-15T01:34:05.839Z"
 }
