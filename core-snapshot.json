@@ -2,7 +2,7 @@
   "manifest": {
     "core": "Duodécima Core",
     "schemaVersion": 2,
-    "contentVersion": "2026.12.14.5",
+    "contentVersion": "2026.12.15.1",
     "updatedAt": "2026-12-14",
     "status": "canonical-phase-2",
     "counts": {
@@ -66473,9 +66473,9 @@
             "mode": "tres",
             "summary": "O carro que cruza o céu todos os dias desce por um instante ao campo. Você e um aliado passam por cima da luta, deixando um rastro de luz que queima quem não saiu da frente.",
             "stakes": [
-              "1 ação. Você e um aliado voam até 18 m em linha num carro de luz; criaturas na linha fazem Resistência de Destreza ou sofrem 2d8 de dano radiante e ficam Ofuscadas.",
+              "1 ação. Você e um aliado adjacente voam até 18 m em linha num carro de luz; criaturas na linha fazem Resistência de Destreza ou sofrem 2d8 de dano radiante e ficam Ofuscadas.",
               "3d8.",
-              "Dois aliados."
+              "Dois aliados adjacentes."
             ],
             "prereq": {
               "op": "OU",
@@ -100891,5 +100891,5 @@
       }
     ]
   },
-  "generatedAt": "2026-12-15T01:42:30.635Z"
+  "generatedAt": "2026-12-15T16:56:28.901Z"
 }
