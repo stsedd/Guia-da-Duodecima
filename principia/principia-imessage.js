@@ -1300,9 +1300,9 @@
        Comprime aqui (lado maior até 1600 px, WebP; JPEG se o navegador não gerar WebP) até caber em
        300 KB. O servidor confere de novo o tamanho e o formato real. */
     const FN = nome => `${CFG.supabaseUrl}/functions/v1/${nome}`;
-    // Fase de teste (14/12/2026): o botão de foto aparece só para os Donos (ou com imsg_fotos=1 no
-    // navegador). Fotos recebidas aparecem para todos. Para liberar a todos, troque por "() => true".
-    function fotosLigadas() { return dono() || lerLocal('imsg_fotos', '') === '1'; }
+    // Fotos liberadas para todos os membros (16/12/2026), depois da fase de teste com os Donos.
+    // As fotos vão para o Cloudflare R2, com a cota e as travas de gasto de imsg_cota_anexos.
+    function fotosLigadas() { return true; }
     const LIMITE_FOTO = 300 * 1024;
     async function comprimirAnexo(arquivo) {
       const GI = window.GUIA_IMAGEM;
