@@ -870,3 +870,12 @@ html[data-motion="reduce"] .content details::details-content{transition:none!imp
   .content .copy-anchor-btn,.content .toggle-abilities,.content .condition-toolbar,.content .pantheon-filter,.content .pg-cover,.content .pg-band{display:none!important}
   .content details>:not(summary){display:block!important}
 }
+
+/* Coortes em lista (17/12/2026): uma coorte por linha, com o numeral e o nome em cima e o texto
+   corrido embaixo, separadas por um fio. Os textos novos são longos demais para cinco colunas. */
+.content .cohorts.cohorts--lista{display:block;border-top:1px solid var(--rule-2)}
+.content .cohorts.cohorts--lista>article{display:grid;grid-template-columns:auto 1fr;align-items:end;column-gap:16px;padding:26px 0 28px;border:0;border-bottom:1px solid var(--rule-2)}
+.content .cohorts.cohorts--lista>article:not(:first-child){padding-left:0}
+.content .cohorts.cohorts--lista>article>b{font-size:clamp(44px,4.4cqi,64px);line-height:.8}
+.content .cohorts.cohorts--lista>article>h3{margin:0;font-size:clamp(26px,2.6cqi,34px);line-height:1}
+.content .cohorts.cohorts--lista>article>p{grid-column:1/-1;margin:14px 0 0;max-width:78ch;font-size:15.5px;line-height:1.7}
