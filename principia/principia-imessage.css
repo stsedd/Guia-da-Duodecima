@@ -604,3 +604,6 @@ html[data-theme="light"] .im-autor[class*="im-cor-"]{filter:none}
 .im-foto-salvar:hover:not(:disabled){filter:brightness(1.1)}
 .im-foto-salvar:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .im-foto-salvar:disabled{cursor:default;background:rgba(255,255,255,.14)}
+
+/* Arrastar uma imagem para a conversa */
+.im-thread.is-soltando{outline:2px dashed var(--os-red-hi);outline-offset:-8px}

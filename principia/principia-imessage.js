@@ -1351,6 +1351,44 @@
       renderAnexoPrev();
       if (!toque.matches) $('#imTexto', body)?.focus();
     }
+    /* Colar (Ctrl+V) ou arrastar uma imagem na conversa (17/12/2026): vira a mesma prévia do botão de
+       foto, e só vai quando a pessoa mandar. Texto copiado continua colando como texto. */
+    function imagemDaTransferencia(dt) {
+      if (!dt) return null;
+      return [...(dt.files || [])].find(f => /^image\//.test(f.type) || /\.(heic|heif)$/i.test(f.name || ''))
+        || [...(dt.items || [])].find(i => i.kind === 'file' && /^image\//.test(i.type))?.getAsFile() || null;
+    }
+    const podeAnexarAqui = () => fotosLigadas() && M.modo === 'perfil' && !!abertaAtual() && !!$('.im-compor', body) && !M.editando;
+    body.addEventListener('paste', e => {
+      if (!e.target.closest?.('.im-compor')) return;
+      // Com o criador de figurinha ou a aba Minhas aberta, a imagem colada vira figurinha (outro ouvinte).
+      if ($('.im-figcria', body) || ($('.im-figs', body) && !$('.im-figs', body).hidden && !$('.im-figs-minhas', body)?.hidden)) return;
+      const arq = imagemDaTransferencia(e.clipboardData);
+      if (!arq) return;
+      // Copiou texto junto (de um documento, por exemplo): cola o texto, como antes.
+      if ((e.clipboardData.getData('text/plain') || '').trim()) return;
+      e.preventDefault();
+      if (!podeAnexarAqui()) return toast(M.editando ? 'Termine de editar a mensagem antes de colar uma foto.' : 'Abra uma conversa para colar a foto.');
+      escolherAnexo(arq);
+    });
+    body.addEventListener('dragover', e => {
+      if (!e.target.closest?.('.im-thread') || e.target.closest('.im-figcria') || !podeAnexarAqui()) return;
+      if (![...(e.dataTransfer?.types || [])].includes('Files')) return;
+      e.preventDefault();
+      $('.im-thread', body)?.classList.add('is-soltando');
+    });
+    body.addEventListener('dragleave', e => {
+      if (e.target.closest?.('.im-thread') && !e.relatedTarget?.closest?.('.im-thread')) $('.im-thread', body)?.classList.remove('is-soltando');
+    });
+    body.addEventListener('drop', e => {
+      const th = e.target.closest?.('.im-thread');
+      if (!th || e.target.closest('.im-figcria')) return;
+      th.classList.remove('is-soltando');
+      const arq = imagemDaTransferencia(e.dataTransfer);
+      if (!arq || !podeAnexarAqui()) return;
+      e.preventDefault();
+      escolherAnexo(arq);
+    });
     function tirarAnexo(id) {
       const a = M.anexos[id];
       if (a?.url) URL.revokeObjectURL(a.url);
