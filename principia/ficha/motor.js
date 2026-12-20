@@ -463,7 +463,26 @@ window.FichaMotor = function criarMotor(DADOS, ganchos) {
     return {name:'Energia estável',cls:'good-text',text:'Sem penalidade por Energia.'};
   }
   function uid(prefix='id'){return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,7)}`}
+  // Perícias que saíram do sistema e para onde foram (20/12/2026: Enganação virou parte de Manipulação).
+  // Troca só valores que são exatamente o nome ou o id da perícia, nunca texto livre.
+  const PERICIAS_APOSENTADAS={'Enganação':'Manipulação','enganacao':'Manipulação'};
+  function trocarPericiasAposentadas(data){
+    if(!data||typeof data!=='object')return data;
+    const troca=v=>typeof v==='string'&&Object.prototype.hasOwnProperty.call(PERICIAS_APOSENTADAS,v)?PERICIAS_APOSENTADAS[v]:v;
+    const passa=v=>{
+      if(Array.isArray(v)){const r=v.map(passa);return r.every(x=>typeof x==='string')?[...new Set(r)]:r}
+      if(v&&typeof v==='object'){const o={};for(const [k,x] of Object.entries(v)){const nk=troca(k),nx=passa(x);
+        // Ficha com as duas perícias: junta as marcações (proficiência/expertise) na que ficou.
+        const ja=Object.prototype.hasOwnProperty.call(o,nk);
+        if(ja&&o[nk]&&typeof o[nk]==='object'&&!Array.isArray(o[nk])&&nx&&typeof nx==='object'&&!Array.isArray(nx)){o[nk]=Object.assign({},o[nk],nx,{proficient:!!(o[nk].proficient||nx.proficient),expertise:!!(o[nk].expertise||nx.expertise)});continue}
+        if(ja&&nk!==k)continue;
+        o[nk]=nx}return o}
+      return troca(v);
+    };
+    return passa(data);
+  }
   function migrate(data){
+    data=trocarPericiasAposentadas(data);
     const out=Object.assign(defaultState(),data||{});
     out.schemaVersion=SCHEMA_VERSION;
     out.originType=data?.originType==='mortal'?'mortal':'divine';
