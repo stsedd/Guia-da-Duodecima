@@ -964,7 +964,7 @@ html[data-motion="reduce"] .os-ficha .fg-name,html[data-fg-efeitos="off"] .os-fi
 /* Criação de personagem (20/12/2026): selo de acesso da prole, Linhagem em destaque, talento inicial e
    origem das perícias que não saem das escolhas por Inteligência. */
 .fg-acesso{display:inline-flex;align-self:flex-start;align-items:center;margin-top:3px;padding:3px 8px;border-radius:999px;border:1px solid;font:700 9.5px/1.2 Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
-.fg-acesso--teste{color:var(--fg-warn);border-color:color-mix(in srgb,var(--fg-warn) 55%,transparent);background:color-mix(in srgb,var(--fg-warn) 12%,transparent)}
+.fg-acesso--teste{color:color-mix(in srgb,var(--fg-accent) 65%,var(--os-win-ink,#fff));border-color:color-mix(in srgb,var(--fg-accent) 70%,transparent);background:color-mix(in srgb,var(--fg-accent) 16%,transparent)}
 .fg-acesso--vip{color:var(--fg-gold);border-color:color-mix(in srgb,var(--fg-gold) 60%,transparent);background:color-mix(in srgb,var(--fg-gold) 12%,transparent)}
 .fg-acesso--fechado{color:var(--os-win-muted);border-color:var(--os-win-line);background:transparent}
 p .fg-acesso{margin:0 2px;vertical-align:1px}
