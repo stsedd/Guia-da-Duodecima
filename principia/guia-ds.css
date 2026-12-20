@@ -582,6 +582,10 @@ html[data-theme="light"] .content .kind-magia,.content .pg-paper .kind-magia{col
 .content .god-state{padding:5px 8px;font:800 9px/1 var(--f-wide);font-stretch:125%;letter-spacing:.1em;white-space:nowrap}
 .content .god-state.ready{background:var(--fg);color:var(--bg)}
 .content .god-state.soon{border:1px dashed var(--rule-2);color:var(--fg-3)}
+/* Acesso da prole (20/12/2026) */
+.content .god-state--teste,.content .god-state--vip{margin-left:6px;border:1px solid currentColor;background:transparent}
+.content .god-state--teste{color:var(--accent-tx)}
+.content .god-state--vip{color:var(--gold-tx)}
 .content .god-row p{margin-top:6px;font-size:14px;line-height:1.5;color:var(--fg-3)}
 .content .pantheon-summary{margin:28px 0;padding:24px 0;border-block:1px solid var(--rule-2)}
 .content .pantheon-summary small{display:block;margin-bottom:8px;font:800 11px/1.2 var(--f-wide);font-stretch:125%;letter-spacing:.1em;color:var(--gold-tx)}

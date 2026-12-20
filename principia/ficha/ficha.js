@@ -881,6 +881,8 @@
     acoes.nova = () => {
       S.menu = false;
       const x = criarMotor({});
+      // Ficha nova começa sem deus marcado: a escolha é do jogador (antes vinha Iuppiter).
+      x.M.state.godId = '';
       S.M = x.M; S.D = x.D; S.rec = null; S.atual = null; S.criando = { passo: 0, nova: true };
       render();
     };

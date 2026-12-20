@@ -168,7 +168,7 @@
           <button class="fg-arvp-pick" type="button" data-a="arv-legado-p" data-id="${esc(a.id)}" aria-pressed="${on}"${motivo ? ' disabled' : ''}>
             <span class="fg-arvp-op-topo"><b class="fg-arvp-op-nome">${esc(a.name)}</b><span class="fg-arvp-marca" aria-hidden="true">${OK}</span></span>
             <small class="fg-arvp-op-meta"><i aria-hidden="true"></i><span class="fg-arvp-origem fg-arvp-origem--leg">Legado · ${esc(nomeSub)}</span> ${esc(nomeTrilha(kl, a.domain))}${a.minLevel ? ` · nível ${a.minLevel}+` : ''}</small>
-            ${a.summary ? `<span class="fg-arvp-op-resumo">${esc(a.summary)}</span>` : ''}
+            ${a.summary ? `<span class="fg-arvp-op-resumo">${esc(a.summary)}</span>` : ''}${regra(a)}
             ${sai ? `<small class="fg-arvp-leg"><i aria-hidden="true"></i>No lugar de <b>${esc(sai.name)}</b> (${esc(k.name)}) · toque para desfazer</small>` : ''}
             ${motivo ? `<small class="fg-arvp-motivo">${esc(motivo)}</small>` : ''}
           </button>
@@ -211,7 +211,7 @@
           <button class="fg-arvp-pick" type="button" data-a="arv-legado" data-h="${h}" data-id="${esc(a.id)}" aria-pressed="${on}"${motivo ? ' disabled' : ''}>
             <span class="fg-arvp-op-topo"><b class="fg-arvp-op-nome">${esc(a.name)}</b><span class="fg-arvp-marca" aria-hidden="true">${OK}</span></span>
             <small class="fg-arvp-op-meta"><i aria-hidden="true"></i><span class="fg-arvp-origem fg-arvp-origem--leg">Legado · ${esc(nomeSub)}</span> ${esc([nomeTrilha(kl, a.domain), `H${a.slot} em ${nomeSub}`].join(' · '))}</small>
-            ${a.summary ? `<span class="fg-arvp-op-resumo">${esc(a.summary)}</span>` : ''}
+            ${a.summary ? `<span class="fg-arvp-op-resumo">${esc(a.summary)}</span>` : ''}${regra(a)}
             ${req}${motivo ? `<small class="fg-arvp-motivo">${esc(motivo)}</small>` : ''}
           </button>
           ${corpo ? `<details class="fg-arvp-ler"><summary>Ler a habilidade</summary><div class="fg-arvp-ler-corpo">${corpo}</div></details>` : ''}
@@ -318,6 +318,12 @@
       if (a.overcharge) out.push(`<div class="fg-arvp-sobre"><b>Sobrecarga · +${esc(a.overcharge.cost)} de Energia</b><span>${esc(a.overcharge.effect || '')}${a.overcharge.condition ? ' Depois: ' + esc(a.overcharge.condition) : ''}</span></div>`);
       return out.join('');
     }
+    // Linha de regra da carta (o efeito, ou a primeira estaca): quem escolhe vê o que a habilidade faz sem abrir
+    // "Ler a habilidade", como já acontece no baralho.
+    function regra(a) {
+      const t = a.mode === 'tres' && Array.isArray(a.stakes) ? a.stakes.find(Boolean) : a.effect;
+      return t ? `<span class="fg-arvp-op-regra">${esc(String(t).replace(/\s*\n\s*/g, ' '))}</span>` : '';
+    }
     function opcao(k, arv, a, o) {
       const ativa = a.kind !== 'passive';
       const on = ativa ? arv.ativas?.[o.h] === a.id : (arv.passivas || []).includes(a.id);
@@ -331,7 +337,7 @@
         <button class="fg-arvp-pick" type="button" data-a="${ativa ? 'arv-ativa' : 'arv-passiva'}"${ativa ? ` data-h="${o.h}"` : ''} data-id="${esc(a.id)}" aria-pressed="${on}"${off ? ' disabled' : ''}>
           <span class="fg-arvp-op-topo"><b class="fg-arvp-op-nome">${esc(a.name)}</b><span class="fg-arvp-marca" aria-hidden="true">${OK}</span></span>
           <small class="fg-arvp-op-meta"><i aria-hidden="true"></i>${esc(meta.join(' · '))}</small>
-          ${a.summary ? `<span class="fg-arvp-op-resumo">${esc(a.summary)}</span>` : ''}
+          ${a.summary ? `<span class="fg-arvp-op-resumo">${esc(a.summary)}</span>` : ''}${regra(a)}
           ${p ? `<small class="fg-arvp-motivo">${esc(p)}</small>` : cheio ? `<small class="fg-arvp-motivo">Limite de ${o.lim} passivas atingido</small>` : ''}${notaTroca(troca)}
         </button>
         ${corpo ? `<details class="fg-arvp-ler"><summary>Ler a habilidade</summary><div class="fg-arvp-ler-corpo">${corpo}</div></details>` : ''}
