@@ -346,6 +346,9 @@
       return out.length ? `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">${out.join('')}</div>` : '';
     }
 
+    // A criação de personagem usa os mesmos campos para o talento inicial.
+    FG.parametrosTalento = parametrosTalento;
+
     FG.abas.geral = {
       render(c) {
         // Modificadores numa faixa própria, no topo, à vista (antes ficavam espremidos na 1ª coluna).

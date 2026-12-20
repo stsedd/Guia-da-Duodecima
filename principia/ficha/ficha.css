@@ -728,6 +728,9 @@ html[data-theme="light"] .fg-arvp{--arv-c5:#6b4fb0;--arv-c6:#1f7f79}
 .fg-arvp-op-meta{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--os-win-muted);font-variant-numeric:tabular-nums}
 .fg-arvp-op-resumo{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:12.5px;line-height:1.45;opacity:.88}
 .fg-arvp-op:has(.fg-arvp-ler[open]) .fg-arvp-op-resumo{display:block;-webkit-line-clamp:unset}
+/* Linha de regra da carta (20/12/2026): o que a habilidade faz, sem abrir "Ler a habilidade". */
+.fg-arvp-op-regra{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font:600 12.5px/1.45 Inter,sans-serif;padding-left:8px;border-left:2px solid var(--t,var(--os-win-line))}
+.fg-arvp-op:has(.fg-arvp-ler[open]) .fg-arvp-op-regra{display:none}
 .fg-arvp-pick .fg-arvp-motivo{font-size:11.5px;line-height:1.35}
 .fg-arvp-ler{margin-left:3px;border-top:1px solid var(--os-win-line)}
 .fg-arvp-ler>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;font:600 12px/1 Inter,sans-serif;color:var(--os-win-muted);cursor:pointer;border-radius:0 0 12px 12px}
@@ -957,3 +960,21 @@ html[data-motion="reduce"] .os-ficha .fg-name,html[data-fg-efeitos="off"] .os-fi
 .os-ficha[data-fg-cartas="claro"] .fg-card,.os-ficha[data-fg-cartas="claro"] .fg-icard{box-shadow:0 12px 26px rgba(40,25,10,.18),inset 0 0 0 1px var(--fg-cd-borda)}
 .os-ficha[data-fg-cartas="claro"] .fg-icard-res i{background:rgba(0,0,0,.12)}
 .os-ficha[data-fg-cartas="claro"] .fg-card-vaga-mais{border-color:rgba(0,0,0,.35);color:var(--fg-card-ink)}
+
+/* Criação de personagem (20/12/2026): selo de acesso da prole, Linhagem em destaque, talento inicial e
+   origem das perícias que não saem das escolhas por Inteligência. */
+.fg-acesso{display:inline-flex;align-self:flex-start;align-items:center;margin-top:3px;padding:3px 8px;border-radius:999px;border:1px solid;font:700 9.5px/1.2 Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+.fg-acesso--teste{color:var(--fg-warn);border-color:color-mix(in srgb,var(--fg-warn) 55%,transparent);background:color-mix(in srgb,var(--fg-warn) 12%,transparent)}
+.fg-acesso--vip{color:var(--fg-gold);border-color:color-mix(in srgb,var(--fg-gold) 60%,transparent);background:color-mix(in srgb,var(--fg-gold) 12%,transparent)}
+.fg-acesso--fechado{color:var(--os-win-muted);border-color:var(--os-win-line);background:transparent}
+p .fg-acesso{margin:0 2px;vertical-align:1px}
+.fg-linhagem{margin-top:12px;border-color:color-mix(in srgb,var(--fg-accent) 55%,var(--os-win-line));background:color-mix(in srgb,var(--fg-accent) 7%,var(--os-win-soft));box-shadow:inset 3px 0 0 var(--fg-accent)}
+.fg-linhagem-ops{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:10px}
+.fg-god .fg-god-desc{font:500 12.5px/1.4 Inter,sans-serif;color:var(--os-win-muted);text-transform:none;letter-spacing:0}
+.fg-talentos{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.fg-talentos .fg-god-desc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+.fg-talentos .fg-god[aria-pressed="true"] .fg-god-desc{-webkit-line-clamp:unset}
+.fg-skillpick label{flex-wrap:wrap}
+.fg-skillpick-fonte{flex-basis:100%;padding-left:24px;font:700 10px/1.2 Inter,sans-serif;font-style:normal;letter-spacing:.07em;text-transform:uppercase;color:var(--fg-gold)}
+.fg-skillpick label.tem-fonte{opacity:1;border-color:color-mix(in srgb,var(--fg-gold) 45%,var(--os-win-line))}
+.fg-step:disabled{opacity:.4;cursor:not-allowed}

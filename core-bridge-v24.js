@@ -11,6 +11,9 @@
   const coreIdFromGuideSlug=slug=>slug==='marte-ultor'?'marte':slug==='juno-mater'?'juno':slug;
   const slugFor=d=>guideSlug[d.id]||d.id;
   const fobetor = d => /\b(?:fobetor|phobetor|icelus)\b/i.test(`${d.id} ${d.name}`);
+// Acesso da prole (Core, kits.json · 20/12/2026): teste de aplicação e VIP aparecem na lista e no kit.
+const ACESSO_GUIA = { teste: ['TESTE DE APLICAÇÃO', 'Prole de teste de aplicação: o personagem só entra em jogo depois de aprovado no teste. A ficha pode ser montada para consulta e teste.'], vip: ['VIP', 'Prole VIP: o personagem só entra em jogo com o benefício VIP.'] };
+const acessoGuia = (d, core) => ACESSO_GUIA[(core?.kits?.deities || []).find(k => k.id === d.id)?.access] || null;
 
   async function getJSON(url){
     const r=await fetch(url+(url.includes('?')?'&':'?')+'_='+Date.now(),{cache:'no-store'});
@@ -221,6 +224,7 @@
     const narrative=deitySummaryFromFallback(fallback); narrative.who ||= esc(d.description||''); narrative.play ||= esc(d.playstyle||''); const cast=d.castingAttribute?attrName(d.castingAttribute,core):'—'; const hp=d.hp?`${d.hp.base}${d.hp.constitutionApplies?' + Constituição':''}; +${d.hp.perDecade}${d.hp.constitutionApplies?' + Constituição':''} a cada 10 níveis`:'—';
     return `<section class="section deity-detail searchable" data-deity="${esc(slugFor(d))}" data-core-id="${esc(d.id)}" data-title="${esc(d.name)}" hidden id="deus-${esc(slugFor(d))}">
       <div class="deity-title"><small>${esc(d.groupLabel||'PROLE DIVINA')}</small><h2>${esc(d.name)}</h2><p>Kit sincronizado pelo Duodécima Core · ${esc(core.manifest.contentVersion)}</p></div>
+      ${acessoGuia(d,core)?`<div class="core-kit-notes"><p><strong>${esc(acessoGuia(d,core)[0]==='VIP'?'Prole VIP.':'Teste de aplicação.')}</strong> ${esc(acessoGuia(d,core)[1].replace(/^[^:]+:\s*/,''))}</p></div>`:''}
       ${fobetor(d)?`<div class="core-kit-notes"><p><strong>Prole indisponível para novos personagens.</strong> Personagens atuais podem continuar usando o kit, que segue aberto para consulta e fichas de teste.</p></div>`:'' }
       <div class="deity-info-grid">${narrative.who?`<article class="deity-info"><small>QUEM ERA</small><p>${narrative.who}</p></article>`:''}${narrative.play?`<article class="deity-info deity-info--wide"><small>JOGANDO COM O KIT</small><p>${narrative.play}</p></article>`:''}<article class="deity-info"><small>CONJURAÇÃO</small><p><strong>${esc(cast)}</strong></p></article><article class="deity-info"><small>HP</small><p>${esc(hp)}</p></article><article class="deity-info"><small>BONIFICAÇÕES DIVINAS</small><p>${esc(bonusesText(d,core))}</p></article>${d.resource?`<article class="deity-info"><small>RECURSO</small><p><strong>${esc(d.resource.name)}</strong>${d.resource.maxFormula?` · ${esc(d.resource.maxFormula)}`:''}</p></article>`:''}</div>
       ${d.notes?.length?`<div class="core-kit-notes">${d.notes.map(n=>`<p>${esc(n)}</p>`).join('')}</div>`:''}
@@ -237,7 +241,7 @@
       const map=new Map();
       sec.querySelectorAll('.god-row').forEach(row=>{const href=row.querySelector('.god-name[href]')?.getAttribute('href')||'';const slug=href.replace('#deus-','');const id=coreIdFromGuideSlug(slug)||'';if(id)map.set(id,row.querySelector('p')?.innerHTML||'');else {const name=row.querySelector('.god-name')?.textContent.trim();if(name==='Minerva')map.set('minerva',row.querySelector('p')?.innerHTML||'');}});
       oldDescriptions.set(group.id,map);
-      const members=sec.querySelector('.pantheon-members'); if(members){members.innerHTML=core.gods.deities.filter(d=>d.group===group.id).map(d=>{const desc=map.get(d.id)||'Divindade integrante deste grupo do panteão romano.';return `<article class="god-row${d.kitAvailable?' is-ready':''}"><div>${d.kitAvailable?`<a class="god-name" href="#deus-${esc(slugFor(d))}">${esc(d.name)}</a>`:`<span class="god-name">${esc(d.name)}</span>`}<span class="god-state ${d.kitAvailable&&!fobetor(d)?'ready':'soon'}">${fobetor(d)?'PROLE INDISPONÍVEL PARA NOVOS PERSONAGENS':d.kitAvailable?'KIT DISPONÍVEL':'SEM KIT'}</span></div><p>${desc}</p></article>`;}).join('');}
+      const members=sec.querySelector('.pantheon-members'); if(members){members.innerHTML=core.gods.deities.filter(d=>d.group===group.id).map(d=>{const desc=map.get(d.id)||'Divindade integrante deste grupo do panteão romano.';return `<article class="god-row${d.kitAvailable?' is-ready':''}"><div>${d.kitAvailable?`<a class="god-name" href="#deus-${esc(slugFor(d))}">${esc(d.name)}</a>`:`<span class="god-name">${esc(d.name)}</span>`}<span class="god-state ${d.kitAvailable&&!fobetor(d)?'ready':'soon'}">${fobetor(d)?'PROLE INDISPONÍVEL PARA NOVOS PERSONAGENS':d.kitAvailable?'KIT DISPONÍVEL':'SEM KIT'}</span>${d.kitAvailable&&acessoGuia(d,core)?`<span class="god-state god-state--${(core.kits.deities.find(k=>k.id===d.id)||{}).access}">${acessoGuia(d,core)[0]}</span>`:''}</div><p>${desc}</p></article>`;}).join('');}
     }
     const overview=box.querySelector('#panteoes .pantheon-grid'); if(overview){overview.querySelectorAll('.pantheon-card').forEach(card=>{const id=(card.getAttribute('href')||'').slice(1);const count=core.gods.deities.filter(d=>d.group===id&&d.kitAvailable).length;const b=card.querySelector('b');if(b)b.textContent=`${count} kits disponíveis`;});}
     box.querySelectorAll('.deity-detail').forEach(x=>x.remove());

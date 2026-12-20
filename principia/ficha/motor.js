@@ -158,7 +158,7 @@ window.FichaMotor = function criarMotor(DADOS, ganchos) {
   function talentDef(id){return talentsDb.find(t=>t.id===id)||null}
   function talentCount(id){return (state.talents||[]).filter(t=>t.talentId===id).length}
   function hasTalent(id){return talentCount(id)>0}
-  function talentAttributeBonus(k){let total=0;(state.talents||[]).forEach(t=>{if(t.talentId==='aumento-atributo'){if(t.params?.attribute===k)total+=1;if(t.params?.attribute1===k)total+=1;if(t.params?.attribute2===k)total+=1}if(t.talentId==='resiliente'&&t.params?.attribute===k)total+=1});return total}
+  function talentAttributeBonus(k,lista=state.talents){let total=0;(lista||[]).forEach(t=>{if(t.talentId==='aumento-atributo'){if(t.params?.attribute===k)total+=1;if(t.params?.attribute1===k)total+=1;if(t.params?.attribute2===k)total+=1}if(t.talentId==='resiliente'&&t.params?.attribute===k)total+=1});return total}
   function talentGrantedSkills(){const out=[];(state.talents||[]).forEach(t=>{if(t.talentId==='perito')['skill1','skill2','skill3','skill4','skill5'].forEach(k=>{const v=t.params?.[k];if(v)out.push(v)});if(t.talentId==='expert'&&t.params?.skill)out.push(t.params.skill)});return [...new Set(out)]}
   function talentExpertSkills(){const out=[];(state.talents||[]).filter(t=>t.talentId==='expert').forEach(t=>['expertise1','expertise2'].forEach(k=>{const v=t.params?.[k];if(v)out.push(v)}));return [...new Set(out)]}
   function magicSacrifice(k){return state.magic?.enabled&&['for','des','con'].includes(k)?clamp(Number(state.magic?.sacrifices?.[k])||0,0,3):0}
@@ -176,7 +176,9 @@ window.FichaMotor = function criarMotor(DADOS, ganchos) {
     return 0;
   }
   function effectiveAttr(k){return structuralAttr(k)+sanityAttrPenalty(k)}
-  function initialSkillLimit(){return 2+(state.baseAttributes.int||0)}
+  // O talento escolhido na criação (marcado com criacao:true) conta como Inteligência inicial: quem pega
+  // Aumento de Atributo ou Resiliente em INT logo no começo ganha as perícias a mais (decisão da Staff, 20/12/2026).
+  function initialSkillLimit(){return 2+(state.baseAttributes.int||0)+talentAttributeBonus('int',(state.talents||[]).filter(t=>t.criacao))}
   function earnedLevelPoints(){return (system.attributeIncreaseLevels||[20,40,60,80,100]).filter(n=>state.level>=n).length}
   function spentLevelPoints(){return sum(state.levelAttributes)}
   function remainingLevelPoints(){return Math.max(0,earnedLevelPoints()-spentLevelPoints())}
@@ -658,7 +660,7 @@ window.FichaMotor = function criarMotor(DADOS, ganchos) {
   }
   function changeBase(k,delta){const cur=state.baseAttributes[k]||0;if(delta>0&&ordinaryAttrRaw(k)>=CORE_ATTR_MAX)return;if(delta>0&&!state.isCreated&&sum(state.baseAttributes)>=creationPointLimit())return;if(delta<0&&cur<=0)return;state.baseAttributes[k]=cur+delta;const limit=initialSkillLimit();if(state.initialSkills.length>limit)state.initialSkills=state.initialSkills.slice(0,limit);syncCurrentCaps();save();state.isCreated?renderSheet():renderCreation()}
   function toggleInitialSkill(name,on){if(!canUseInitialSkill(name))return;if(on&&!state.initialSkills.includes(name)&&state.initialSkills.length<initialSkillLimit())state.initialSkills.push(name);if(!on)state.initialSkills=state.initialSkills.filter(s=>s!==name);save();renderCreation()}
-  function finishCreation(){if(!canFinishCreation())return;state.isCreated=true;state.createdAt=state.createdAt||new Date().toISOString();syncCurrentCaps();save();render();notify('Ficha criada.')}
+  function finishCreation(){if(!canFinishCreation())return;state.isCreated=true;state.createdAt=state.createdAt||new Date().toISOString();state.currentHp=null;state.currentEnergy=null;state.currentSanity=100;syncCurrentCaps();save();render();notify('Ficha criada.')}
   function familiarTypeRule(type){if(type==='narrativo')return {name:'Narrativo',hpBase:0,hpPerTen:0,attributePoints:0,skillCount:0};if(type==='companion')return {name:'Companion',hpBase:0,hpPerTen:0,attributePoints:5,skillCount:2};return familiarRules.types?.[type]||familiarRules.types?.auxiliar||{name:'Auxiliar',hpBase:15,hpPerTen:5,attributePoints:5,skillCount:1}}
   function familiarHpMax(f){if(f?.type==='narrativo')return 0;if(f?.type==='companion'){const cap=Math.max(1,Math.floor(hpMax()/2));return f.companionHpMax==null?cap:clamp(Math.floor(Number(f.companionHpMax)||1),1,cap)}const rule=familiarTypeRule(f?.type);if(rule.legendary)return Math.max(1,Number(f?.legendaryHpMax)||1);return Number(rule.hpBase||0)+Math.floor(state.level/10)*Number(rule.hpPerTen||0)}
   function familiarAttrSpent(f){return sum(f?.attributes||{})}
