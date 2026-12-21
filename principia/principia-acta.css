@@ -49,8 +49,11 @@ html:not(.on-acta) [data-app="acta"]{display:none!important}
 .ac-av img:not([src]){visibility:hidden}
 .ac-av--p{width:28px;height:28px;font-size:11px}
 .ac-av--g{width:86px;height:86px;font-size:30px;box-shadow:0 0 0 4px var(--os-win-bg)}
-.ac-oficial{display:inline-grid;vertical-align:-3px;margin-left:3px;color:var(--os-gold, #c9a14a)}
-.ac-oficial .ac-ico{width:16px;height:16px;fill:currentColor;stroke:var(--os-win-bg);stroke-width:1.2}
+.ac-oficial{display:inline-grid;vertical-align:-4px;margin-left:3px;color:var(--os-red-hi, #d3112a)}
+.ac-oficial .ac-ico{width:19px;height:19px;fill:currentColor;stroke:var(--os-win-bg);stroke-width:1.2}
+.ac-perfil-nome .ac-oficial .ac-ico{width:22px;height:22px}
+.ac-oficial .ac-ico path:first-child{stroke:none}
+.ac-oficial .ac-ico path+path{fill:none;stroke:#fff;stroke-width:2.2}
 
 /* ---------- Abas ---------- */
 .ac-abas{display:flex;border-bottom:1px solid var(--os-win-line);position:sticky;top:0;z-index:3;background:var(--os-win-bg)}

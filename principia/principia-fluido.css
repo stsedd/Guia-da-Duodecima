@@ -1,0 +1,92 @@
+/* ==========================================================================
+   GUIA DA DUODÉCIMA · Fluidez (21/12/2026)
+   Camada carregada por último: cantos mais arredondados, menus e sobreposições
+   com vidro fosco, toque que "afunda" ao apertar e transições mais macias,
+   no espírito dos apps de iPhone. Só ajusta forma e movimento: cores, fontes
+   e identidade continuam as de sempre. Modo Absoluto e "reduzir movimento"
+   são respeitados no fim do arquivo.
+   ========================================================================== */
+
+:root{
+  --os-radius:20px;          /* janelas */
+  --fl-r-ctl:12px;           /* botões e campos */
+  --fl-r-menu:16px;          /* menus, painéis flutuantes */
+  --fl-r-item:10px;          /* itens dentro de menus */
+  --fl-ease:cubic-bezier(.22,1,.36,1);
+  --fl-press:scale(.97);
+  --fl-vidro:blur(30px) saturate(180%);
+  --fl-veu:rgba(10,3,5,.38);
+}
+
+/* ---------- Janelas ---------- */
+.os-wbtn{border-radius:999px;transition:background .2s var(--fl-ease),color .2s,transform .18s var(--fl-ease)}
+.os-wbtn:active{transform:scale(.9)}
+.os-wbtn--text{border-radius:999px}
+.os-titlebar::before{border-radius:var(--os-radius) var(--os-radius) 0 0}
+
+/* ---------- Botões e campos ---------- */
+.os-btn{border-radius:var(--fl-r-ctl);transition:background .2s var(--fl-ease),border-color .2s,box-shadow .2s,transform .18s var(--fl-ease),filter .2s}
+.os-btn:active{transform:var(--fl-press)}
+.on-field input,.on-field select,.on-tools input,.on-tools select,.on-tr select{border-radius:var(--fl-r-ctl);transition:border-color .2s,box-shadow .2s}
+.on-field textarea{border-radius:var(--fl-r-ctl)}
+.os-ico:active .os-ico-art{transform:rotate(0deg) scale(.9)}
+
+/* ---------- Menus e sobreposições (vidro fosco) ---------- */
+.os-dropdown,.os-ctx{border-radius:var(--fl-r-menu);background:color-mix(in srgb,var(--os-menu-bg) 82%,transparent);-webkit-backdrop-filter:var(--fl-vidro);backdrop-filter:var(--fl-vidro);box-shadow:0 24px 64px rgba(0,0,0,.4),0 0 0 .5px rgba(255,255,255,.06) inset}
+.os-dd-item,.os-ctx button,.os-spot-app{border-radius:var(--fl-r-item);transition:background .16s}
+.os-dropdown{animation:fl-surge .28s var(--fl-ease) both}
+.os-ctx{animation:fl-surge .22s var(--fl-ease) both}
+
+.os-spot{background:var(--fl-veu);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%)}
+.os-spot-panel{border-radius:22px;background:color-mix(in srgb,var(--os-menu-bg) 84%,transparent);-webkit-backdrop-filter:var(--fl-vidro);backdrop-filter:var(--fl-vidro);animation:fl-surge .3s var(--fl-ease) both}
+
+.guide-toast{border-radius:999px!important;padding:10px 18px 10px 10px!important;background:color-mix(in srgb,var(--os-menu-bg) 84%,transparent)!important;-webkit-backdrop-filter:var(--fl-vidro);backdrop-filter:var(--fl-vidro)}
+.guide-toast::before{border-radius:50%}
+
+/* Cartas e janelas internas (magias, party): fundo com vidro e caixa que surge */
+.mg-modal-fundo,.pt-modal{background:var(--fl-veu);-webkit-backdrop-filter:blur(12px) saturate(140%);backdrop-filter:blur(12px) saturate(140%)}
+.mg-modal-caixa,.pt-modal-carta{border-radius:22px;animation:fl-surge .3s var(--fl-ease) both}
+.mg-modal-btn{border-radius:999px}
+
+/* Acta: menus e enquadrador no mesmo vidro */
+.ac-pop{border-radius:var(--fl-r-menu);background:color-mix(in srgb,var(--os-menu-bg, var(--os-win-bg)) 82%,transparent);-webkit-backdrop-filter:var(--fl-vidro);backdrop-filter:var(--fl-vidro)}
+.ac-pop button{border-radius:var(--fl-r-item)}
+.enq{background:var(--fl-veu);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%)}
+.enq-caixa{border-radius:24px;animation:fl-surge .3s var(--fl-ease) both}
+.enq-palco{border-radius:14px}
+.ac-acao:active,.ac-topo-btn:active,.ac-eu:active,.enq-btn:active{transform:scale(.92)}
+.ac-acao,.ac-topo-btn,.ac-eu,.enq-btn{transition:color .15s,background .15s,transform .18s var(--fl-ease)}
+
+/* ---------- Notas adesivas ---------- */
+.nt-fixa{border-radius:14px 14px 20px 14px}
+
+/* ---------- Rolagem ---------- */
+.os-scroller,.os-side,.ac-rolo{scroll-behavior:smooth}
+.os-scroller::-webkit-scrollbar-thumb,.os-side::-webkit-scrollbar-thumb{border-radius:999px}
+
+@keyframes fl-surge{from{opacity:0;transform:translateY(-4px) scale(.97)}to{opacity:1;transform:none}}
+
+/* ---------- Celular: menus como folhas que sobem de baixo ---------- */
+@media (max-width:759px){
+  .os-ctx{border-radius:20px}
+  .mg-modal-caixa,.pt-modal-carta,.enq-caixa{border-radius:26px}
+  .enq{align-items:end;padding:0 0 env(safe-area-inset-bottom)}
+  .enq-caixa{width:100%;border-radius:26px 26px 0 0;animation:fl-folha .38s var(--fl-ease) both}
+  .guide-toast{left:50%!important;right:auto!important;transform:translate(-50%,-12px)!important}
+  .guide-toast.show{transform:translate(-50%,0)!important}
+}
+@keyframes fl-folha{from{transform:translateY(100%)}to{transform:none}}
+
+/* ---------- Absoluto (sem vidro) e menos movimento ---------- */
+html[data-absoluto] .os-dropdown,html[data-absoluto] .os-ctx,html[data-absoluto] .os-spot-panel,html[data-absoluto] .ac-pop,html[data-absoluto] .guide-toast{background:#101010!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html[data-absoluto] .os-spot,html[data-absoluto] .enq,html[data-absoluto] .mg-modal-fundo,html[data-absoluto] .pt-modal{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(0,0,0,.8)}
+@media (prefers-reduced-motion:reduce){
+  .os-dropdown,.os-ctx,.os-spot-panel,.mg-modal-caixa,.pt-modal-carta,.enq-caixa{animation:none}
+  .os-btn:active,.os-wbtn:active,.ac-acao:active,.ac-topo-btn:active,.ac-eu:active,.enq-btn:active{transform:none}
+  .os-scroller,.os-side,.ac-rolo{scroll-behavior:auto}
+}
+
+/* A preferência do próprio Guia (Preferências > Movimento) vale igual à do aparelho */
+html[data-motion="reduce"] .os-dropdown,html[data-motion="reduce"] .os-ctx,html[data-motion="reduce"] .os-spot-panel,html[data-motion="reduce"] .mg-modal-caixa,html[data-motion="reduce"] .pt-modal-carta,html[data-motion="reduce"] .enq-caixa{animation:none}
+html[data-motion="reduce"] .os-btn:active,html[data-motion="reduce"] .os-wbtn:active,html[data-motion="reduce"] .ac-acao:active,html[data-motion="reduce"] .ac-topo-btn:active,html[data-motion="reduce"] .ac-eu:active,html[data-motion="reduce"] .enq-btn:active{transform:none}
+html[data-motion="reduce"] .os-scroller,html[data-motion="reduce"] .os-side,html[data-motion="reduce"] .ac-rolo{scroll-behavior:auto}
