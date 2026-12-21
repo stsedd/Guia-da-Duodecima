@@ -277,11 +277,18 @@
     }
 
     /* ---------- estado visual geral ---------- */
+    // Assinatura do que importa para as telas: quem é, se é membro e o papel. A renovação da sessão
+    // (a cada hora, e toda vez que a aba volta a ficar visível) chama aplicar() sem nada mudar; antes,
+    // isso redesenhava Acta, Conta, Tabula e Praetorium e apagava o que a pessoa estava digitando.
+    let ultimaAssinatura = null;
     function aplicar() {
       html.classList.toggle('on-logado', !!uid());
       html.classList.toggle('on-membro', ehMembro());
       html.classList.toggle('on-staff', ehMestre()); // mostra o Praetorium (mestres e Donos)
       html.classList.toggle('on-dono', ehDono());
+      const assinatura = JSON.stringify([uid() || null, ehMembro(), ehMestre(), ehDono(), !!S.carregando, S.erro || null, (S.meus || []).length]);
+      if (assinatura === ultimaAssinatura) return;
+      ultimaAssinatura = assinatura;
       renderChip();
       travarFicha();
       // A Minha Ficha (principia/ficha/nuvem.js) escuta isto para sincronizar com a conta certa.
