@@ -1564,6 +1564,9 @@
 
   /* ---------- Teclado ---------- */
   window.addEventListener('keydown', e => {
+    // Com o enquadrador ou um diálogo por cima de tudo, o teclado é dele: Esc não fecha a janela de trás
+    // e "/" ou Ctrl+K não abrem a busca por cima (21/12/2026).
+    if (document.querySelector('.enq')) return;
     const k = e.key.toLowerCase();
     if ((e.ctrlKey || e.metaKey) && k === 'k') { openSpot(); return; }
     const typing = e.target.closest?.('input,textarea,select,[contenteditable="true"]');
