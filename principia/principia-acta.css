@@ -35,14 +35,14 @@ html:not(.on-acta) [data-app="acta"]{display:none!important}
 .ac-pop button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;border-radius:8px;background:transparent;color:inherit;font:500 14px/1.25 var(--os-font-ui);text-align:left;cursor:pointer}
 .ac-pop button:hover,.ac-pop button:focus-visible{background:var(--os-menu-hover, var(--os-win-soft));outline:none}
 .ac-pop-perfil{position:relative}
-.ac-pop-perfil>span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ac-pop-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ac-pop-txt b{display:flex;align-items:center;gap:2px;min-width:0}
 .ac-pop-perfil small{color:var(--os-win-muted);font-size:12px}
 .ac-pop-perfil.is-atual{background:var(--os-win-soft)}
 .ac-pop-perfil .ac-selo{position:static;margin-left:auto}
 .ac-pop-item{color:var(--os-win-muted)!important}
 .ac-pop-item .ac-ico{width:18px;height:18px}
 .ac-pop-eu{padding:10px!important}
-.ac-pop-eu>span{display:flex;flex-direction:column;gap:2px;min-width:0}
 .ac-pop-eu small{color:var(--os-red-hi, var(--os-red));font-size:12.5px;font-weight:600}
 .ac-pop-sep{height:1px;margin:4px 6px;background:var(--os-win-line)}
 .ac-pop-rotulo{padding:6px 10px 2px;color:var(--os-win-muted);font:700 10px/1 var(--os-font-ui);letter-spacing:.12em;text-transform:uppercase}

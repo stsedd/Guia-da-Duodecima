@@ -407,11 +407,11 @@
     function trocarHTML() {
       const atual = eu();
       return `<div class="ac-pop ac-pop--trocar" role="menu">
-        ${atual ? `<button type="button" role="menuitem" class="ac-pop-eu" data-a="perfil" data-id="${esc(atual.id)}">${avatar(atual)}<span><b>${esc(atual.nome)}</b>${nomeOficial(atual)}<small>Ver meu perfil</small></span></button>
+        ${atual ? `<button type="button" role="menuitem" class="ac-pop-eu" data-a="perfil" data-id="${esc(atual.id)}">${avatar(atual)}<span class="ac-pop-txt"><b>${esc(atual.nome)}${nomeOficial(atual)}</b><small>Ver meu perfil</small></span></button>
         <button type="button" role="menuitem" class="ac-pop-item" data-a="editar" data-id="${esc(atual.id)}">${ic('foto')}Trocar foto, capa e bio</button>
         <div class="ac-pop-sep" role="separator"></div>
         <small class="ac-pop-rotulo">Postar como</small>` : ''}
-        ${X.perfis.map(p => `<button type="button" role="menuitem" class="ac-pop-perfil${p.id === X.perfil ? ' is-atual' : ''}" data-a="usar" data-id="${esc(p.id)}">${avatar(p, 'ac-av--p')}<span><b>${esc(p.nome)}</b>${nomeOficial(p)}<small>@${esc(p.arroba)}</small></span>${p.nao_lidas ? `<i class="ac-selo">${p.nao_lidas}</i>` : ''}</button>`).join('')}
+        ${X.perfis.map(p => `<button type="button" role="menuitem" class="ac-pop-perfil${p.id === X.perfil ? ' is-atual' : ''}" data-a="usar" data-id="${esc(p.id)}">${avatar(p, 'ac-av--p')}<span class="ac-pop-txt"><b>${esc(p.nome)}${nomeOficial(p)}</b><small>@${esc(p.arroba)}</small></span>${p.nao_lidas ? `<i class="ac-selo">${p.nao_lidas}</i>` : ''}</button>`).join('')}
         <button type="button" role="menuitem" class="ac-pop-item" data-a="meus">${ic('perfis')}Gerenciar perfis</button>
       </div>`;
     }
