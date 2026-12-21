@@ -8,7 +8,7 @@
     "counts": {
       "deities": 53,
       "kits": 52,
-      "skills": 26,
+      "skills": 25,
       "talents": 35,
       "conditions": 28
     },
@@ -62,7 +62,7 @@
       "Regras de Legado e sacrifício do despertar mágico permanecem estruturadas; sacrifícios físicos podem levar FOR/DES/CON abaixo de zero.",
       "Celtas estão liberados e podem aparecer como estrangeiros; a regra está estruturada em data/origens.json.",
       "Pó de Monstro é material de procedência mitológica ligado ao ciclo do Tártaro; criaturas comuns ou mortais não o geram.",
-      "Estratégia e Enganação possuem descrições canônicas completas.",
+      "Estratégia possui descrição canônica completa. Enganação foi incorporada a Manipulação (20/12/2026).",
       "A política de repetição e acumulação de todos os talentos está explicitada em data/talento-acumulo.json.",
       "Magia tem fonte estruturada em data/magia.json. Custos finais por círculo: 20, 45, 70, 95, 120, 150, 185, 225 e 270 Energia; truques custam 0.",
       "Vis: HP inicial 30 + Constituição; a cada 10 níveis, +5 + Constituição no HP máximo.",
@@ -115,8 +115,8 @@
   },
   "skills": {
     "schemaVersion": 1,
-    "updatedAt": "2026-09-22",
-    "count": 26,
+    "updatedAt": "2026-12-20",
+    "count": 25,
     "skills": [
       {
         "id": "atletismo",
@@ -276,7 +276,7 @@
         "id": "manipulacao",
         "name": "Manipulação",
         "attribute": "car",
-        "description": "Blefar, mentir e manipular sem ser descoberto.",
+        "description": "Blefar, mentir, criar histórias falsas, disfarçar intenções e induzir outros ao erro sem ser descoberto.",
         "documentationStatus": "documented"
       },
       {
@@ -291,13 +291,6 @@
         "name": "Persuasão",
         "attribute": "car",
         "description": "Convencer, negociar, encantar e inspirar confiança.",
-        "documentationStatus": "documented"
-      },
-      {
-        "id": "enganacao",
-        "name": "Enganação",
-        "attribute": "car",
-        "description": "Criar histórias falsas, disfarçar intenções, sustentar blefes e induzir outros ao erro por fala ou comportamento.",
         "documentationStatus": "documented"
       }
     ]
@@ -7215,7 +7208,7 @@
                 "min": 30,
                 "max": null,
                 "label": "30+",
-                "text": "quando tentar se passar por outra pessoa em cena social ou teatral, trata qualquer resultado 7 ou menor no d20 como 8 em testes de Atuação ou Enganação relacionados à imitação."
+                "text": "quando tentar se passar por outra pessoa em cena social ou teatral, trata qualquer resultado 7 ou menor no d20 como 8 em testes de Atuação ou Manipulação relacionados à imitação."
               }
             ],
             "note": "",
@@ -7246,7 +7239,7 @@
                     "min": 30,
                     "max": null,
                     "label": "30+",
-                    "text": "quando tentar se passar por outra pessoa em cena social ou teatral, trata qualquer resultado 7 ou menor no d20 como 8 em testes de Atuação ou Enganação relacionados à imitação."
+                    "text": "quando tentar se passar por outra pessoa em cena social ou teatral, trata qualquer resultado 7 ou menor no d20 como 8 em testes de Atuação ou Manipulação relacionados à imitação."
                   }
                 ]
               }
@@ -19872,7 +19865,7 @@
             "cost": null,
             "summary": "Filhos de Fântaso enxergam pessoas como histórias andando. O herói que finge não ter medo, a vilã que só queria ser vista, o bobo que sabe mais do que diz, o monstro usando perfume caro. Eles leem arquétipos, metáforas e papéis sociais com uma facilidade irritante para quem achava que estava sendo misterioso.",
             "tiers": [],
-            "note": "Uma vez por cena, pode rolar 1d6 e somar o resultado a um teste de Intuição, Atuação, Persuasão, Enganação, criatividade, leitura emocional ou interpretação simbólica. · Também pode usar essa inspiração para conceder o dado a um aliado, desde que narre como o inspira através de imagem, metáfora, fala ou performance. O dado deve ser usado antes do resultado final da rolagem ser definido.",
+            "note": "Uma vez por cena, pode rolar 1d6 e somar o resultado a um teste de Intuição, Atuação, Persuasão, Manipulação, criatividade, leitura emocional ou interpretação simbólica. · Também pode usar essa inspiração para conceder o dado a um aliado, desde que narre como o inspira através de imagem, metáfora, fala ou performance. O dado deve ser usado antes do resultado final da rolagem ser definido.",
             "blocks": [
               {
                 "type": "description",
@@ -19880,7 +19873,7 @@
               },
               {
                 "type": "note",
-                "text": "Uma vez por cena, pode rolar 1d6 e somar o resultado a um teste de Intuição, Atuação, Persuasão, Enganação, criatividade, leitura emocional ou interpretação simbólica. · Também pode usar essa inspiração para conceder o dado a um aliado, desde que narre como o inspira através de imagem, metáfora, fala ou performance. O dado deve ser usado antes do resultado final da rolagem ser definido."
+                "text": "Uma vez por cena, pode rolar 1d6 e somar o resultado a um teste de Intuição, Atuação, Persuasão, Manipulação, criatividade, leitura emocional ou interpretação simbólica. · Também pode usar essa inspiração para conceder o dado a um aliado, desde que narre como o inspira através de imagem, metáfora, fala ou performance. O dado deve ser usado antes do resultado final da rolagem ser definido."
               }
             ]
           },
@@ -22820,7 +22813,7 @@
                 "min": 16,
                 "max": 29,
                 "label": "16–29",
-                "text": "enquanto as duplicatas durarem, a prole recebe +1 em defesa, magia e testes de Enganação ou Furtividade."
+                "text": "enquanto as duplicatas durarem, a prole recebe +1 em defesa, magia e testes de Manipulação ou Furtividade."
               },
               {
                 "id": "30+",
@@ -22851,7 +22844,7 @@
                     "min": 16,
                     "max": 29,
                     "label": "16–29",
-                    "text": "enquanto as duplicatas durarem, a prole recebe +1 em defesa, magia e testes de Enganação ou Furtividade."
+                    "text": "enquanto as duplicatas durarem, a prole recebe +1 em defesa, magia e testes de Manipulação ou Furtividade."
                   },
                   {
                     "id": "30+",
@@ -43775,7 +43768,7 @@
         },
         "skillBonuses": {},
         "grantedSkills": [
-          "enganacao"
+          "manipulacao"
         ],
         "skillChoices": [],
         "resource": null,
@@ -44027,7 +44020,7 @@
                 "min": 16,
                 "max": 29,
                 "label": "16–29",
-                "text": "recebe +2 em Enganação para fingir pertencer ao mesmo círculo social, ambiente ou grupo observado."
+                "text": "recebe +2 em Manipulação para fingir pertencer ao mesmo círculo social, ambiente ou grupo observado."
               },
               {
                 "id": "30+",
@@ -44058,7 +44051,7 @@
                     "min": 16,
                     "max": 29,
                     "label": "16–29",
-                    "text": "recebe +2 em Enganação para fingir pertencer ao mesmo círculo social, ambiente ou grupo observado."
+                    "text": "recebe +2 em Manipulação para fingir pertencer ao mesmo círculo social, ambiente ou grupo observado."
                   },
                   {
                     "id": "30+",
@@ -51026,7 +51019,7 @@
                 "min": 30,
                 "max": null,
                 "label": "30+",
-                "text": "a metamorfose se torna mais convincente e pode incluir roupas aparentes, marcas, postura e voz. Recebe +2 em testes de Enganação ou Atuação relacionados ao disfarce."
+                "text": "a metamorfose se torna mais convincente e pode incluir roupas aparentes, marcas, postura e voz. Recebe +2 em testes de Manipulação ou Atuação relacionados ao disfarce."
               }
             ],
             "note": "",
@@ -51057,7 +51050,7 @@
                     "min": 30,
                     "max": null,
                     "label": "30+",
-                    "text": "a metamorfose se torna mais convincente e pode incluir roupas aparentes, marcas, postura e voz. Recebe +2 em testes de Enganação ou Atuação relacionados ao disfarce."
+                    "text": "a metamorfose se torna mais convincente e pode incluir roupas aparentes, marcas, postura e voz. Recebe +2 em testes de Manipulação ou Atuação relacionados ao disfarce."
                   }
                 ]
               }
@@ -56621,7 +56614,7 @@
       "manipulacao": "manipulacao",
       "intimidacao": "intimidacao",
       "persuasao": "persuasao",
-      "enganacao": "enganacao",
+      "enganacao": "manipulacao",
       "religiao": "conhecimento-religioso"
     },
     "talents": {
@@ -67156,7 +67149,7 @@
             "origin": "revisada",
             "mode": "fixo",
             "summary": "Beleza é forma, e forma é negociável. Você altera aparência, voz e presença, não como ilusão barata, mas como aquela versão cuidadosamente editada da realidade que todo mundo finge que não usa.",
-            "effect": "1 ação. Por uma cena, altera aparência, voz, cheiro e presença, ou assume a aparência geral de alguém de porte semelhante que tenha observado bem; +2 em Enganação e Atuação ligadas à forma. Não muda atributos nem concede conhecimentos.",
+            "effect": "1 ação. Por uma cena, altera aparência, voz, cheiro e presença, ou assume a aparência geral de alguém de porte semelhante que tenha observado bem; +2 em Manipulação e Atuação ligadas à forma. Não muda atributos nem concede conhecimentos.",
             "polished": true
           },
           {
@@ -73395,7 +73388,7 @@
             "origin": "historico",
             "mode": "fixo",
             "summary": "Filhos de Fântaso enxergam pessoas como histórias andando. O herói que finge não ter medo, a vilã que só queria ser vista, o bobo que sabe mais do que diz, o monstro usando perfume caro. Eles leem arquétipos, metáforas e papéis sociais com uma facilidade irritante para quem achava que estava sendo misterioso.",
-            "effect": "Uma vez por cena, pode rolar 1d6 e somar o resultado a um teste de Intuição, Atuação, Persuasão, Enganação, criatividade, leitura emocional ou interpretação simbólica.\nTambém pode usar essa inspiração para conceder o dado a um aliado, desde que narre como o inspira através de imagem, metáfora, fala ou performance. O dado deve ser usado antes do resultado final da rolagem ser definido.",
+            "effect": "Uma vez por cena, pode rolar 1d6 e somar o resultado a um teste de Intuição, Atuação, Persuasão, Manipulação, criatividade, leitura emocional ou interpretação simbólica.\nTambém pode usar essa inspiração para conceder o dado a um aliado, desde que narre como o inspira através de imagem, metáfora, fala ou performance. O dado deve ser usado antes do resultado final da rolagem ser definido.",
             "polished": false
           },
           {
@@ -75691,7 +75684,7 @@
             "summary": "Três seus versões aparecem por um instante: a que foi, a que é, a que talvez escolha o pior caminho só para ver. O inimigo precisa adivinhar qual delas realmente vai machucar. Spoiler: a resposta pode mudar.",
             "stakes": [
               "Por 2 turnos, cria duas duplicatas ilusórias. A primeira vez que um ataque acertaria você, o atacante deve fazer teste de Percepção. Em falha, acerta uma duplicata.",
-              "Enquanto as duplicatas durarem, você recebe +1 em defesa, magia e testes de Enganação ou Furtividade.",
+              "Enquanto as duplicatas durarem, você recebe +1 em defesa, magia e testes de Manipulação ou Furtividade.",
               "Uma vez durante a duração, você pode trocar de lugar com uma duplicata, evitando um ataque, reposicionando-se ou fortalecendo a próxima habilidade de Trivia em +1d8 de dano ou efeito. Duplicatas não atacam, não conjuram e desaparecem ao serem atingidas."
             ],
             "polished": false
@@ -86913,7 +86906,7 @@
             "origin": "nova",
             "mode": "fixo",
             "summary": "Cada medo descoberto fica guardado. Um dia ele vai ser útil.",
-            "effect": "Você lembra de todo medo que já descobriu. Recebe +2 em Intimidação e Enganação quando usa um medo conhecido do alvo, e as fobias temporárias que você planta fora de combate duram o dobro.",
+            "effect": "Você lembra de todo medo que já descobriu. Recebe +2 em Intimidação e Manipulação quando usa um medo conhecido do alvo, e as fobias temporárias que você planta fora de combate duram o dobro.",
             "polished": false
           },
           {
@@ -86999,7 +86992,7 @@
             "origin": "nova",
             "mode": "fixo",
             "summary": "Ninguém ameaçou ninguém. Mesmo assim, ela prefere não arriscar.",
-            "effect": "1 ação. Uma criatura que possa ouvir e entender você faz Resistência de Fé. Falha: por 10 minutos, mentir para você parece perigoso demais: ela sofre −2 em Enganação contra você, e você recebe +2 em Intimidação e Intuição contra ela. Não funciona contra quem estiver lutando com você.",
+            "effect": "1 ação. Uma criatura que possa ouvir e entender você faz Resistência de Fé. Falha: por 10 minutos, mentir para você parece perigoso demais: ela sofre −2 em Manipulação contra você, e você recebe +2 em Intimidação e Intuição contra ela. Não funciona contra quem estiver lutando com você.",
             "polished": false
           },
           {
@@ -90090,7 +90083,7 @@
             "origin": "revisada",
             "mode": "fixo",
             "summary": "Filhos de Justitia têm pouca paciência para mentira mal sustentada.",
-            "effect": "Recebe expertise em Intuição (ou proficiência, se ainda não a tiver). Quando alguém mente diretamente para você, você sabe que é mentira, mas não descobre qual é a verdade. Meias-verdades e omissões exigem um teste de Intuição contra a Enganação de quem fala.",
+            "effect": "Recebe expertise em Intuição (ou proficiência, se ainda não a tiver). Quando alguém mente diretamente para você, você sabe que é mentira, mas não descobre qual é a verdade. Meias-verdades e omissões exigem um teste de Intuição contra a Manipulação de quem fala.",
             "polished": false
           },
           {
@@ -90934,7 +90927,7 @@
             "origin": "revisada",
             "mode": "fixo",
             "summary": "Observar obsessivamente alguém ensina coisas demais.",
-            "effect": "Depois de observar alguém por alguns minutos, reproduz maneirismos e sotaque; +2 em Enganação para se passar por membro do mesmo círculo.",
+            "effect": "Depois de observar alguém por alguns minutos, reproduz maneirismos e sotaque; +2 em Manipulação para se passar por membro do mesmo círculo.",
             "polished": false
           },
           {
@@ -90976,7 +90969,7 @@
             "origin": "nova",
             "mode": "fixo",
             "summary": "Você ouviu aquela voz vezes demais. Agora ela também sai da sua boca.",
-            "effect": "1 ação. Por 10 minutos (3 rodadas em combate), você imita com perfeição a voz de uma criatura que já ouviu falar: timbre, sotaque e jeito de falar. Quem conhece bem essa voz faz Intuição contra a sua CD para perceber a imitação. Enquanto durar, você recebe +2 em Enganação para se passar por ela.",
+            "effect": "1 ação. Por 10 minutos (3 rodadas em combate), você imita com perfeição a voz de uma criatura que já ouviu falar: timbre, sotaque e jeito de falar. Quem conhece bem essa voz faz Intuição contra a sua CD para perceber a imitação. Enquanto durar, você recebe +2 em Manipulação para se passar por ela.",
             "polished": false
           },
           {
@@ -91074,7 +91067,7 @@
             "origin": "nova",
             "mode": "fixo",
             "summary": "Você estudou tanto aquela pessoa que já sabe como é ser ela.",
-            "effect": "1 ação. Assume a aparência de um humanoide que observou por pelo menos 1 minuto, por 1 hora: +2 em Enganação para se passar por ele. Não copia voz perfeitamente, atributos nem conhecimentos.",
+            "effect": "1 ação. Assume a aparência de um humanoide que observou por pelo menos 1 minuto, por 1 hora: +2 em Manipulação para se passar por ele. Não copia voz perfeitamente, atributos nem conhecimentos.",
             "polished": false
           },
           {
@@ -91679,7 +91672,7 @@
             "origin": "revisada",
             "mode": "fixo",
             "summary": "Filhos de Discórdia sabem exatamente onde cutucar.",
-            "effect": "+2 em Enganação, Intimidação e provocação quando a tentativa envolve dúvida, rivalidade ou ciúmes.",
+            "effect": "+2 em Manipulação, Intimidação e provocação quando a tentativa envolve dúvida, rivalidade ou ciúmes.",
             "polished": false
           },
           {
@@ -96022,7 +96015,7 @@
             "stakes": [
               "Por 3 turnos, altera detalhes de aparência, cabelo, voz, perfume ou traços menores, recebendo bônus narrativo em disfarce ou interação social.",
               "Dura 5 turnos. Pode assumir a aparência geral de outra pessoa de porte semelhante, desde que tenha observado bem o alvo. Testes de Percepção podem revelar inconsistências.",
-              "Dura 10 turnos. A metamorfose fica mais convincente e pode incluir roupas aparentes, marcas, postura e voz; +2 em Enganação ou Atuação relacionadas ao disfarce."
+              "Dura 10 turnos. A metamorfose fica mais convincente e pode incluir roupas aparentes, marcas, postura e voz; +2 em Manipulação ou Atuação relacionadas ao disfarce."
             ],
             "polished": false
           },
@@ -100891,5 +100884,5 @@
       }
     ]
   },
-  "generatedAt": "2026-12-20T10:56:32.382Z"
+  "generatedAt": "2026-12-21T00:03:06.494Z"
 }
