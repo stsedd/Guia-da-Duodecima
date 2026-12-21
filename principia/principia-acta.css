@@ -40,6 +40,12 @@ html:not(.on-acta) [data-app="acta"]{display:none!important}
 .ac-pop-perfil.is-atual{background:var(--os-win-soft)}
 .ac-pop-perfil .ac-selo{position:static;margin-left:auto}
 .ac-pop-item{color:var(--os-win-muted)!important}
+.ac-pop-item .ac-ico{width:18px;height:18px}
+.ac-pop-eu{padding:10px!important}
+.ac-pop-eu>span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ac-pop-eu small{color:var(--os-red-hi, var(--os-red));font-size:12.5px;font-weight:600}
+.ac-pop-sep{height:1px;margin:4px 6px;background:var(--os-win-line)}
+.ac-pop-rotulo{padding:6px 10px 2px;color:var(--os-win-muted);font:700 10px/1 var(--os-font-ui);letter-spacing:.12em;text-transform:uppercase}
 .ac-perigo{color:var(--os-red-hi, var(--os-red))!important}
 @keyframes ac-pop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 
@@ -150,7 +156,7 @@ html:not(.on-acta) [data-app="acta"]{display:none!important}
 .ac-fio-acima .ac-post::before{content:"";position:absolute;left:34px;top:58px;bottom:0;width:2px;background:var(--os-win-line)}
 
 /* ---------- Perfil ---------- */
-.ac-capa{aspect-ratio:3/1;background:linear-gradient(135deg, color-mix(in srgb, var(--os-red) 55%, #000), #1a1214);overflow:hidden}
+.ac-capa{position:relative;aspect-ratio:3/1;background:linear-gradient(135deg, color-mix(in srgb, var(--os-red) 55%, #000), #1a1214);overflow:hidden}
 .ac-capa img{width:100%;height:100%;object-fit:cover;display:block}
 .ac-capa img:not([src]){visibility:hidden}
 .ac-perfil{padding:0 0 12px;border-bottom:1px solid var(--os-win-line)}
@@ -174,7 +180,8 @@ html:not(.on-acta) [data-app="acta"]{display:none!important}
 .ac-lista{display:flex;flex-direction:column;gap:8px}
 .ac-meu{position:relative;display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--os-win-line);border-radius:12px}
 .ac-meu.is-atual{border-color:color-mix(in srgb, var(--os-red) 60%, var(--os-win-line))}
-.ac-meu-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ac-meu-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;border:0;padding:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.ac-meu-info:hover b{text-decoration:underline}
 .ac-meu-info b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ac-meu-info small{color:var(--os-win-muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ac-meu .ac-selo{position:static}
@@ -190,6 +197,10 @@ html:not(.on-acta) [data-app="acta"]{display:none!important}
 .ac-edit-av{position:absolute;left:14px;bottom:-40px;border:0;padding:0;background:none;border-radius:50%;cursor:pointer}
 .ac-edit-av>span:last-child{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;opacity:.85}
 .ac-edit-av:hover>span:last-child{opacity:1}
+.ac-perfil-av{position:relative;left:auto;bottom:auto}
+.ac-perfil-av>span:last-child{opacity:0;transition:opacity .2s}
+.ac-perfil-av:hover>span:last-child,.ac-perfil-av:focus-visible>span:last-child{opacity:.9}
+@media (hover:none){.ac-perfil-av>span:last-child{opacity:.7;background:rgba(0,0,0,.3)}}
 .ac-resultado{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--os-win-line);border-radius:12px;background:transparent;color:inherit;text-align:left;cursor:pointer;font:inherit}
 .ac-resultado:hover{background:var(--os-win-soft)}
 .ac-resultado>span{display:flex;flex-direction:column;gap:2px;min-width:0}
