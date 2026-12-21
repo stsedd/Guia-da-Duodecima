@@ -547,6 +547,32 @@
     }
 
     /* ---------------------------------------------------------------- render */
+    /* Redesenhar a tela nunca apaga o que está sendo digitado (21/12/2026): antes de trocar o HTML,
+       guarda o valor, o foco e o cursor de cada campo de texto da mesma tela; depois, devolve. */
+    const chaveCampo = el => {
+      const f = el.closest('form')?.dataset.form || el.closest('form')?.dataset.compor || '';
+      return `${X.tela}|${X.editar?.id || ''}|${f}|${el.name || el.dataset.comporTexto || (el.matches('[data-busca]') ? 'busca' : '')}`;
+    };
+    function guardarCampos() {
+      const r = { campos: new Map(), foco: null, sel: null };
+      for (const el of body.querySelectorAll('input[type="text"], input:not([type]), input[name="arroba"], input[name="nome"], textarea, select')) {
+        const k = chaveCampo(el);
+        if (k.endsWith('|')) continue;
+        r.campos.set(k, el.value);
+        if (el === document.activeElement) { r.foco = k; try { r.sel = [el.selectionStart, el.selectionEnd]; } catch {} }
+      }
+      return r;
+    }
+    function devolverCampos(r) {
+      if (!r?.campos.size) return;
+      for (const el of body.querySelectorAll('input, textarea, select')) {
+        const k = chaveCampo(el);
+        if (!r.campos.has(k)) continue;
+        const v = r.campos.get(k);
+        if (el.value !== v) { el.value = v; if (el.dataset.comporTexto) X[el.dataset.comporTexto].texto = v; }
+        if (k === r.foco) { el.focus({ preventScroll: true }); try { if (r.sel) el.setSelectionRange(r.sel[0], r.sel[1]); } catch {} }
+      }
+    }
     function render() {
       if (!uid()) { body.innerHTML = '<div class="on-empty"><p>Entre com o Discord para usar a Acta Diurna.</p></div>'; return; }
       if (!X.acesso?.pode) { body.innerHTML = '<div class="on-empty"><p>A Acta Diurna ainda não está aberta.</p></div>'; return; }
@@ -555,10 +581,12 @@
       const foco = document.activeElement?.dataset?.comporTexto || (document.activeElement?.matches?.('[data-busca]') ? 'busca' : null);
       const sel = foco ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
       const rolo = $('.ac-rolo', body)?.scrollTop || 0;
+      const digitado = guardarCampos();
       let meio;
       if (!X.perfis.length) { X.editar = X.editar || {}; meio = boasVindasHTML(); }
       else meio = { linha: linhaHTML, fio: fioHTML, perfil: perfilHTML, meus: meusHTML, editar: editarHTML, notif: notifHTML, busca: buscaHTML, adm: admHTML }[X.tela]?.() || linhaHTML();
       body.innerHTML = `<div class="ac">${X.perfis.length ? topoHTML() : ''}<div class="ac-rolo">${meio}</div>${menuHTML()}</div>`;
+      devolverCampos(digitado);
       $('.ac-rolo', body).scrollTop = rolo;
       if (foco) {
         const el = foco === 'busca' ? $('[data-busca]', body) : $(`[data-compor-texto="${foco}"]`, body);
@@ -980,9 +1008,10 @@
         Object.assign(X, { acesso: null, carregado: false, erro: null, perfis: [], itens: [], pilha: [], tela: 'linha', menu: null, trocando: false });
         FOTOS.clear();
       }
+      const antes = JSON.stringify(X.acesso);
       await conferirAcesso();
       if (X.acesso?.pode && !X.carregado && quem) recarregarTudo();
-      else if (WM.isOpen('acta')) render();
+      else if (WM.isOpen('acta') && JSON.stringify(X.acesso) !== antes) render();   // mesma conta, mesmo acesso: não redesenha
     }
     window.addEventListener('duodecima:conta', aoMudarConta);
     P.hooks = P.hooks || {};
