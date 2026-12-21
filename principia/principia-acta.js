@@ -38,7 +38,8 @@
     oficial: '<path d="m12 3 2.2 2.1 3-.4.6 3 2.7 1.5-1.3 2.8 1.3 2.8-2.7 1.5-.6 3-3-.4L12 21l-2.2-2.1-3 .4-.6-3-2.7-1.5L4.8 12 3.5 9.2l2.7-1.5.6-3 3 .4z"/><path d="m8.8 12 2.2 2.2 4.2-4.2"/>',
     seta: '<path d="m7 10 5 5 5-5"/>',
     x: '<path d="m7 7 10 10M17 7 7 17"/>',
-    lapis: '<path d="M4.5 19.5h4l10-10-4-4-10 10z"/><path d="m13 7 4 4"/>'
+    lapis: '<path d="M4.5 19.5h4l10-10-4-4-10 10z"/><path d="m13 7 4 4"/>',
+    cadeado: '<rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>'
   };
   const ic = (n, cls = 'ac-ico') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICO[n] || ''}</svg>`;
 
@@ -372,7 +373,7 @@
       const n = contar(r.texto);
       const p = eu();
       return `<form class="ac-compor${r.enviando ? ' is-enviando' : ''}" data-compor="${qual}">
-        ${avatar(p)}
+        ${p ? `<button type="button" class="ac-post-av" data-a="perfil" data-id="${esc(p.id)}" aria-label="Ver meu perfil" title="Ver meu perfil">${avatar(p)}</button>` : avatar(p)}
         <div class="ac-compor-campo">
           <textarea class="ac-compor-texto" data-compor-texto="${qual}" rows="${qual === 'resposta' ? 2 : 3}" placeholder="${esc(ph)}" aria-label="${esc(ph)}">${esc(r.texto)}</textarea>
           ${r.fotos.length ? `<div class="ac-compor-fotos">${r.fotos.map((f, i) => `<figure><img src="${f.url}" alt="Foto ${i + 1}"><button type="button" data-a="tirar-foto" data-qual="${qual}" data-i="${i}" aria-label="Tirar a foto ${i + 1}">${ic('x')}</button></figure>`).join('')}</div>` : ''}
@@ -405,9 +406,14 @@
       </header>`;
     }
     function trocarHTML() {
+      const atual = eu();
       return `<div class="ac-pop ac-pop--trocar" role="menu">
-        ${X.perfis.map(p => `<button type="button" role="menuitem" class="ac-pop-perfil${p.id === X.perfil ? ' is-atual' : ''}" data-a="usar" data-id="${esc(p.id)}">${avatar(p, 'ac-av--p')}<span><b>${esc(p.nome)}</b>${nomeOficial(p)}<small>@${esc(p.arroba)}</small></span>${p.nao_lidas ? `<i class="ac-selo">${p.nao_lidas}</i>` : ''}</button>`).join('')}
-        <button type="button" role="menuitem" class="ac-pop-item" data-a="meus">Gerenciar perfis</button>
+        ${atual ? `<button type="button" role="menuitem" class="ac-pop-eu" data-a="perfil" data-id="${esc(atual.id)}">${avatar(atual)}<span class="ac-pop-txt"><b>${esc(atual.nome)}${nomeOficial(atual)}</b><small>Ver meu perfil</small></span></button>
+        <button type="button" role="menuitem" class="ac-pop-item" data-a="editar" data-id="${esc(atual.id)}">${ic('foto')}Trocar foto, capa e bio</button>
+        <div class="ac-pop-sep" role="separator"></div>
+        <small class="ac-pop-rotulo">Postar como</small>` : ''}
+        ${X.perfis.map(p => `<button type="button" role="menuitem" class="ac-pop-perfil${p.id === X.perfil ? ' is-atual' : ''}" data-a="usar" data-id="${esc(p.id)}">${avatar(p, 'ac-av--p')}<span class="ac-pop-txt"><b>${esc(p.nome)}${nomeOficial(p)}</b><small>@${esc(p.arroba)}</small></span>${p.nao_lidas ? `<i class="ac-selo">${p.nao_lidas}</i>` : ''}</button>`).join('')}
+        <button type="button" role="menuitem" class="ac-pop-item" data-a="meus">${ic('perfis')}Gerenciar perfis</button>
       </div>`;
     }
 
@@ -436,25 +442,26 @@
       if (!a) return '<div class="ac-carregando"><span class="on-spin" aria-hidden="true"></span></div>';
       const meu = !!a.meu;
       const botao = meu
-        ? `<button type="button" class="os-btn os-btn--ghost" data-a="editar" data-id="${esc(a.id)}">${a.id === X.perfil ? 'Editar perfil' : 'Editar'}</button>`
+        ? `<button type="button" class="os-btn os-btn--ghost" data-a="editar" data-id="${esc(a.id)}">Editar perfil</button>`
         : a.bloqueei
           ? `<button type="button" class="os-btn" data-a="bloquear" data-id="${esc(a.id)}" data-v="0">Desbloquear</button>`
           : `<button type="button" class="os-btn ${a.eu_sigo ? 'os-btn--ghost ac-seguindo' : 'os-btn--primary'}" data-a="seguir" data-id="${esc(a.id)}" data-v="${a.eu_sigo ? 0 : 1}">${a.eu_sigo ? '<span>Seguindo</span>' : 'Seguir'}</button>`;
       return `<section class="ac-perfil">
-          <div class="ac-capa">${a.capa ? `<img data-foto="${esc(a.capa)}" alt="">` : ''}</div>
+          <div class="ac-capa${meu && !a.capa ? ' is-vazia' : ''}">${a.capa ? `<img data-foto="${esc(a.capa)}" alt="">` : ''}${meu ? `<button type="button" class="ac-edit-capa-btn" data-a="foto-perfil" data-uso="capa" data-id="${esc(a.id)}">${ic('foto')}${a.capa ? 'Trocar capa' : 'Pôr capa'}</button>` : ''}</div>
           <div class="ac-perfil-topo">
-            ${avatar(a, 'ac-av--g')}
+            ${meu ? `<button type="button" class="ac-edit-av ac-perfil-av" data-a="foto-perfil" data-uso="avatar" data-id="${esc(a.id)}" aria-label="Trocar foto de perfil" title="Trocar foto de perfil">${avatar(a, 'ac-av--g')}<span>${ic('foto')}</span></button>` : avatar(a, 'ac-av--g')}
             <div class="ac-perfil-botoes">${meu ? '' : `<button type="button" class="ac-topo-btn" data-a="menu-perfil" data-id="${esc(a.id)}" aria-label="Mais opções">${ic('mais')}</button>`}${botao}</div>
           </div>
           <h2 class="ac-perfil-nome">${esc(a.nome)}${nomeOficial(a)}</h2>
           <div class="ac-perfil-arroba">@${esc(a.arroba)}${a.me_segue ? '<span class="ac-segue-voce">Segue você</span>' : ''}${a.excluido ? '<span class="ac-selo-apagado">Perfil excluído</span>' : ''}</div>
-          ${a.bio ? `<p class="ac-perfil-bio">${texto(a.bio)}</p>` : ''}
+          ${a.bio ? `<p class="ac-perfil-bio">${texto(a.bio)}</p>` : meu ? `<button type="button" class="ac-perfil-bio ac-perfil-sembio" data-a="editar" data-id="${esc(a.id)}">${ic('lapis')}Escreva uma bio para este perfil</button>` : ''}
           <div class="ac-perfil-num"><span><b>${numero(a.n_seguindo)}</b> seguindo</span><span><b>${numero(a.n_seguidores)}</b> seguidores</span><span><b>${numero(a.n_posts)}</b> posts</span></div>
+          ${meu ? `<p class="ac-perfil-segredo">${ic('cadeado')}<span>Este perfil é seu. Só você e os Donos sabem disso.${a.oficial ? '' : a.id === X.perfil ? ' Você está postando com ele agora.' : ''}</span>${a.oficial || a.id === X.perfil ? '' : `<button type="button" class="os-btn os-btn--ghost" data-a="usar" data-id="${esc(a.id)}">Postar com ele</button>`}</p>` : ''}
         </section>
         <div class="ac-abas" role="tablist">
           ${[['posts', 'Posts'], ['respostas', 'Respostas'], ['midia', 'Mídia']].map(([k, n]) => `<button type="button" role="tab" class="ac-aba${X.alvoAba === k ? ' is-on' : ''}" aria-selected="${X.alvoAba === k}" data-a="aba-perfil" data-v="${k}">${n}</button>`).join('')}
         </div>
-        <div class="ac-feed">${X.alvoItens.length ? itensHTML(X.alvoItens) : `<div class="ac-vazio">${a.bloqueei ? 'Você bloqueou este perfil.' : 'Nada por aqui ainda.'}</div>`}</div>
+        <div class="ac-feed">${X.alvoItens.length ? itensHTML(X.alvoItens) : `<div class="ac-vazio">${a.bloqueei ? 'Você bloqueou este perfil.' : meu ? (X.alvoAba === 'midia' ? 'As fotos que você postar com este perfil aparecem aqui.' : X.alvoAba === 'respostas' ? 'Suas respostas a outros posts aparecem aqui.' : 'Você ainda não postou com este perfil.') : 'Nada por aqui ainda.'}</div>`}</div>
         ${!X.alvoFim && X.alvoItens.length ? '<button type="button" class="os-btn os-btn--ghost ac-mais-itens" data-a="mais-perfil">Carregar mais</button>' : ''}`;
     }
     function meusHTML() {
@@ -462,7 +469,7 @@
       const oficiais = X.perfis.filter(p => p.oficial);
       const card = p => `<div class="ac-meu${p.id === X.perfil ? ' is-atual' : ''}">
           ${avatar(p)}
-          <div class="ac-meu-info"><b>${esc(p.nome)}${nomeOficial(p)}</b><small>@${esc(p.arroba)}${p.personagem ? ` · ${esc((S().meus || []).find(c => c.id === p.personagem)?.nome || '')}` : ''}</small></div>
+          <button type="button" class="ac-meu-info" data-a="perfil" data-id="${esc(p.id)}" title="Ver perfil"><b>${esc(p.nome)}${nomeOficial(p)}</b><small>@${esc(p.arroba)}${p.personagem ? ` · ${esc((S().meus || []).find(c => c.id === p.personagem)?.nome || '')}` : ''}</small></button>
           ${p.nao_lidas ? `<i class="ac-selo">${p.nao_lidas}</i>` : ''}
           ${p.id === X.perfil ? '<span class="ac-usando">Usando</span>' : `<button type="button" class="os-btn os-btn--ghost" data-a="usar" data-id="${esc(p.id)}">Usar</button>`}
           <button type="button" class="ac-topo-btn" data-a="editar" data-id="${esc(p.id)}" aria-label="Editar @${esc(p.arroba)}">${ic('lapis')}</button>
@@ -724,8 +731,8 @@
         }
       } catch (err) { botao.disabled = false; toast(msgErro(err)); }
     }
-    async function trocarFotoPerfil(uso) {
-      const id = X.editar?.id;
+    async function trocarFotoPerfil(uso, perfilId) {
+      const id = perfilId || X.editar?.id;
       if (!id || !window.GUIA_ENQUADRADOR) return;
       const inp = document.createElement('input');
       inp.type = 'file'; inp.accept = 'image/*,.heic,.heif';
@@ -741,6 +748,8 @@
           const d = await enviarFoto(r.blob, id, uso);
           FOTOS.set(d.foto.id, { url: URL.createObjectURL(r.blob), ate: Date.now() + 3600e3 });
           await carregarPerfis();
+          const novo = X.perfis.find(q => q.id === id);
+          if (novo && X.alvo?.id === id) { X.alvo.avatar = novo.avatar; X.alvo.capa = novo.capa; }
           render();
           toast(uso === 'capa' ? 'Capa trocada.' : 'Foto de perfil trocada.');
         } catch (err) { toast(msgErro(err)); }
@@ -771,7 +780,7 @@
       'tirar-foto': el => { const r = X[el.dataset.qual]; const f = r.fotos.splice(Number(el.dataset.i), 1)[0]; if (f?.url && !f.id) URL.revokeObjectURL(f.url); render(); },
       'menu-post': el => abrirMenu('post', Number(el.dataset.id), el),
       'menu-perfil': el => abrirMenu('perfil', el.dataset.id, el),
-      'foto-perfil': el => trocarFotoPerfil(el.dataset.uso),
+      'foto-perfil': el => trocarFotoPerfil(el.dataset.uso, el.dataset.id),
       async curtir(el) {
         const id = Number(el.dataset.id), p = acharPost(id);
         if (!p) return;

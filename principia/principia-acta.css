@@ -35,11 +35,17 @@ html:not(.on-acta) [data-app="acta"]{display:none!important}
 .ac-pop button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;border-radius:8px;background:transparent;color:inherit;font:500 14px/1.25 var(--os-font-ui);text-align:left;cursor:pointer}
 .ac-pop button:hover,.ac-pop button:focus-visible{background:var(--os-menu-hover, var(--os-win-soft));outline:none}
 .ac-pop-perfil{position:relative}
-.ac-pop-perfil>span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ac-pop-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ac-pop-txt b{display:flex;align-items:center;gap:2px;min-width:0}
 .ac-pop-perfil small{color:var(--os-win-muted);font-size:12px}
 .ac-pop-perfil.is-atual{background:var(--os-win-soft)}
 .ac-pop-perfil .ac-selo{position:static;margin-left:auto}
 .ac-pop-item{color:var(--os-win-muted)!important}
+.ac-pop-item .ac-ico{width:18px;height:18px}
+.ac-pop-eu{padding:10px!important}
+.ac-pop-eu small{color:var(--os-red-hi, var(--os-red));font-size:12.5px;font-weight:600}
+.ac-pop-sep{height:1px;margin:4px 6px;background:var(--os-win-line)}
+.ac-pop-rotulo{padding:6px 10px 2px;color:var(--os-win-muted);font:700 10px/1 var(--os-font-ui);letter-spacing:.12em;text-transform:uppercase}
 .ac-perigo{color:var(--os-red-hi, var(--os-red))!important}
 @keyframes ac-pop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 
@@ -108,7 +114,7 @@ html:not(.on-acta) [data-app="acta"]{display:none!important}
 .ac-nome{display:flex;align-items:center;gap:5px;min-width:0;border:0;padding:0;background:none;color:inherit;font:inherit;cursor:pointer;text-align:left}
 .ac-nome b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ac-nome b:hover{text-decoration:underline}
-.ac-nome span{color:var(--os-win-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ac-nome span:not(.ac-oficial){color:var(--os-win-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ac-ponto,.ac-post-cab time{color:var(--os-win-muted);white-space:nowrap}
 .ac-mais{margin-left:auto;width:30px;height:30px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--os-win-muted);cursor:pointer;flex:none}
 .ac-mais:hover{background:var(--os-win-soft);color:var(--os-win-ink)}
@@ -150,11 +156,14 @@ html:not(.on-acta) [data-app="acta"]{display:none!important}
 .ac-fio-acima .ac-post::before{content:"";position:absolute;left:34px;top:58px;bottom:0;width:2px;background:var(--os-win-line)}
 
 /* ---------- Perfil ---------- */
-.ac-capa{aspect-ratio:3/1;background:linear-gradient(135deg, color-mix(in srgb, var(--os-red) 55%, #000), #1a1214);overflow:hidden}
+.ac-capa{position:relative;aspect-ratio:3/1;background:linear-gradient(135deg, color-mix(in srgb, var(--os-red) 55%, #000), #1a1214);overflow:hidden}
 .ac-capa img{width:100%;height:100%;object-fit:cover;display:block}
+.ac-capa.is-vazia{background:repeating-linear-gradient(135deg, color-mix(in srgb, var(--os-red) 30%, #120a0c) 0 14px, color-mix(in srgb, var(--os-red) 22%, #120a0c) 14px 28px)}
+.ac-capa .ac-edit-capa-btn{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.ac-capa.is-vazia .ac-edit-capa-btn{right:50%;top:50%;transform:translate(50%,-50%);padding:9px 16px;font-size:14px}
 .ac-capa img:not([src]){visibility:hidden}
 .ac-perfil{padding:0 0 12px;border-bottom:1px solid var(--os-win-line)}
-.ac-perfil-topo{display:flex;align-items:flex-end;justify-content:space-between;padding:0 14px;margin-top:-43px}
+.ac-perfil-topo{position:relative;z-index:1;display:flex;align-items:flex-end;justify-content:space-between;padding:0 14px;margin-top:-43px}
 .ac-perfil-botoes{display:flex;align-items:center;gap:6px;padding-bottom:6px}
 .ac-perfil-botoes .os-btn{border-radius:999px!important}
 .ac-seguindo:hover span{display:none}
@@ -165,6 +174,15 @@ html:not(.on-acta) [data-app="acta"]{display:none!important}
 .ac-perfil-bio{margin:10px 14px 0;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
 .ac-perfil-num{display:flex;flex-wrap:wrap;gap:16px;margin:10px 14px 0;font-size:14px;color:var(--os-win-muted)}
 .ac-perfil-num b{color:var(--os-win-ink)}
+.ac-perfil-sembio{display:flex;align-items:center;gap:8px;border:1px dashed var(--os-win-line);border-radius:12px;padding:9px 12px;background:transparent;color:var(--os-win-muted);font:500 14px/1.3 var(--os-font-ui);cursor:pointer;margin-right:14px}
+.ac-perfil-sembio:hover{color:var(--os-win-ink);border-color:var(--os-win-muted)}
+.ac-perfil-sembio .ac-ico{width:16px;height:16px}
+.ac-perfil-segredo{display:flex;align-items:center;gap:10px;margin:14px 14px 0;padding:10px 12px;border-radius:12px;background:var(--os-win-soft);color:var(--os-win-muted);font-size:13px;line-height:1.4}
+.ac-perfil-segredo>span{flex:1}
+.ac-perfil-segredo .ac-ico{width:18px;height:18px;color:var(--os-red-hi, var(--os-red))}
+.ac-perfil-segredo .os-btn{height:30px;padding:0 12px;border-radius:999px!important;font-size:12.5px;flex:none}
+.ac-perfil-av .ac-av--g{transition:filter .2s}
+.ac-perfil-av:hover .ac-av--g{filter:brightness(.85)}
 
 /* ---------- Páginas (meus perfis, editar, busca, painel) ---------- */
 .ac-pagina{padding:14px}
@@ -174,7 +192,8 @@ html:not(.on-acta) [data-app="acta"]{display:none!important}
 .ac-lista{display:flex;flex-direction:column;gap:8px}
 .ac-meu{position:relative;display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--os-win-line);border-radius:12px}
 .ac-meu.is-atual{border-color:color-mix(in srgb, var(--os-red) 60%, var(--os-win-line))}
-.ac-meu-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ac-meu-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;border:0;padding:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.ac-meu-info:hover b{text-decoration:underline}
 .ac-meu-info b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ac-meu-info small{color:var(--os-win-muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ac-meu .ac-selo{position:static}
@@ -190,6 +209,10 @@ html:not(.on-acta) [data-app="acta"]{display:none!important}
 .ac-edit-av{position:absolute;left:14px;bottom:-40px;border:0;padding:0;background:none;border-radius:50%;cursor:pointer}
 .ac-edit-av>span:last-child{position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;opacity:.85}
 .ac-edit-av:hover>span:last-child{opacity:1}
+.ac-perfil-av{position:relative;left:auto;bottom:auto}
+.ac-perfil-av>span:last-child{opacity:0;transition:opacity .2s}
+.ac-perfil-av:hover>span:last-child,.ac-perfil-av:focus-visible>span:last-child{opacity:.9}
+@media (hover:none){.ac-perfil-av>span:last-child{opacity:.7;background:rgba(0,0,0,.3)}}
 .ac-resultado{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--os-win-line);border-radius:12px;background:transparent;color:inherit;text-align:left;cursor:pointer;font:inherit}
 .ac-resultado:hover{background:var(--os-win-soft)}
 .ac-resultado>span{display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -257,6 +280,37 @@ html:not(.on-acta) [data-app="acta"]{display:none!important}
 .ac-btn-perigo{background:var(--os-red)!important;border-color:var(--os-red)!important;color:#fff!important}
 
 /* ---------- Celular ---------- */
+/* ---------- Celular: jeito de iPhone (21/12/2026) ---------- */
+@media (max-width:759px){
+  /* Alvos de toque de 44 px */
+  .ac-topo{padding:6px 8px}
+  .ac-topo-btn{width:44px;height:44px}
+  .ac-eu{min-height:40px}
+  .ac-mais{width:40px;height:40px}
+  .ac-acao{min-height:40px;padding:8px 10px}
+  .ac-aba{padding:15px 8px}
+  .ac-compor-foto{width:42px;height:42px}
+  .ac-rolo{padding-bottom:env(safe-area-inset-bottom)}
+  /* Menus viram folhas que sobem de baixo, com o fundo escurecido */
+  .ac:has(.ac-pop)::after{content:"";position:absolute;inset:0;z-index:25;background:rgba(0,0,0,.42);animation:ac-veu .2s ease both}
+  .ac:has(.ac-pop--trocar) .ac-topo{z-index:40}
+  .ac-pop--trocar,.ac-pop--menu{position:fixed;left:8px!important;right:8px;top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom));min-width:0;max-width:none;max-height:70vh;overflow:auto;padding:8px;border-radius:22px;z-index:41;animation:ac-folha .32s cubic-bezier(.22,1,.36,1) both}
+  .ac-pop button{min-height:48px;font-size:16px}
+  .ac-pop-eu{min-height:60px}
+  /* Diálogos e enquadrador respeitam a barra de baixo do iPhone */
+  .enq-caixa{padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+  .enq-acoes .os-btn{flex:1;height:46px}
+  .enq-btn{width:42px;height:42px}
+  .enq-zoom{height:32px}
+  /* "Deixar de seguir" não fica preso no toque */
+  .ac-seguindo:hover span{display:inline}
+  .ac-seguindo:hover::after{content:none}
+}
+@keyframes ac-folha{from{transform:translateY(110%)}to{transform:none}}
+@keyframes ac-veu{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.ac-pop--trocar,.ac-pop--menu,.ac:has(.ac-pop)::after{animation:none}}
+html[data-motion="reduce"] .ac-pop--trocar,html[data-motion="reduce"] .ac-pop--menu,html[data-motion="reduce"] .ac:has(.ac-pop)::after{animation:none}
+
 @media (max-width:560px){
   .ac-post{padding:10px 12px}
   .ac-texto{font-size:15.5px}
