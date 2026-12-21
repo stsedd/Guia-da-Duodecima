@@ -824,7 +824,8 @@ html[data-motion="reduce"] .os-reader .content .os-reveal{opacity:1;transform:no
 .nt-fixa-topo button:hover{opacity:1;background:rgba(0,0,0,.1)}
 .nt-fixa-topo button:focus-visible{outline:2px solid currentColor;opacity:1}
 .nt-fixa-topo .os-svg{width:14px;height:14px}
-.nt-fixa-titulo{flex:1;min-width:0;height:22px;margin:0 4px;padding:0 6px;border:0;border-radius:5px;background:transparent;color:inherit;font:700 12.5px/22px var(--os-font-ui);text-overflow:ellipsis;cursor:text}
+.nt-fixa-titulo{flex:1;min-width:0;height:22px;margin:0 4px;padding:0 6px;border:0;border-radius:5px;background:transparent;color:inherit;font:700 12.5px/22px var(--os-font-ui);text-overflow:ellipsis;cursor:grab}
+.nt-fixa-titulo:focus{cursor:text}
 .nt-fixa-titulo::placeholder{color:inherit;opacity:.45;font-weight:600}
 .nt-fixa-titulo:hover{background:rgba(0,0,0,.06)}
 .nt-fixa-titulo:focus{outline:none;background:rgba(0,0,0,.1)}

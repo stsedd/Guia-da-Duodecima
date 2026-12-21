@@ -191,19 +191,32 @@
       if (!el) return;
       el.style.zIndex = String(++ordem);
       const topo = e.target.closest('.nt-fixa-topo');
-      if (!topo || e.target.closest('button, input') || e.button !== 0) return;
+      if (!topo || e.target.closest('button') || e.button !== 0) return;
+      // O título ocupa quase toda a barra (21/12/2026): ele também arrasta a nota.
+      // Um clique sem mexer o mouse entra no título para editar; com ele em edição, o arraste fica de fora.
+      const campo = e.target.closest('input');
+      if (campo && document.activeElement === campo) return;
       const n = nota(el.dataset.id);
       if (!n?.fixa) return;
       e.preventDefault();
       topo.setPointerCapture(e.pointerId);
       const x0 = e.clientX - el.offsetLeft, y0 = e.clientY - el.offsetTop;
-      el.classList.add('is-arrastando');
+      const cx = e.clientX, cy = e.clientY;
+      let moveu = false;
       const mover = ev => {
+        if (!moveu) {
+          if (Math.hypot(ev.clientX - cx, ev.clientY - cy) < 4) return;
+          moveu = true; el.classList.add('is-arrastando');
+        }
         const f = limitar({ ...n.fixa, x: ev.clientX - x0, y: ev.clientY - y0 });
         el.style.left = f.x + 'px'; el.style.top = f.y + 'px';
         n.fixa.x = f.x; n.fixa.y = f.y;
       };
-      const soltar = () => { el.classList.remove('is-arrastando'); topo.removeEventListener('pointermove', mover); topo.removeEventListener('pointerup', soltar); topo.removeEventListener('pointercancel', soltar); salvar(true); };
+      const soltar = ev => {
+        el.classList.remove('is-arrastando'); topo.removeEventListener('pointermove', mover); topo.removeEventListener('pointerup', soltar); topo.removeEventListener('pointercancel', soltar);
+        if (moveu) { salvar(true); return; }
+        if (campo && ev.type === 'pointerup') { campo.focus(); const fim = campo.value.length; campo.setSelectionRange(fim, fim); }
+      };
       topo.addEventListener('pointermove', mover);
       topo.addEventListener('pointerup', soltar);
       topo.addEventListener('pointercancel', soltar);
