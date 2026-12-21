@@ -447,9 +447,9 @@
           ? `<button type="button" class="os-btn" data-a="bloquear" data-id="${esc(a.id)}" data-v="0">Desbloquear</button>`
           : `<button type="button" class="os-btn ${a.eu_sigo ? 'os-btn--ghost ac-seguindo' : 'os-btn--primary'}" data-a="seguir" data-id="${esc(a.id)}" data-v="${a.eu_sigo ? 0 : 1}">${a.eu_sigo ? '<span>Seguindo</span>' : 'Seguir'}</button>`;
       return `<section class="ac-perfil">
-          <div class="ac-capa${meu && !a.capa ? ' is-vazia' : ''}">${a.capa ? `<img data-foto="${esc(a.capa)}" alt="">` : ''}${meu ? `<button type="button" class="ac-edit-capa-btn" data-a="foto-perfil" data-uso="capa" data-id="${esc(a.id)}">${ic('foto')}${a.capa ? 'Trocar capa' : 'Pôr capa'}</button>` : ''}</div>
+          <div class="ac-capa${meu && !a.capa ? ' is-vazia' : ''}">${a.capa ? `<img data-foto="${esc(a.capa)}" alt="">` : ''}${meu ? `<button type="button" class="ac-edit-capa-btn" data-a="foto-menu" data-uso="capa" data-id="${esc(a.id)}"${a.capa ? ' aria-haspopup="menu"' : ''}>${ic('foto')}${a.capa ? 'Editar capa' : 'Pôr capa'}</button>` : ''}</div>
           <div class="ac-perfil-topo">
-            ${meu ? `<button type="button" class="ac-edit-av ac-perfil-av" data-a="foto-perfil" data-uso="avatar" data-id="${esc(a.id)}" aria-label="Trocar foto de perfil" title="Trocar foto de perfil">${avatar(a, 'ac-av--g')}<span>${ic('foto')}</span></button>` : avatar(a, 'ac-av--g')}
+            ${meu ? `<button type="button" class="ac-edit-av ac-perfil-av" data-a="foto-menu" data-uso="avatar" data-id="${esc(a.id)}" aria-label="${a.avatar ? 'Editar foto de perfil' : 'Pôr foto de perfil'}" title="${a.avatar ? 'Editar foto de perfil' : 'Pôr foto de perfil'}">${avatar(a, 'ac-av--g')}<span>${ic('foto')}</span></button>` : avatar(a, 'ac-av--g')}
             <div class="ac-perfil-botoes">${meu ? '' : `<button type="button" class="ac-topo-btn" data-a="menu-perfil" data-id="${esc(a.id)}" aria-label="Mais opções">${ic('mais')}</button>`}${botao}</div>
           </div>
           <h2 class="ac-perfil-nome">${esc(a.nome)}${nomeOficial(a)}</h2>
@@ -488,8 +488,8 @@
       const trava = p && !p.oficial && p.arroba_trocado_em && (Date.now() - new Date(p.arroba_trocado_em).getTime()) < 30 * 864e5;
       return `<form class="ac-pagina ac-form" data-form="perfil">
         ${p ? `<div class="ac-edit-capa"><div class="ac-capa">${p.capa ? `<img data-foto="${esc(p.capa)}" alt="">` : ''}</div>
-          <button type="button" class="ac-edit-capa-btn" data-a="foto-perfil" data-uso="capa">${ic('foto')}Trocar capa</button>
-          <button type="button" class="ac-edit-av" data-a="foto-perfil" data-uso="avatar" aria-label="Trocar foto de perfil">${avatar(p, 'ac-av--g')}<span>${ic('foto')}</span></button></div>`
+          <button type="button" class="ac-edit-capa-btn" data-a="foto-menu" data-uso="capa" data-id="${esc(p.id)}">${ic('foto')}${p.capa ? 'Editar capa' : 'Pôr capa'}</button>
+          <button type="button" class="ac-edit-av" data-a="foto-menu" data-uso="avatar" data-id="${esc(p.id)}" aria-label="${p.avatar ? 'Editar foto de perfil' : 'Pôr foto de perfil'}">${avatar(p, 'ac-av--g')}<span>${ic('foto')}</span></button></div>`
           : '<p class="ac-explica">A foto de perfil e a capa ficam liberadas logo depois de criar.</p>'}
         <label class="on-field"><span>@ (de 2 a 16 letras ou números)</span>
           <input name="arroba" required minlength="2" maxlength="16" pattern="@?[A-Za-z0-9]{2,16}" value="${esc(p?.arroba || '')}" autocomplete="off" spellcheck="false" ${p?.oficial && !X.acesso?.dono ? 'readonly' : ''}></label>
@@ -604,12 +604,17 @@
                               : `<button type="button" role="menuitem" data-a="bloquear" data-id="${esc(a.id)}" data-v="1">Bloquear @${esc(a.arroba)}</button>`);
         if (X.acesso?.dono) itens.push(`<button type="button" role="menuitem" data-a="quem" data-id="${esc(a.id)}">De quem é este perfil?</button>`);
       }
+      if (m.tipo === 'foto') {
+        const capa = m.uso === 'capa';
+        itens.push(`<button type="button" role="menuitem" data-a="foto-perfil" data-uso="${m.uso}" data-id="${esc(m.id)}">${ic('foto')}${capa ? 'Trocar capa' : 'Trocar foto'}</button>`);
+        itens.push(`<button type="button" role="menuitem" class="ac-perigo" data-a="tirar-midia" data-uso="${m.uso}" data-id="${esc(m.id)}">${ic('x')}${capa ? 'Tirar capa' : 'Tirar foto'}</button>`);
+      }
       if (!itens.length) return '';
       return `<div class="ac-pop ac-pop--menu" role="menu" style="top:${m.y}px;left:${m.x}px">${itens.join('')}</div>`;
     }
-    function abrirMenu(tipo, id, botao) {
+    function abrirMenu(tipo, id, botao, extra = {}) {
       const r = botao.getBoundingClientRect(), b = body.getBoundingClientRect();
-      X.menu = { tipo, id, x: Math.max(8, Math.min(r.right - b.left - 220, b.width - 228)), y: r.bottom - b.top + 4 };
+      X.menu = { ...extra, tipo, id, x: Math.max(8, Math.min(r.right - b.left - 220, b.width - 228)), y: r.bottom - b.top + 4 };
       render();
       $('.ac-pop--menu [role="menuitem"]', body)?.focus();
     }
@@ -780,7 +785,25 @@
       'tirar-foto': el => { const r = X[el.dataset.qual]; const f = r.fotos.splice(Number(el.dataset.i), 1)[0]; if (f?.url && !f.id) URL.revokeObjectURL(f.url); render(); },
       'menu-post': el => abrirMenu('post', Number(el.dataset.id), el),
       'menu-perfil': el => abrirMenu('perfil', el.dataset.id, el),
-      'foto-perfil': el => trocarFotoPerfil(el.dataset.uso, el.dataset.id),
+      'foto-perfil': el => { X.menu = null; trocarFotoPerfil(el.dataset.uso, el.dataset.id); },
+      // Com foto (ou capa) já posta, abre o menu Trocar / Tirar; sem, vai direto escolher a imagem.
+      'foto-menu': el => {
+        const p = X.perfis.find(q => q.id === el.dataset.id);
+        const tem = el.dataset.uso === 'capa' ? p?.capa : p?.avatar;
+        if (!tem) return trocarFotoPerfil(el.dataset.uso, el.dataset.id);
+        abrirMenu('foto', el.dataset.id, el, { uso: el.dataset.uso });
+      },
+      async 'tirar-midia'(el) {
+        const id = el.dataset.id, capa = el.dataset.uso === 'capa';
+        X.menu = null;
+        try {
+          await rpc('acta_tirar_midia', { perfil: id, uso: el.dataset.uso });
+          await carregarPerfis();
+          if (X.alvo?.id === id) { if (capa) X.alvo.capa = null; else X.alvo.avatar = null; }
+          toast(capa ? 'Capa removida.' : 'Foto de perfil removida.');
+        } catch (err) { toast(msgErro(err)); }
+        render();
+      },
       async curtir(el) {
         const id = Number(el.dataset.id), p = acharPost(id);
         if (!p) return;
