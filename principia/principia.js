@@ -114,6 +114,8 @@
     tenda: '<path d="M3 19.5 12 5l9 14.5z"/><path d="M12 5v3M9.2 19.5 12 14l2.8 5.5"/>',
     // Trilha de habilidades (Kits Divinos, prévia dos Donos).
     trilha: '<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="18" cy="18" r="2"/><path d="M6 16V9a3 3 0 0 1 3-3h7M8 18h8"/>',
+    // Acta Diurna (21/12/2026): o mural de Roma, um códice com linhas.
+    acta: '<path d="M6.5 4.5h10a2 2 0 0 1 2 2v13h-10a2 2 0 0 1-2-2z"/><path d="M6.5 17.5a2 2 0 0 1 2-2h10M10 8.5h5.5M10 11.5h5.5"/>',
     // Pena (Notae): diferente do documento do Leia-me.
     quill: '<path d="M19.5 4.5C12.8 5 8.2 9.6 7 16.6L5.5 20"/><path d="M7.1 16.2c5-.4 9.3-4.6 10.6-9.6"/><path d="M10.3 12.6h4.2"/>'
   };
@@ -146,6 +148,8 @@
     mapa: { kind: 'menu', menu: 'mapas', title: 'Mapas', route: EST ? ['casa-do-lobo', 'mapa-acampamento'] : ['roma', 'mapa-acampamento'], art: ICON('mapa'), tilt: -2 },
     minhaficha: { kind: 'win', win: 'ficha', title: 'Minhas Fichas', short: 'Ficha', art: ICON('ficha'), tilt: -2 },
     imessage: { kind: 'win', win: 'imessage', title: 'iMessage', custom: 'phone', glyph: 'phone', tilt: -2 },
+    // Acta Diurna: o ícone só aparece com a classe on-acta (o banco decide quem entra; ver principia-acta.js).
+    acta: { kind: 'win', win: 'acta', title: 'Acta Diurna', short: 'Acta', glyph: 'acta', tilt: 2 },
     notes: { kind: 'win', win: 'notes', title: 'Notae · Bloco de notas', short: 'Notae', glyph: 'quill', tilt: 0 },
     leiame: { kind: 'win', win: 'leiame', title: 'Leia-me', glyph: 'note', tilt: -3 },
     prefs: { kind: 'win', win: 'prefs', title: 'Preferências', short: 'Ajustes', glyph: 'gear', tilt: 2 },
@@ -194,14 +198,14 @@
 
   function renderShell() {
     // Esquerda: os arquivos do Guia e os apps de uso do jogador; direita: utilitários.
-    $('#osIconsLeft').innerHTML = [...PAGES, 'imessage', 'minhaficha'].map((k, i) => iconHTML(k, i)).join('');
+    $('#osIconsLeft').innerHTML = [...PAGES, 'imessage', 'acta', 'minhaficha'].map((k, i) => iconHTML(k, i)).join('');
     $('#osIconsRight').innerHTML = ['tabularium', 'notes', 'famae', 'mapa', 'papel', 'contubernium', 'praetorium'].map((k, i) => iconHTML(k, i + 2)).join('');
     // Tela inicial do celular (11/12/2026): apps agrupados por uso, em vez de 20 ícones de mesmo peso.
     // Nenhum app saiu: o que não está num grupo vai para "Ferramentas".
     const REGRAS = ['personagem', 'combate', 'magia', 'deuses', 'crafting', 'familiares', 'cursus', 'extras', 'sistema', 'roma'];
-    const ROMA = ['roma-hoje', 'casa-do-lobo', 'domus', 'mapa'];
+    const ROMA = ['roma-hoje', 'casa-do-lobo', 'domus', 'mapa', 'acta'];
     const regras = REGRAS.filter(k => PAGES.includes(k));
-    const roma = ROMA.filter(k => k === 'mapa' || PAGES.includes(k));
+    const roma = ROMA.filter(k => k === 'mapa' || k === 'acta' || PAGES.includes(k));
     const resto = PAGES.filter(k => !regras.includes(k) && !roma.includes(k));
     const grupos = [['Regras e sistema', regras], ['Roma e comunidade', roma], ['Ferramentas', [...resto, 'tabularium', 'notes', 'contubernium', 'conta', 'prefs', 'papel', 'praetorium']]];
     let n = 0;
@@ -214,7 +218,7 @@
       casa.addEventListener('scroll', () => html.classList.toggle('home-rolada', casa.scrollTop > 24), { passive: true });
     }
     $('#osReaderTabs').innerHTML = PAGES.map(k => `<button class="os-reader-tab" type="button" data-app="${k}" title="${esc(appTitle(k))}">${miniArt(k)}<span>${esc(shortTitle(k))}</span></button>`).join('');
-    $('#osSpotApps').innerHTML = [...PAGES, 'minhaficha', 'famae', 'conta', 'tabularium', 'mapa', 'imessage', 'leiame', 'notes', 'papel', 'contubernium', 'praetorium'].map(k => APPS[k].kind === 'external'
+    $('#osSpotApps').innerHTML = [...PAGES, 'minhaficha', 'famae', 'conta', 'tabularium', 'mapa', 'imessage', 'acta', 'leiame', 'notes', 'papel', 'contubernium', 'praetorium'].map(k => APPS[k].kind === 'external'
       ? `<a class="os-spot-app" href="${APPS[k].href}" target="_blank" rel="noopener noreferrer" data-app="${k}">${miniArt(k)}${esc(appTitle(k))}<span class="os-spot-ext">↗</span></a>`
       : `<button class="os-spot-app" type="button" data-app="${k}">${miniArt(k)}${esc(appTitle(k))}</button>`).join('');
     paintBadges();
@@ -341,7 +345,7 @@
   const WM = (() => {
     const wins = {};
     let z = 200;
-    const MIN = { reader: [640, 460], tabularium: [520, 380], leiame: [380, 320], prefs: [380, 380], papel: [360, 360], sobre: [340, 360], viewer: [320, 260], ficha: [420, 480], conta: [360, 400], famae: [380, 420], praetorium: [560, 440], notes: [460, 360], imessage: [380, 420], contubernium: [420, 460] };
+    const MIN = { reader: [640, 460], tabularium: [520, 380], leiame: [380, 320], prefs: [380, 380], papel: [360, 360], sobre: [340, 360], viewer: [320, 260], ficha: [420, 480], conta: [360, 400], famae: [380, 420], praetorium: [560, 440], notes: [460, 360], imessage: [380, 420], acta: [360, 440], contubernium: [420, 460] };
     let saved = {};
     try { saved = JSON.parse(store.get('principia_wins', '{}')) || {}; } catch { saved = {}; }
     const barH = () => isMobile() ? 0 : ($('#osBar')?.offsetHeight || 40);
@@ -362,7 +366,7 @@
         const w = Math.min(1300, vw - 236);
         return { x: Math.round((vw - w) / 2), y: bar + g, w, h: vh - bar - g * 2 };
       }
-      const sizes = { tabularium: [920, 620], leiame: [580, 640], prefs: [520, 640], papel: [720, 620], sobre: [420, 560], ficha: [1240, 900], conta: [560, 760], famae: [760, 800], praetorium: [1080, 820], notes: [780, 560], imessage: [960, 680], contubernium: [1180, 800], viewer: [Math.min(1100, vw * .82), Math.min(860, (vh - bar) * .88)] };
+      const sizes = { tabularium: [920, 620], leiame: [580, 640], prefs: [520, 640], papel: [720, 620], sobre: [420, 560], ficha: [1240, 900], conta: [560, 760], famae: [760, 800], praetorium: [1080, 820], notes: [780, 560], imessage: [960, 680], acta: [720, 860], contubernium: [1180, 800], viewer: [Math.min(1100, vw * .82), Math.min(860, (vh - bar) * .88)] };
       const shift = { tabularium: 26, leiame: 70, prefs: 110, sobre: 0, viewer: 0, ficha: 0, conta: -60, famae: 40, praetorium: 0 }[id] || 0;
       const [w0, h0] = sizes[id] || [620, 480];
       const w = Math.round(Math.min(w0, vw - g * 2)), h = Math.round(Math.min(h0, vh - bar - g * 2));
@@ -760,7 +764,7 @@
   }
 
   const minimizedPages = new Map();
-  const windowLabel = w => w.label ? String(typeof w.label === 'function' ? w.label() : w.label) : w.id === 'reader' ? (appTitle(currentKey || HOME)) : ({tabularium:'Tabularium', notes:'Notae', ficha:'Minhas Fichas', prefs:'Preferências', papel:'Papel de parede', leiame:'Leia-me', sobre:'Sobre', viewer:'Imagem', conta:'Minha Conta', famae:'Tabula Famae', praetorium:'Praetorium', imessage:'iMessage', contubernium:'Mesa'}[w.id] || w.id);
+  const windowLabel = w => w.label ? String(typeof w.label === 'function' ? w.label() : w.label) : w.id === 'reader' ? (appTitle(currentKey || HOME)) : ({tabularium:'Tabularium', notes:'Notae', ficha:'Minhas Fichas', prefs:'Preferências', papel:'Papel de parede', leiame:'Leia-me', sobre:'Sobre', viewer:'Imagem', conta:'Minha Conta', famae:'Tabula Famae', praetorium:'Praetorium', acta:'Acta Diurna', imessage:'iMessage', contubernium:'Mesa'}[w.id] || w.id);
   // Minimizadas aparecem na barra de cima pelo nome e ícone, como uma barra de tarefas;
   // as que não cabem ficam no "+N", que abre a lista completa.
   const appDaJanela = id => Object.keys(APPS).find(k => APPS[k].kind === 'win' && APPS[k].win === id) || null;
@@ -1450,7 +1454,7 @@
     return openPage(key, anchor);
   }
 
-  for (const id of ['tabularium', 'leiame', 'prefs', 'papel', 'sobre', 'viewer', 'ficha', 'conta', 'famae', 'praetorium', 'notes', 'imessage', 'contubernium']) {
+  for (const id of ['tabularium', 'leiame', 'prefs', 'papel', 'sobre', 'viewer', 'ficha', 'conta', 'famae', 'praetorium', 'notes', 'imessage', 'acta', 'contubernium']) {
     const w = WM.get(id);
     if (!w) continue;
     w.onState = () => updateRunning();
