@@ -51,7 +51,21 @@
       if (!f) return;
       const banner = el.dataset.campo === 'bannerUrl';
       try {
-        const url = await FG.imagem(f, banner ? 1800 : 640, banner ? 900 : 640, 0.84);
+        // Enquadrador (21/12/2026): antes de salvar, a pessoa arrasta e aproxima a imagem na moldura.
+        // A capa usa a proporção da capa desta janela, então o que se enquadra é o que aparece.
+        const GE = window.GUIA_ENQUADRADOR;
+        let url;
+        if (GE) {
+          const capaEl = FG.janelaAtual?.()?.win?.querySelector('.fg-capa');
+          const r = capaEl?.getBoundingClientRect?.();
+          const prop = banner ? (r && r.width && r.height ? r.width / r.height : 4.5) : 1;
+          const saiu = await GE.abrir(f, banner
+            ? { titulo: 'Capa da ficha', proporcao: prop, saida: 1800, limite: 600 * 1024 }
+            : { titulo: 'Retrato', proporcao: 1, redondo: true, saida: 640, limite: 250 * 1024 });
+          el.value = '';
+          if (!saiu) return;
+          url = await new Promise((ok, erro) => { const lr = new FileReader(); lr.onload = () => ok(lr.result); lr.onerror = () => erro(new Error('Não consegui ler a imagem enquadrada. Tente de novo.')); lr.readAsDataURL(saiu.blob); });
+        } else url = await FG.imagem(f, banner ? 1800 : 640, banner ? 900 : 640, 0.84);
         const h = S.M.state.history;
         h[el.dataset.campo] = url;
         if (banner) { h.bannerPositionX = 50; h.bannerPositionY = 50; h.bannerScale = 100; }
