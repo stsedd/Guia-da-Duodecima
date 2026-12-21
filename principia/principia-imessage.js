@@ -389,7 +389,7 @@
       const acoes = !comAcoes ? '' : [
         msg.querySelector('[data-im="responder"]') ? `<button type="button" data-im="responder" data-id="${id}">Responder</button>` : '',
         msg.querySelector('[data-im="figp-salvar"]') ? `<button type="button" data-im="figp-salvar" data-fig="${esc(msg.querySelector('[data-im="figp-salvar"]').dataset.fig)}">Salvar figurinha</button>` : '',
-        texto && !texto.startsWith('⟦') && navigator.clipboard ? `<button type="button" data-im="copiar" data-id="${id}">Copiar texto</button>` : '',
+        texto && !texto.startsWith('⟦') ? `<button type="button" data-im="copiar" data-id="${id}">Copiar texto</button>` : '',
         podeEditar(m) ? `<button type="button" data-im="editar-msg" data-id="${id}">Editar</button>` : '',
         M.modo === 'perfil' && m && !m.apagada && m.tipo !== 'sistema' ? `<button type="button" data-im="fixar-msg" data-id="${id}" data-fixar="${msgFixada(id) ? '0' : '1'}">${msgFixada(id) ? 'Desafixar mensagem' : 'Fixar mensagem'}</button>` : '',
         msg.querySelector('[data-im="apagar"]') ? `<button type="button" class="is-perigo" data-im="apagar" data-id="${id}">Apagar para todos</button>` : ''
@@ -767,7 +767,7 @@
         <section class="im-chave">
           <h3>Chave de acesso</h3>
           <p>Passe esta chave em on para quem pode falar com ${esc(p.nome)}. Quem adicionar a chave aparece nas suas conversas.</p>
-          <div class="im-chave-linha"><code>${esc(p.chave)}</code><button class="os-btn" type="button" data-im="copiar">Copiar</button></div>
+          <div class="im-chave-linha"><code>${esc(p.chave)}</code><button class="os-btn" type="button" data-im="copiar-chave">Copiar</button></div>
           <details class="im-chave-trocar"><summary>A chave vazou?</summary>
             <p>Gere uma chave nova: a antiga para de funcionar na hora. Quem já está nas suas conversas continua lá.</p>
             <button class="os-btn on-btn-danger" type="button" data-im="nova-chave">Gerar chave nova</button>
@@ -2074,6 +2074,22 @@
       carregarConversas().then(render).catch(err => toast(msgErro(err)));
     }
     const marcados = form => $$('input[name="membro"]:checked', form).map(i => i.value);
+    /* Copiar (21/12/2026): o botão da chave caía no "copiar" das mensagens e copiava um texto vazio.
+       Agora cada um tem o seu, e quando a área de transferência moderna falha (iPhone antigo, aba sem
+       permissão) entra o jeito clássico, com um campo escondido. */
+    async function copiarTexto(t) {
+      if (!t) return false;
+      try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(t); return true; } } catch {}
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = t; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+        document.body.appendChild(ta);
+        ta.focus(); ta.select(); ta.setSelectionRange(0, t.length);
+        const ok = document.execCommand('copy');
+        ta.remove();
+        return ok;
+      } catch { return false; }
+    }
 
     body.addEventListener('click', async e => {
       const b = e.target.closest('[data-im]');
@@ -2099,7 +2115,7 @@
         if (b.closest('.im-reagir-barra') && act !== 'reacao') fecharBarra();
         if (act === 'copiar') {
           const m = M.msgs.find(x => x.id === Number(id));
-          try { await navigator.clipboard.writeText(semResposta(m?.texto || '').trim()); toast('Texto copiado.'); } catch { toast('Não deu para copiar neste navegador.'); }
+          toast(await copiarTexto(semResposta(m?.texto || '').trim()) ? 'Texto copiado.' : 'Não deu para copiar neste navegador.');
           return;
         }
         if (act === 'responder') return responderA(Number(id));
@@ -2153,10 +2169,15 @@
         if (act === 'tirar-foto') { if (confirm('Remover a foto de perfil?')) await tirarFoto(); return; }
         if (act === 'adicionar') { M.tela = 'adicionar'; return render(); }
         if (act === 'perfil') { M.tela = 'perfil'; return render(); }
-        if (act === 'copiar') {
+        if (act === 'copiar-chave') {
           const k = perfilAtual()?.chave || '';
-          try { await navigator.clipboard.writeText(k); toast('Chave copiada.'); }
-          catch { toast('Chave: ' + k); }
+          if (await copiarTexto(k)) toast('Chave copiada.');
+          else {
+            // Sem acesso à área de transferência: deixa a chave selecionada para copiar à mão.
+            const code = $('.im-chave code', body);
+            if (code) { const r = document.createRange(); r.selectNodeContents(code); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }
+            toast('Chave selecionada: toque e segure para copiar.');
+          }
           return;
         }
         if (act === 'nova-chave') {

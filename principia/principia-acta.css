@@ -280,6 +280,37 @@ html:not(.on-acta) [data-app="acta"]{display:none!important}
 .ac-btn-perigo{background:var(--os-red)!important;border-color:var(--os-red)!important;color:#fff!important}
 
 /* ---------- Celular ---------- */
+/* ---------- Celular: jeito de iPhone (21/12/2026) ---------- */
+@media (max-width:759px){
+  /* Alvos de toque de 44 px */
+  .ac-topo{padding:6px 8px}
+  .ac-topo-btn{width:44px;height:44px}
+  .ac-eu{min-height:40px}
+  .ac-mais{width:40px;height:40px}
+  .ac-acao{min-height:40px;padding:8px 10px}
+  .ac-aba{padding:15px 8px}
+  .ac-compor-foto{width:42px;height:42px}
+  .ac-rolo{padding-bottom:env(safe-area-inset-bottom)}
+  /* Menus viram folhas que sobem de baixo, com o fundo escurecido */
+  .ac:has(.ac-pop)::after{content:"";position:absolute;inset:0;z-index:25;background:rgba(0,0,0,.42);animation:ac-veu .2s ease both}
+  .ac:has(.ac-pop--trocar) .ac-topo{z-index:40}
+  .ac-pop--trocar,.ac-pop--menu{position:fixed;left:8px!important;right:8px;top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom));min-width:0;max-width:none;max-height:70vh;overflow:auto;padding:8px;border-radius:22px;z-index:41;animation:ac-folha .32s cubic-bezier(.22,1,.36,1) both}
+  .ac-pop button{min-height:48px;font-size:16px}
+  .ac-pop-eu{min-height:60px}
+  /* Diálogos e enquadrador respeitam a barra de baixo do iPhone */
+  .enq-caixa{padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+  .enq-acoes .os-btn{flex:1;height:46px}
+  .enq-btn{width:42px;height:42px}
+  .enq-zoom{height:32px}
+  /* "Deixar de seguir" não fica preso no toque */
+  .ac-seguindo:hover span{display:inline}
+  .ac-seguindo:hover::after{content:none}
+}
+@keyframes ac-folha{from{transform:translateY(110%)}to{transform:none}}
+@keyframes ac-veu{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.ac-pop--trocar,.ac-pop--menu,.ac:has(.ac-pop)::after{animation:none}}
+html[data-motion="reduce"] .ac-pop--trocar,html[data-motion="reduce"] .ac-pop--menu,html[data-motion="reduce"] .ac:has(.ac-pop)::after{animation:none}
+
 @media (max-width:560px){
   .ac-post{padding:10px 12px}
   .ac-texto{font-size:15.5px}
