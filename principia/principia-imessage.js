@@ -1096,8 +1096,16 @@
       if (!blob) throw new Error('Não consegui preparar a foto.');
       return blob;
     }
-    async function enviarFoto(arquivo, dono) {
-      const blob = await prepararFoto(arquivo);
+    // Enquadrador (21/12/2026): a pessoa arrasta e aproxima a foto num círculo antes de enviar.
+    // null = cancelou; sem o enquadrador carregado, segue o recorte automático no centro.
+    async function enquadrarFoto(arquivo, titulo) {
+      const GE = window.GUIA_ENQUADRADOR;
+      if (!GE) return undefined;
+      const r = await GE.abrir(arquivo, { titulo, proporcao: 1, redondo: true, saida: 720, limite: 290 * 1024 });
+      return r ? r.blob : null;
+    }
+    async function enviarFoto(arquivo, dono, pronta) {
+      const blob = pronta || await prepararFoto(arquivo);
       const ext = blob.type === 'image/webp' ? 'webp' : 'jpg';
       const caminho = `${uid()}/${dono}-${Date.now()}.${ext}`;
       const { error } = await sb().storage.from('imsg-fotos').upload(caminho, blob, { contentType: blob.type, cacheControl: '31536000', upsert: false });
@@ -1109,10 +1117,12 @@
     async function trocarFoto(arquivo) {
       const p = perfilAtual();
       if (!p || M.enviandoFoto) return;
+      const pronta = await enquadrarFoto(arquivo, 'Foto de perfil');
+      if (pronta === null) return;
       M.enviandoFoto = true;
       renderMain();
       try {
-        const caminho = await enviarFoto(arquivo, p.id);
+        const caminho = await enviarFoto(arquivo, p.id, pronta);
         apagarFotoAntiga(await rpc('imsg_definir_foto', { perfil: p.id, caminho }));
         p.foto = caminho;
         toast('Foto de perfil atualizada.');
@@ -1131,10 +1141,12 @@
     async function trocarFotoGrupo(arquivo) {
       const g = grupoAtual();
       if (!g || M.enviandoFoto) return;
+      const pronta = await enquadrarFoto(arquivo, 'Foto do grupo');
+      if (pronta === null) return;
       M.enviandoFoto = true;
       renderContato($('.im-main', body));
       try {
-        const caminho = await enviarFoto(arquivo, g.id);
+        const caminho = await enviarFoto(arquivo, g.id, pronta);
         apagarFotoAntiga(await rpc('imsg_grupo_definir_foto', { grupo: g.id, perfil: M.perfil, caminho }));
         g.foto = caminho;
         if (M.grupoDet) M.grupoDet.foto = caminho;

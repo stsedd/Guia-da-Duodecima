@@ -11,7 +11,7 @@
      null = a pessoa cancelou. O resultado já sai recortado e comprimido (WebP, ou JPEG se o navegador não
      gerar WebP).
 
-   Usado pela Acta Diurna (foto de perfil e capa) e pela Ficha (retrato e capa, desde 21/12/2026).
+   Usado pela Acta Diurna (foto de perfil e capa) pela Ficha (retrato e capa) e pelo iMessage (foto de perfil e do grupo), desde 21/12/2026.
    ========================================================================== */
 (() => {
   'use strict';
