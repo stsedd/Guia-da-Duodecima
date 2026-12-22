@@ -56,7 +56,7 @@
       tela.innerHTML = `
         <div class="enq-caixa">
           <header class="enq-topo"><b>${esc(o.titulo || 'Enquadrar imagem')}</b><small>Arraste para posicionar. Use a rodinha, a pinça ou o controle para aproximar.</small></header>
-          <div class="enq-palco${o.redondo ? ' is-redondo' : ''}" style="aspect-ratio:${proporcao};width:min(100%, ${o.redondo ? '360px, ' : ''}calc(58vh * ${proporcao}))" tabindex="0" aria-label="Moldura: arraste a imagem ou use as setas">
+          <div class="enq-palco${o.redondo ? ' is-redondo' : ''}" style="aspect-ratio:${proporcao};width:min(100%, ${o.redondo ? '360px, ' : ''}calc(56dvh * ${proporcao}))" tabindex="0" aria-label="Moldura: arraste a imagem ou use as setas">
             <div class="enq-carregando"><span class="on-spin" aria-hidden="true"></span> Abrindo a imagem…</div>
           </div>
           <div class="enq-controles">
