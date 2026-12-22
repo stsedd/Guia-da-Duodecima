@@ -440,23 +440,25 @@
     function perfilHTML() {
       const a = X.alvo;
       if (!a) return '<div class="ac-carregando"><span class="on-spin" aria-hidden="true"></span></div>';
-      const meu = !!a.meu;
+      // "Meu" aqui é só o perfil que você está usando agora. Outro perfil seu (ou uma conta oficial que você
+      // administra) aparece como qualquer outro, com Seguir: editar fica no "Editar perfil" e no menu do @.
+      const meu = !!a.meu && a.id === X.perfil;
       const botao = meu
         ? `<button type="button" class="os-btn os-btn--ghost" data-a="editar" data-id="${esc(a.id)}">Editar perfil</button>`
         : a.bloqueei
           ? `<button type="button" class="os-btn" data-a="bloquear" data-id="${esc(a.id)}" data-v="0">Desbloquear</button>`
           : `<button type="button" class="os-btn ${a.eu_sigo ? 'os-btn--ghost ac-seguindo' : 'os-btn--primary'}" data-a="seguir" data-id="${esc(a.id)}" data-v="${a.eu_sigo ? 0 : 1}">${a.eu_sigo ? '<span>Seguindo</span>' : 'Seguir'}</button>`;
       return `<section class="ac-perfil">
-          <div class="ac-capa${meu && !a.capa ? ' is-vazia' : ''}">${a.capa ? `<img data-foto="${esc(a.capa)}" alt="">` : ''}${meu ? `<button type="button" class="ac-edit-capa-btn" data-a="foto-menu" data-uso="capa" data-id="${esc(a.id)}"${a.capa ? ' aria-haspopup="menu"' : ''}>${ic('foto')}${a.capa ? 'Editar capa' : 'Pôr capa'}</button>` : ''}</div>
+          <div class="ac-capa">${a.capa ? `<img data-foto="${esc(a.capa)}" alt="">` : ''}</div>
           <div class="ac-perfil-topo">
-            ${meu ? `<button type="button" class="ac-edit-av ac-perfil-av" data-a="foto-menu" data-uso="avatar" data-id="${esc(a.id)}" aria-label="${a.avatar ? 'Editar foto de perfil' : 'Pôr foto de perfil'}" title="${a.avatar ? 'Editar foto de perfil' : 'Pôr foto de perfil'}">${avatar(a, 'ac-av--g')}<span>${ic('foto')}</span></button>` : avatar(a, 'ac-av--g')}
+            ${avatar(a, 'ac-av--g')}
             <div class="ac-perfil-botoes">${meu ? '' : `<button type="button" class="ac-topo-btn" data-a="menu-perfil" data-id="${esc(a.id)}" aria-label="Mais opções">${ic('mais')}</button>`}${botao}</div>
           </div>
           <h2 class="ac-perfil-nome">${esc(a.nome)}${nomeOficial(a)}</h2>
           <div class="ac-perfil-arroba">@${esc(a.arroba)}${a.me_segue ? '<span class="ac-segue-voce">Segue você</span>' : ''}${a.excluido ? '<span class="ac-selo-apagado">Perfil excluído</span>' : ''}</div>
           ${a.bio ? `<p class="ac-perfil-bio">${texto(a.bio)}</p>` : meu ? `<button type="button" class="ac-perfil-bio ac-perfil-sembio" data-a="editar" data-id="${esc(a.id)}">${ic('lapis')}Escreva uma bio para este perfil</button>` : ''}
           <div class="ac-perfil-num"><span><b>${numero(a.n_seguindo)}</b> seguindo</span><span><b>${numero(a.n_seguidores)}</b> seguidores</span><span><b>${numero(a.n_posts)}</b> posts</span></div>
-          ${meu ? `<p class="ac-perfil-segredo">${ic('cadeado')}<span>Este perfil é seu. Só você e os Donos sabem disso.${a.oficial ? '' : a.id === X.perfil ? ' Você está postando com ele agora.' : ''}</span>${a.oficial || a.id === X.perfil ? '' : `<button type="button" class="os-btn os-btn--ghost" data-a="usar" data-id="${esc(a.id)}">Postar com ele</button>`}</p>` : ''}
+          ${meu ? `<p class="ac-perfil-segredo">${ic(a.oficial ? 'oficial' : 'cadeado')}<span>${a.oficial ? `Você está postando como a conta oficial @${esc(a.arroba)}.` : 'Você está postando com este perfil. Só você e os Donos sabem que ele é seu.'}</span></p>` : ''}
         </section>
         <div class="ac-abas" role="tablist">
           ${[['posts', 'Posts'], ['respostas', 'Respostas'], ['midia', 'Mídia']].map(([k, n]) => `<button type="button" role="tab" class="ac-aba${X.alvoAba === k ? ' is-on' : ''}" aria-selected="${X.alvoAba === k}" data-a="aba-perfil" data-v="${k}">${n}</button>`).join('')}
