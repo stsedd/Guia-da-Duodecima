@@ -146,7 +146,7 @@
       let pinca = null;
       palco.addEventListener('pointerdown', e => {
         if (!cv) return;
-        palco.setPointerCapture(e.pointerId);
+        try { palco.setPointerCapture(e.pointerId); } catch {}   // sem captura o arraste segue funcionando dentro da moldura
         pontos.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (pontos.size === 2) {
           const [a, b] = [...pontos.values()];
@@ -168,6 +168,8 @@
         }
       });
       const soltar = e => { pontos.delete(e.pointerId); if (pontos.size < 2) pinca = null; if (!pontos.size) palco.classList.remove('is-arrastando'); };
+      // iPhone: a pinça na moldura aproxima a foto, nunca a página inteira.
+      for (const g of ['gesturestart', 'gesturechange']) palco.addEventListener(g, e => e.preventDefault());
       palco.addEventListener('pointerup', soltar);
       palco.addEventListener('pointercancel', soltar);
       palco.addEventListener('wheel', e => {
