@@ -5,7 +5,8 @@ window.__RES = null;
   const imagem = async (w, h, cor) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = cor; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.fillRect(w / 3, h / 3, w / 3, h / 3); return new File([await new Promise(r => c.toBlob(r, 'image/png'))], 't.png', { type: 'image/png' }); };
   window.__proxArquivo = null; const clk = HTMLInputElement.prototype.click;
   HTMLInputElement.prototype.click = function () { if (this.type === 'file' && window.__proxArquivo) { const dt = new DataTransfer(); dt.items.add(window.__proxArquivo); this.files = dt.files; window.__proxArquivo = null; setTimeout(() => this.dispatchEvent(new Event('change', { bubbles: true })), 10); return; } return clk.call(this); };
-  const usarEnq = async () => { for (let i = 0; i < 40 && !document.querySelector('.enq [data-enq="usar"]:not(:disabled)'); i++) await sl(100); document.querySelector('.enq [data-enq="usar"]')?.click(); for (let i = 0; i < 40 && document.querySelector('.enq'); i++) await sl(100); };
+  const usarEnq = async (nome) => { let i = 0; for (; i < 60 && !document.querySelector('.enq'); i++) await sl(100); const abriu = !!document.querySelector('.enq'); for (i = 0; i < 60 && !document.querySelector('.enq [data-enq="usar"]:not(:disabled)'); i++) await sl(100); const pronto = !!document.querySelector('.enq [data-enq="usar"]:not(:disabled)'); document.querySelector('.enq [data-enq="usar"]')?.click(); for (i = 0; i < 60 && document.querySelector('.enq'); i++) await sl(100); log.push(`  (${nome}: enquadrador abriu=${abriu} pronto=${pronto} fechou=${!document.querySelector('.enq')})`); };
+  const X_PERFIL = () => window.PRINCIPIA.acta.estado.perfil;
   try {
     await window.PRINCIPIA.api.openUtil('acta', null); await sl(1200);
     const b = document.getElementById('actaBody'); const $ = s => b.querySelector(s);
@@ -20,10 +21,10 @@ window.__RES = null;
     const bio = $('textarea[name="bio"]'); bio.focus(); bio.value = 'bio digitada agora'; bio.dispatchEvent(new Event('input', { bubbles: true }));
     window.dispatchEvent(new CustomEvent('duodecima:conta')); window.PRINCIPIA.hooks.acta.open(); await sl(600);
     ok('bio digitada sobrevive ao redesenho', $('textarea[name="bio"]')?.value === 'bio digitada agora');
-    window.__proxArquivo = await imagem(900, 700, '#836'); await clicar('.ac-edit-av', 400); await usarEnq(); await sl(500);
+    window.__proxArquivo = await imagem(900, 700, '#836'); await clicar('.ac-edit-av', 400); await usarEnq('foto'); await sl(500);
     ok('foto de perfil enviada', __ACTA.chamadas.some(c => c.startsWith('upload:avatar')));
     ok('bio continua depois da foto', $('textarea[name="bio"]')?.value === 'bio digitada agora');
-    window.__proxArquivo = await imagem(1600, 600, '#358'); await clicar('.ac-edit-capa-btn', 400); await usarEnq(); await sl(500);
+    window.__proxArquivo = await imagem(1600, 600, '#358'); await clicar('.ac-edit-capa-btn', 400); await usarEnq('capa'); await sl(500);
     ok('capa enviada', __ACTA.chamadas.some(c => c.startsWith('upload:capa')));
     await clicar('[data-a="voltar"]'); if ($('[data-a="voltar"]')) await clicar('[data-a="voltar"]');
     await clicar('[data-a="trocar"]', 300);
@@ -63,6 +64,16 @@ window.__RES = null;
     await clicar(`[data-a="menu-post"][data-id="${pid}"]`, 300); await clicar('[data-a="apagar"]', 500);
     document.querySelector('.enq [type="submit"], .enq .ac-btn-perigo')?.click(); await sl(800);
     ok('apagar post', __ACTA.posts.find(p => p.id === pid).apagado);
+    // Curtir lá embaixo não pode pular para o topo
+    for (let i = 0; i < 14; i++) await window.PRINCIPIA.online.estado.sb.rpc('acta_postar', { como: X_PERFIL(), texto: 'Post de enchimento número ' + i });
+    await clicar('[data-a="aba"][data-v="seguindo"]', 600); await clicar('[data-a="aba"][data-v="todos"]', 900);
+    const rolo = $('.ac-rolo'); rolo.scrollTop = rolo.scrollHeight; await sl(300); const antes = rolo.scrollTop;
+    const posts = [...b.querySelectorAll('[data-a="curtir"]')]; const ultimo = posts[posts.length - 1];
+    ultimo.click(); await sl(900);
+    ok(`curtir lá embaixo mantém a rolagem (antes ${Math.round(antes)}, depois ${Math.round($('.ac-rolo').scrollTop)})`, antes > 200 && Math.abs($('.ac-rolo').scrollTop - antes) < 5);
+    // caixa de post sem contorno quadrado
+    const caixa = $('[data-compor-texto="rascunho"]'); caixa.focus(); const cs = getComputedStyle(caixa);
+    ok(`caixa de post sem contorno (${cs.outlineStyle}, raio ${cs.borderRadius})`, cs.outlineStyle === 'none' && cs.borderRadius === '14px');
     // Esc com o enquadrador aberto não fecha a Acta
     window.__proxArquivo = await imagem(600, 600, '#333'); await clicar('[data-a="trocar"]', 300); await clicar('.ac-pop-eu', 900); await clicar('.ac-perfil-av', 400);
     for (let i = 0; i < 30 && !document.querySelector('.enq'); i++) await sl(100);
