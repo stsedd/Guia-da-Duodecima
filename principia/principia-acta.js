@@ -121,7 +121,7 @@
     function texto(t) {
       return esc(t || '')
         .replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]])/g, '<a href="$1" target="_blank" rel="noopener noreferrer nofollow">$1</a>')
-        .replace(/(^|[^\w/])@([A-Za-z0-9]{2,16})\b/g, '$1<button type="button" class="ac-mencao" data-a="perfil" data-arroba="$2">@$2</button>')
+        .replace(/(^|[^\w/.@])@([A-Za-z0-9]+(?:\.[A-Za-z0-9]+)*)/g, (tudo, antes, a) => a.length >= 2 && a.length <= 16 ? `${antes}<button type="button" class="ac-mencao" data-a="perfil" data-arroba="${a}">@${a}</button>` : tudo)
         .replace(/(^|[^\w&])#([\p{L}\p{N}_]{2,40})/gu, '$1<span class="ac-tag">#$2</span>')
         .replace(/\n/g, '<br>');
     }
@@ -440,23 +440,25 @@
     function perfilHTML() {
       const a = X.alvo;
       if (!a) return '<div class="ac-carregando"><span class="on-spin" aria-hidden="true"></span></div>';
-      const meu = !!a.meu;
+      // "Meu" aqui é só o perfil que você está usando agora. Outro perfil seu (ou uma conta oficial que você
+      // administra) aparece como qualquer outro, com Seguir: editar fica no "Editar perfil" e no menu do @.
+      const meu = !!a.meu && a.id === X.perfil;
       const botao = meu
         ? `<button type="button" class="os-btn os-btn--ghost" data-a="editar" data-id="${esc(a.id)}">Editar perfil</button>`
         : a.bloqueei
           ? `<button type="button" class="os-btn" data-a="bloquear" data-id="${esc(a.id)}" data-v="0">Desbloquear</button>`
           : `<button type="button" class="os-btn ${a.eu_sigo ? 'os-btn--ghost ac-seguindo' : 'os-btn--primary'}" data-a="seguir" data-id="${esc(a.id)}" data-v="${a.eu_sigo ? 0 : 1}">${a.eu_sigo ? '<span>Seguindo</span>' : 'Seguir'}</button>`;
       return `<section class="ac-perfil">
-          <div class="ac-capa${meu && !a.capa ? ' is-vazia' : ''}">${a.capa ? `<img data-foto="${esc(a.capa)}" alt="">` : ''}${meu ? `<button type="button" class="ac-edit-capa-btn" data-a="foto-menu" data-uso="capa" data-id="${esc(a.id)}"${a.capa ? ' aria-haspopup="menu"' : ''}>${ic('foto')}${a.capa ? 'Editar capa' : 'Pôr capa'}</button>` : ''}</div>
+          <div class="ac-capa">${a.capa ? `<img data-foto="${esc(a.capa)}" alt="">` : ''}</div>
           <div class="ac-perfil-topo">
-            ${meu ? `<button type="button" class="ac-edit-av ac-perfil-av" data-a="foto-menu" data-uso="avatar" data-id="${esc(a.id)}" aria-label="${a.avatar ? 'Editar foto de perfil' : 'Pôr foto de perfil'}" title="${a.avatar ? 'Editar foto de perfil' : 'Pôr foto de perfil'}">${avatar(a, 'ac-av--g')}<span>${ic('foto')}</span></button>` : avatar(a, 'ac-av--g')}
+            ${avatar(a, 'ac-av--g')}
             <div class="ac-perfil-botoes">${meu ? '' : `<button type="button" class="ac-topo-btn" data-a="menu-perfil" data-id="${esc(a.id)}" aria-label="Mais opções">${ic('mais')}</button>`}${botao}</div>
           </div>
           <h2 class="ac-perfil-nome">${esc(a.nome)}${nomeOficial(a)}</h2>
           <div class="ac-perfil-arroba">@${esc(a.arroba)}${a.me_segue ? '<span class="ac-segue-voce">Segue você</span>' : ''}${a.excluido ? '<span class="ac-selo-apagado">Perfil excluído</span>' : ''}</div>
           ${a.bio ? `<p class="ac-perfil-bio">${texto(a.bio)}</p>` : meu ? `<button type="button" class="ac-perfil-bio ac-perfil-sembio" data-a="editar" data-id="${esc(a.id)}">${ic('lapis')}Escreva uma bio para este perfil</button>` : ''}
           <div class="ac-perfil-num"><span><b>${numero(a.n_seguindo)}</b> seguindo</span><span><b>${numero(a.n_seguidores)}</b> seguidores</span><span><b>${numero(a.n_posts)}</b> posts</span></div>
-          ${meu ? `<p class="ac-perfil-segredo">${ic('cadeado')}<span>Este perfil é seu. Só você e os Donos sabem disso.${a.oficial ? '' : a.id === X.perfil ? ' Você está postando com ele agora.' : ''}</span>${a.oficial || a.id === X.perfil ? '' : `<button type="button" class="os-btn os-btn--ghost" data-a="usar" data-id="${esc(a.id)}">Postar com ele</button>`}</p>` : ''}
+          ${meu ? `<p class="ac-perfil-segredo">${ic(a.oficial ? 'oficial' : 'cadeado')}<span>${a.oficial ? `Você está postando como a conta oficial @${esc(a.arroba)}.` : 'Você está postando com este perfil. Só você e os Donos sabem que ele é seu.'}</span></p>` : ''}
         </section>
         <div class="ac-abas" role="tablist">
           ${[['posts', 'Posts'], ['respostas', 'Respostas'], ['midia', 'Mídia']].map(([k, n]) => `<button type="button" role="tab" class="ac-aba${X.alvoAba === k ? ' is-on' : ''}" aria-selected="${X.alvoAba === k}" data-a="aba-perfil" data-v="${k}">${n}</button>`).join('')}
@@ -491,8 +493,8 @@
           <button type="button" class="ac-edit-capa-btn" data-a="foto-menu" data-uso="capa" data-id="${esc(p.id)}">${ic('foto')}${p.capa ? 'Editar capa' : 'Pôr capa'}</button>
           <button type="button" class="ac-edit-av" data-a="foto-menu" data-uso="avatar" data-id="${esc(p.id)}" aria-label="${p.avatar ? 'Editar foto de perfil' : 'Pôr foto de perfil'}">${avatar(p, 'ac-av--g')}<span>${ic('foto')}</span></button></div>`
           : '<p class="ac-explica">A foto de perfil e a capa ficam liberadas logo depois de criar.</p>'}
-        <label class="on-field"><span>@ (de 2 a 16 letras ou números)</span>
-          <input name="arroba" required minlength="2" maxlength="16" pattern="@?[A-Za-z0-9]{2,16}" value="${esc(p?.arroba || '')}" autocomplete="off" spellcheck="false" ${p?.oficial && !X.acesso?.dono ? 'readonly' : ''}></label>
+        <label class="on-field"><span>@ (de 2 a 16 letras, números ou ponto)</span>
+          <input name="arroba" required minlength="2" maxlength="17" pattern="@?[A-Za-z0-9]+(\.[A-Za-z0-9]+)*" title="Letras, números e ponto. O ponto não pode abrir, fechar nem vir repetido." value="${esc(p?.arroba || '')}" autocomplete="off" spellcheck="false" ${p?.oficial && !X.acesso?.dono ? 'readonly' : ''}></label>
         ${trava ? `<small class="ac-dica">O @ deste perfil foi trocado há menos de 30 dias. A próxima troca fica liberada em ${esc(new Date(new Date(p.arroba_trocado_em).getTime() + 30 * 864e5).toLocaleDateString('pt-BR'))}.</small>` : p && !p.oficial ? '<small class="ac-dica">O @ só pode ser trocado uma vez a cada 30 dias.</small>' : ''}
         <label class="on-field"><span>Nome</span><input name="nome" required maxlength="40" value="${esc(p?.nome || '')}"></label>
         <label class="on-field"><span>Bio</span><textarea name="bio" maxlength="160" rows="3">${esc(p?.bio || '')}</textarea></label>
@@ -558,19 +560,23 @@
       for (const el of body.querySelectorAll('input[type="text"], input:not([type]), input[name="arroba"], input[name="nome"], textarea, select')) {
         const k = chaveCampo(el);
         if (k.endsWith('|')) continue;
+        // Post, resposta e busca já vivem no estado da Acta (X.rascunho, X.resposta, X.busca): o HTML
+        // novo vem com o valor certo, inclusive vazio depois de postar. Só guarda o foco e o cursor.
+        if (el.dataset.comporTexto || el.matches('[data-busca]')) {
+          if (el === document.activeElement) { r.foco = k; try { r.sel = [el.selectionStart, el.selectionEnd]; } catch {} }
+          continue;
+        }
         r.campos.set(k, el.value);
         if (el === document.activeElement) { r.foco = k; try { r.sel = [el.selectionStart, el.selectionEnd]; } catch {} }
       }
       return r;
     }
     function devolverCampos(r) {
-      if (!r?.campos.size) return;
+      if (!r) return;
       for (const el of body.querySelectorAll('input, textarea, select')) {
         const k = chaveCampo(el);
-        if (!r.campos.has(k)) continue;
-        const v = r.campos.get(k);
-        if (el.value !== v) { el.value = v; if (el.dataset.comporTexto) X[el.dataset.comporTexto].texto = v; }
-        if (k === r.foco) { el.focus({ preventScroll: true }); try { if (r.sel) el.setSelectionRange(r.sel[0], r.sel[1]); } catch {} }
+        if (r.campos.has(k) && el.value !== r.campos.get(k)) el.value = r.campos.get(k);
+        if (k === r.foco && document.activeElement !== el) { el.focus({ preventScroll: true }); try { if (r.sel) el.setSelectionRange(Math.min(r.sel[0], el.value.length), Math.min(r.sel[1], el.value.length)); } catch {} }
       }
     }
     function render() {
@@ -587,7 +593,9 @@
       else meio = { linha: linhaHTML, fio: fioHTML, perfil: perfilHTML, meus: meusHTML, editar: editarHTML, notif: notifHTML, busca: buscaHTML, adm: admHTML }[X.tela]?.() || linhaHTML();
       body.innerHTML = `<div class="ac">${X.perfis.length ? topoHTML() : ''}<div class="ac-rolo">${meio}</div>${menuHTML()}</div>`;
       devolverCampos(digitado);
-      $('.ac-rolo', body).scrollTop = rolo;
+      const novoRolo = $('.ac-rolo', body);
+      novoRolo.style.scrollBehavior = 'auto';   // volta à posição na hora, sem animar
+      novoRolo.scrollTop = rolo;
       if (foco) {
         const el = foco === 'busca' ? $('[data-busca]', body) : $(`[data-compor-texto="${foco}"]`, body);
         if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(sel[0], sel[1]); } catch {} }
@@ -715,7 +723,7 @@
         if (qual === 'resposta' && X.fio) { X.fio.respostas.push(post); X.fio.post.n_respostas = (X.fio.post.n_respostas || 0) + 1; }
         else { X.itens.unshift({ tipo: 'post', em: post.em, post }); }
         render();
-        toast(qual === 'resposta' ? 'Resposta publicada.' : 'Post publicado.');
+        // Sem aviso "Post publicado.": o post aparece na hora no topo da linha (ou no fio), que já é a confirmação.
       } catch (err) {
         r.enviando = false;
         render();

@@ -72,7 +72,9 @@ html:not(.on-acta) [data-app="acta"]{display:none!important}
 .ac-compor{display:flex;gap:10px;padding:12px 14px;border-bottom:1px solid var(--os-win-line)}
 .ac-compor.is-enviando{opacity:.75}
 .ac-compor-campo{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
-.ac-compor-texto{width:100%;box-sizing:border-box;min-height:44px;resize:none;border:0;background:transparent;color:inherit;font:400 17px/1.4 var(--os-font-ui);padding:8px 0;outline:none}
+.ac-compor-texto{width:100%;box-sizing:border-box;min-height:44px;resize:none;border:0;border-radius:14px;background:transparent;color:inherit;font:400 17px/1.4 var(--os-font-ui);padding:9px 12px;margin-left:-12px;width:calc(100% + 12px);outline:none;transition:background .2s}
+/* Sem contorno quadrado ao clicar (21/12/2026): o foco vira um fundo suave e arredondado. */
+.ac-compor-texto:focus,.ac-compor-texto:focus-visible{outline:none!important;box-shadow:none!important;border:0!important;background:color-mix(in srgb,var(--os-win-soft) 70%,transparent)}
 .ac-compor-texto::placeholder{color:var(--os-win-muted)}
 .ac-compor-fotos{display:flex;gap:8px;flex-wrap:wrap}
 .ac-compor-fotos figure{position:relative;margin:0;width:88px;height:88px;border-radius:10px;overflow:hidden;background:var(--os-win-soft)}
@@ -259,12 +261,12 @@ html:not(.on-acta) [data-app="acta"]{display:none!important}
 /* ---------- Diálogos e enquadrador ---------- */
 .enq{position:fixed;inset:0;z-index:2147482000;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.72);animation:ac-pop .16s ease both}
 .enq.is-saindo{opacity:0;transition:opacity .16s}
-.enq-caixa{width:min(560px, 100%);max-height:calc(100vh - 32px);overflow:auto;display:flex;flex-direction:column;gap:14px;padding:18px;border:1px solid var(--os-win-line);border-radius:16px;background:var(--os-win-bg);color:var(--os-win-ink);box-shadow:0 24px 60px rgba(0,0,0,.45);font-family:var(--os-font-ui)}
+.enq-caixa{box-sizing:border-box;width:min(560px, 100%);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;display:flex;flex-direction:column;gap:14px;padding:18px;border:1px solid var(--os-win-line);border-radius:16px;background:var(--os-win-bg);color:var(--os-win-ink);box-shadow:0 24px 60px rgba(0,0,0,.45);font-family:var(--os-font-ui)}
 .enq-topo{display:flex;flex-direction:column;gap:4px}
 .enq-topo b{font-size:17px}
 .enq-topo small{color:var(--os-win-muted);font-size:13px;line-height:1.45}
-.enq-palco{position:relative;width:100%;max-height:60vh;overflow:hidden;border-radius:10px;background:#000;touch-action:none;cursor:grab;user-select:none}
-.enq-palco.is-redondo{width:min(100%, 360px);margin:0 auto}
+.enq-palco{position:relative;width:100%;margin:0 auto;overflow:hidden;border-radius:10px;background:#000;touch-action:none;cursor:grab;user-select:none}
+.enq-palco.is-redondo{margin:0 auto}
 .enq-palco.is-arrastando{cursor:grabbing}
 .enq-palco:focus-visible{outline:2px solid var(--os-focus, var(--os-red));outline-offset:3px}
 .enq-img{position:absolute;top:0;left:0;max-width:none;transform-origin:0 0;pointer-events:none}

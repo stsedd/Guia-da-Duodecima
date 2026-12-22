@@ -32,15 +32,15 @@
 .os-ico:active .os-ico-art{transform:rotate(0deg) scale(.9)}
 
 /* ---------- Menus e sobreposições (vidro fosco) ---------- */
-.os-dropdown,.os-ctx{border-radius:var(--fl-r-menu);background:color-mix(in srgb,var(--os-menu-bg) 82%,transparent);-webkit-backdrop-filter:var(--fl-vidro);backdrop-filter:var(--fl-vidro);box-shadow:0 24px 64px rgba(0,0,0,.4),0 0 0 .5px rgba(255,255,255,.06) inset}
+.os-dropdown,.os-ctx{border-radius:var(--fl-r-menu);background:color-mix(in srgb,var(--os-menu-bg) 95%,transparent);-webkit-backdrop-filter:var(--fl-vidro);backdrop-filter:var(--fl-vidro);box-shadow:0 24px 64px rgba(0,0,0,.4),0 0 0 .5px rgba(255,255,255,.06) inset}
 .os-dd-item,.os-ctx button,.os-spot-app{border-radius:var(--fl-r-item);transition:background .16s}
 .os-dropdown{animation:fl-surge .28s var(--fl-ease) both}
 .os-ctx{animation:fl-surge .22s var(--fl-ease) both}
 
 .os-spot{background:var(--fl-veu);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%)}
-.os-spot-panel{border-radius:22px;background:color-mix(in srgb,var(--os-menu-bg) 84%,transparent);-webkit-backdrop-filter:var(--fl-vidro);backdrop-filter:var(--fl-vidro);animation:fl-surge .3s var(--fl-ease) both}
+.os-spot-panel{border-radius:22px;background:color-mix(in srgb,var(--os-menu-bg) 95%,transparent);-webkit-backdrop-filter:var(--fl-vidro);backdrop-filter:var(--fl-vidro);animation:fl-surge .3s var(--fl-ease) both}
 
-.guide-toast{border-radius:999px!important;padding:10px 18px 10px 10px!important;background:color-mix(in srgb,var(--os-menu-bg) 84%,transparent)!important;-webkit-backdrop-filter:var(--fl-vidro);backdrop-filter:var(--fl-vidro)}
+.guide-toast{border-radius:999px!important;padding:10px 18px 10px 10px!important;background:color-mix(in srgb,var(--os-menu-bg) 95%,transparent)!important;-webkit-backdrop-filter:var(--fl-vidro);backdrop-filter:var(--fl-vidro)}
 .guide-toast::before{border-radius:50%}
 
 /* Cartas e janelas internas (magias, party): fundo com vidro e caixa que surge */
@@ -49,7 +49,7 @@
 .mg-modal-btn{border-radius:999px}
 
 /* Acta: menus e enquadrador no mesmo vidro */
-.ac-pop{border-radius:var(--fl-r-menu);background:color-mix(in srgb,var(--os-menu-bg, var(--os-win-bg)) 82%,transparent);-webkit-backdrop-filter:var(--fl-vidro);backdrop-filter:var(--fl-vidro)}
+.ac-pop{border-radius:var(--fl-r-menu);background:color-mix(in srgb,var(--os-menu-bg, var(--os-win-bg)) 96%,transparent);-webkit-backdrop-filter:var(--fl-vidro);backdrop-filter:var(--fl-vidro)}
 .ac-pop button{border-radius:var(--fl-r-item)}
 .enq{background:var(--fl-veu);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%)}
 .enq-caixa{border-radius:24px;animation:fl-surge .3s var(--fl-ease) both}
@@ -61,7 +61,7 @@
 .nt-fixa{border-radius:14px 14px 20px 14px}
 
 /* ---------- Rolagem ---------- */
-.os-scroller,.os-side,.ac-rolo{scroll-behavior:smooth}
+/* Sem scroll-behavior:smooth: ele transformava a volta à posição (depois de curtir, por exemplo) numa animação a partir do topo. */
 .os-scroller::-webkit-scrollbar-thumb,.os-side::-webkit-scrollbar-thumb{border-radius:999px}
 
 @keyframes fl-surge{from{opacity:0;transform:translateY(-4px) scale(.97)}to{opacity:1;transform:none}}
@@ -70,8 +70,8 @@
 @media (max-width:759px){
   .os-ctx{border-radius:20px}
   .mg-modal-caixa,.pt-modal-carta,.enq-caixa{border-radius:26px}
-  .enq{align-items:end;padding:0 0 env(safe-area-inset-bottom)}
-  .enq-caixa{width:100%;border-radius:26px 26px 0 0;animation:fl-folha .38s var(--fl-ease) both}
+  .enq{align-items:end;padding:0}   /* a barra de baixo do iPhone já entra no padding da própria folha */
+  .enq-caixa{width:100%;max-height:calc(100dvh - 10px);border-radius:26px 26px 0 0;animation:fl-folha .38s var(--fl-ease) both}
   .guide-toast{left:50%!important;right:auto!important;transform:translate(-50%,-12px)!important}
   .guide-toast.show{transform:translate(-50%,0)!important}
 }
@@ -83,16 +83,14 @@ html[data-absoluto] .os-spot,html[data-absoluto] .enq,html[data-absoluto] .mg-mo
 @media (prefers-reduced-motion:reduce){
   .os-dropdown,.os-ctx,.os-spot-panel,.mg-modal-caixa,.pt-modal-carta,.enq-caixa{animation:none}
   .os-btn:active,.os-wbtn:active,.ac-acao:active,.ac-topo-btn:active,.ac-eu:active,.enq-btn:active{transform:none}
-  .os-scroller,.os-side,.ac-rolo{scroll-behavior:auto}
 }
 
 /* A preferência do próprio Guia (Preferências > Movimento) vale igual à do aparelho */
 html[data-motion="reduce"] .os-dropdown,html[data-motion="reduce"] .os-ctx,html[data-motion="reduce"] .os-spot-panel,html[data-motion="reduce"] .mg-modal-caixa,html[data-motion="reduce"] .pt-modal-carta,html[data-motion="reduce"] .enq-caixa{animation:none}
 html[data-motion="reduce"] .os-btn:active,html[data-motion="reduce"] .os-wbtn:active,html[data-motion="reduce"] .ac-acao:active,html[data-motion="reduce"] .ac-topo-btn:active,html[data-motion="reduce"] .ac-eu:active,html[data-motion="reduce"] .enq-btn:active{transform:none}
-html[data-motion="reduce"] .os-scroller,html[data-motion="reduce"] .os-side,html[data-motion="reduce"] .ac-rolo{scroll-behavior:auto}
 
 /* Aviso de versão nova (principia-atualizar.js) */
-.os-atualizar{position:fixed;z-index:1400;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:12px;max-width:calc(100vw - 24px);padding:10px 10px 10px 18px;border-radius:999px;border:1px solid var(--os-menu-line);background:color-mix(in srgb,var(--os-menu-bg) 86%,transparent);-webkit-backdrop-filter:var(--fl-vidro);backdrop-filter:var(--fl-vidro);color:var(--os-win-ink);font:500 13.5px/1.3 var(--os-font-ui);box-shadow:0 18px 44px rgba(0,0,0,.4);animation:fl-surge .3s var(--fl-ease) both}
+.os-atualizar{position:fixed;z-index:1400;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:12px;max-width:calc(100vw - 24px);padding:10px 10px 10px 18px;border-radius:999px;border:1px solid var(--os-menu-line);background:color-mix(in srgb,var(--os-menu-bg) 95%,transparent);-webkit-backdrop-filter:var(--fl-vidro);backdrop-filter:var(--fl-vidro);color:var(--os-win-ink);font:500 13.5px/1.3 var(--os-font-ui);box-shadow:0 18px 44px rgba(0,0,0,.4);animation:fl-surge .3s var(--fl-ease) both}
 .os-atualizar .os-btn{border-radius:999px;flex:none}
 .os-atualizar-x{all:unset;cursor:pointer;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;color:var(--os-win-muted);font-size:20px;flex:none}
 .os-atualizar-x:hover{background:var(--os-win-soft);color:var(--os-win-ink)}

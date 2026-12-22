@@ -56,7 +56,7 @@
       tela.innerHTML = `
         <div class="enq-caixa">
           <header class="enq-topo"><b>${esc(o.titulo || 'Enquadrar imagem')}</b><small>Arraste para posicionar. Use a rodinha, a pinça ou o controle para aproximar.</small></header>
-          <div class="enq-palco${o.redondo ? ' is-redondo' : ''}" style="aspect-ratio:${proporcao}" tabindex="0" aria-label="Moldura: arraste a imagem ou use as setas">
+          <div class="enq-palco${o.redondo ? ' is-redondo' : ''}" style="aspect-ratio:${proporcao};width:min(100%, ${o.redondo ? '360px, ' : ''}calc(56dvh * ${proporcao}))" tabindex="0" aria-label="Moldura: arraste a imagem ou use as setas">
             <div class="enq-carregando"><span class="on-spin" aria-hidden="true"></span> Abrindo a imagem…</div>
           </div>
           <div class="enq-controles">
@@ -124,7 +124,8 @@
         if (!fonte) return;
         usarEl.disabled = true; usarEl.textContent = 'Preparando…';
         const s = escala(), { fw, fh } = medida();
-        const sx = -E.x / s, sy = -E.y / s, sw = fw / s, sh = fh / s;
+        // A moldura tem sempre a proporção pedida; sh sai de sw para o recorte nunca esticar a foto.
+        const sx = -E.x / s, sy = -E.y / s, sw = fw / s, sh = Math.min(fh / s, sw / proporcao);
         let w = Math.min(saida, Math.round(sw)), h = Math.round(w / proporcao);
         let blob = null;
         for (let t = 0; t < 5 && !blob; t++) {
@@ -145,7 +146,7 @@
       let pinca = null;
       palco.addEventListener('pointerdown', e => {
         if (!cv) return;
-        palco.setPointerCapture(e.pointerId);
+        try { palco.setPointerCapture(e.pointerId); } catch {}   // sem captura o arraste segue funcionando dentro da moldura
         pontos.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (pontos.size === 2) {
           const [a, b] = [...pontos.values()];
@@ -167,6 +168,8 @@
         }
       });
       const soltar = e => { pontos.delete(e.pointerId); if (pontos.size < 2) pinca = null; if (!pontos.size) palco.classList.remove('is-arrastando'); };
+      // iPhone: a pinça na moldura aproxima a foto, nunca a página inteira.
+      for (const g of ['gesturestart', 'gesturechange']) palco.addEventListener(g, e => e.preventDefault());
       palco.addEventListener('pointerup', soltar);
       palco.addEventListener('pointercancel', soltar);
       palco.addEventListener('wheel', e => {
@@ -179,6 +182,15 @@
 
       function tecla(e) {
         if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); return fechar(null); }
+        // Tab circula só dentro da caixa (não vai parar nas janelas de trás).
+        if (e.key === 'Tab') {
+          const itens = [...tela.querySelectorAll('button:not(:disabled), input, [tabindex="0"]')];
+          const i = itens.indexOf(document.activeElement);
+          if (i === -1 || (e.shiftKey && i === 0) || (!e.shiftKey && i === itens.length - 1)) {
+            e.preventDefault(); itens[e.shiftKey ? itens.length - 1 : 0]?.focus();
+          }
+          return;
+        }
         if (!cv) return;
         if (e.key === 'Enter' && !e.target.closest?.('button')) { e.preventDefault(); return usar(); }
         if (e.target === zoomEl) return;
