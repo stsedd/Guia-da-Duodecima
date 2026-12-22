@@ -558,19 +558,23 @@
       for (const el of body.querySelectorAll('input[type="text"], input:not([type]), input[name="arroba"], input[name="nome"], textarea, select')) {
         const k = chaveCampo(el);
         if (k.endsWith('|')) continue;
+        // Post, resposta e busca já vivem no estado da Acta (X.rascunho, X.resposta, X.busca): o HTML
+        // novo vem com o valor certo, inclusive vazio depois de postar. Só guarda o foco e o cursor.
+        if (el.dataset.comporTexto || el.matches('[data-busca]')) {
+          if (el === document.activeElement) { r.foco = k; try { r.sel = [el.selectionStart, el.selectionEnd]; } catch {} }
+          continue;
+        }
         r.campos.set(k, el.value);
         if (el === document.activeElement) { r.foco = k; try { r.sel = [el.selectionStart, el.selectionEnd]; } catch {} }
       }
       return r;
     }
     function devolverCampos(r) {
-      if (!r?.campos.size) return;
+      if (!r) return;
       for (const el of body.querySelectorAll('input, textarea, select')) {
         const k = chaveCampo(el);
-        if (!r.campos.has(k)) continue;
-        const v = r.campos.get(k);
-        if (el.value !== v) { el.value = v; if (el.dataset.comporTexto) X[el.dataset.comporTexto].texto = v; }
-        if (k === r.foco) { el.focus({ preventScroll: true }); try { if (r.sel) el.setSelectionRange(r.sel[0], r.sel[1]); } catch {} }
+        if (r.campos.has(k) && el.value !== r.campos.get(k)) el.value = r.campos.get(k);
+        if (k === r.foco && document.activeElement !== el) { el.focus({ preventScroll: true }); try { if (r.sel) el.setSelectionRange(Math.min(r.sel[0], el.value.length), Math.min(r.sel[1], el.value.length)); } catch {} }
       }
     }
     function render() {
