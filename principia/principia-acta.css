@@ -72,7 +72,9 @@ html:not(.on-acta) [data-app="acta"]{display:none!important}
 .ac-compor{display:flex;gap:10px;padding:12px 14px;border-bottom:1px solid var(--os-win-line)}
 .ac-compor.is-enviando{opacity:.75}
 .ac-compor-campo{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
-.ac-compor-texto{width:100%;box-sizing:border-box;min-height:44px;resize:none;border:0;background:transparent;color:inherit;font:400 17px/1.4 var(--os-font-ui);padding:8px 0;outline:none}
+.ac-compor-texto{width:100%;box-sizing:border-box;min-height:44px;resize:none;border:0;border-radius:14px;background:transparent;color:inherit;font:400 17px/1.4 var(--os-font-ui);padding:9px 12px;margin-left:-12px;width:calc(100% + 12px);outline:none;transition:background .2s}
+/* Sem contorno quadrado ao clicar (21/12/2026): o foco vira um fundo suave e arredondado. */
+.ac-compor-texto:focus,.ac-compor-texto:focus-visible{outline:none!important;box-shadow:none!important;border:0!important;background:color-mix(in srgb,var(--os-win-soft) 70%,transparent)}
 .ac-compor-texto::placeholder{color:var(--os-win-muted)}
 .ac-compor-fotos{display:flex;gap:8px;flex-wrap:wrap}
 .ac-compor-fotos figure{position:relative;margin:0;width:88px;height:88px;border-radius:10px;overflow:hidden;background:var(--os-win-soft)}

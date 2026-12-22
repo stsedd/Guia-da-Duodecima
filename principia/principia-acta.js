@@ -591,7 +591,9 @@
       else meio = { linha: linhaHTML, fio: fioHTML, perfil: perfilHTML, meus: meusHTML, editar: editarHTML, notif: notifHTML, busca: buscaHTML, adm: admHTML }[X.tela]?.() || linhaHTML();
       body.innerHTML = `<div class="ac">${X.perfis.length ? topoHTML() : ''}<div class="ac-rolo">${meio}</div>${menuHTML()}</div>`;
       devolverCampos(digitado);
-      $('.ac-rolo', body).scrollTop = rolo;
+      const novoRolo = $('.ac-rolo', body);
+      novoRolo.style.scrollBehavior = 'auto';   // volta à posição na hora, sem animar
+      novoRolo.scrollTop = rolo;
       if (foco) {
         const el = foco === 'busca' ? $('[data-busca]', body) : $(`[data-compor-texto="${foco}"]`, body);
         if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(sel[0], sel[1]); } catch {} }
@@ -719,7 +721,7 @@
         if (qual === 'resposta' && X.fio) { X.fio.respostas.push(post); X.fio.post.n_respostas = (X.fio.post.n_respostas || 0) + 1; }
         else { X.itens.unshift({ tipo: 'post', em: post.em, post }); }
         render();
-        toast(qual === 'resposta' ? 'Resposta publicada.' : 'Post publicado.');
+        // Sem aviso "Post publicado.": o post aparece na hora no topo da linha (ou no fio), que já é a confirmação.
       } catch (err) {
         r.enviando = false;
         render();
