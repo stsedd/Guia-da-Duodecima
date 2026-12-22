@@ -58,8 +58,16 @@ window.__RES = null;
     await clicar('[data-a="trocar"]', 300); await clicar('.ac-pop-eu', 900);
     ok('meu perfil abriu', !!$('.ac-perfil-segredo'));
     ok('minha linha do tempo no perfil', b.innerText.includes('Bom dia, Roma'));
-    await clicar('.ac-perfil-av', 300); await clicar('[data-a="tirar-midia"]', 700); ok('tirar foto', !__ACTA.perfis.find(p => p.arroba === 'cs.augustus').avatar);
-    await clicar('.ac-capa .ac-edit-capa-btn', 300); await clicar('[data-a="tirar-midia"]', 700); ok('tirar capa', !__ACTA.perfis.find(p => p.arroba === 'cs.augustus').capa);
+    ok('meu perfil não tem edição pela foto', !$('.ac-perfil-av') && !$('.ac-capa .ac-edit-capa-btn') && !!$('[data-a="editar"]'));
+    await clicar('[data-a="editar"]', 600);
+    await clicar('.ac-edit-av', 300); await clicar('[data-a="tirar-midia"]', 700); ok('tirar foto', !__ACTA.perfis.find(p => p.arroba === 'cs.augustus').avatar);
+    await clicar('.ac-edit-capa-btn', 300); await clicar('[data-a="tirar-midia"]', 700); ok('tirar capa', !__ACTA.perfis.find(p => p.arroba === 'cs.augustus').capa);
+    while ($('[data-a="voltar"]')) await clicar('[data-a="voltar"]', 500);
+    // seguir a Principia com o perfil pessoal (a Principia também é "minha", como Dono)
+    await clicar('[data-a="busca"]', 400); const bu2 = $('[data-busca]'); bu2.value = 'principia'; bu2.dispatchEvent(new Event('input', { bubbles: true })); await sl(900);
+    await clicar([...b.querySelectorAll('.ac-resultado')].find(x => x.textContent.includes('@principia')), 900);
+    ok('perfil da Principia mostra Seguir, não Editar', !!$('[data-a="seguir"]') && !$('.ac-perfil-botoes [data-a="editar"]'));
+    await clicar('[data-a="seguir"]', 700); ok('seguir a Principia', __ACTA.seg.has(X_PERFIL() + ':po'));
     while ($('[data-a="voltar"]')) await clicar('[data-a="voltar"]', 500);
     await clicar(`[data-a="menu-post"][data-id="${pid}"]`, 300); await clicar('[data-a="apagar"]', 500);
     document.querySelector('.enq [type="submit"], .enq .ac-btn-perigo')?.click(); await sl(800);
@@ -75,7 +83,7 @@ window.__RES = null;
     const caixa = $('[data-compor-texto="rascunho"]'); caixa.focus(); const cs = getComputedStyle(caixa);
     ok(`caixa de post sem contorno (${cs.outlineStyle}, raio ${cs.borderRadius})`, cs.outlineStyle === 'none' && cs.borderRadius === '14px');
     // Esc com o enquadrador aberto não fecha a Acta
-    window.__proxArquivo = await imagem(600, 600, '#333'); await clicar('[data-a="trocar"]', 300); await clicar('.ac-pop-eu', 900); await clicar('.ac-perfil-av', 400);
+    window.__proxArquivo = await imagem(600, 600, '#333'); await clicar('[data-a="trocar"]', 300); await clicar('.ac-pop-item[data-a="editar"]', 700); await clicar('.ac-edit-av', 400);
     for (let i = 0; i < 30 && !document.querySelector('.enq'); i++) await sl(100);
     document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await sl(500);
