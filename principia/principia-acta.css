@@ -261,7 +261,7 @@ html:not(.on-acta) [data-app="acta"]{display:none!important}
 /* ---------- Diálogos e enquadrador ---------- */
 .enq{position:fixed;inset:0;z-index:2147482000;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.72);animation:ac-pop .16s ease both}
 .enq.is-saindo{opacity:0;transition:opacity .16s}
-.enq-caixa{width:min(560px, 100%);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;display:flex;flex-direction:column;gap:14px;padding:18px;border:1px solid var(--os-win-line);border-radius:16px;background:var(--os-win-bg);color:var(--os-win-ink);box-shadow:0 24px 60px rgba(0,0,0,.45);font-family:var(--os-font-ui)}
+.enq-caixa{box-sizing:border-box;width:min(560px, 100%);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;display:flex;flex-direction:column;gap:14px;padding:18px;border:1px solid var(--os-win-line);border-radius:16px;background:var(--os-win-bg);color:var(--os-win-ink);box-shadow:0 24px 60px rgba(0,0,0,.45);font-family:var(--os-font-ui)}
 .enq-topo{display:flex;flex-direction:column;gap:4px}
 .enq-topo b{font-size:17px}
 .enq-topo small{color:var(--os-win-muted);font-size:13px;line-height:1.45}
