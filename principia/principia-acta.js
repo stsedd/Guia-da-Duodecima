@@ -121,7 +121,7 @@
     function texto(t) {
       return esc(t || '')
         .replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]])/g, '<a href="$1" target="_blank" rel="noopener noreferrer nofollow">$1</a>')
-        .replace(/(^|[^\w/])@([A-Za-z0-9]{2,16})\b/g, '$1<button type="button" class="ac-mencao" data-a="perfil" data-arroba="$2">@$2</button>')
+        .replace(/(^|[^\w/.@])@([A-Za-z0-9]+(?:\.[A-Za-z0-9]+)*)/g, (tudo, antes, a) => a.length >= 2 && a.length <= 16 ? `${antes}<button type="button" class="ac-mencao" data-a="perfil" data-arroba="${a}">@${a}</button>` : tudo)
         .replace(/(^|[^\w&])#([\p{L}\p{N}_]{2,40})/gu, '$1<span class="ac-tag">#$2</span>')
         .replace(/\n/g, '<br>');
     }
@@ -491,8 +491,8 @@
           <button type="button" class="ac-edit-capa-btn" data-a="foto-menu" data-uso="capa" data-id="${esc(p.id)}">${ic('foto')}${p.capa ? 'Editar capa' : 'Pôr capa'}</button>
           <button type="button" class="ac-edit-av" data-a="foto-menu" data-uso="avatar" data-id="${esc(p.id)}" aria-label="${p.avatar ? 'Editar foto de perfil' : 'Pôr foto de perfil'}">${avatar(p, 'ac-av--g')}<span>${ic('foto')}</span></button></div>`
           : '<p class="ac-explica">A foto de perfil e a capa ficam liberadas logo depois de criar.</p>'}
-        <label class="on-field"><span>@ (de 2 a 16 letras ou números)</span>
-          <input name="arroba" required minlength="2" maxlength="16" pattern="@?[A-Za-z0-9]{2,16}" value="${esc(p?.arroba || '')}" autocomplete="off" spellcheck="false" ${p?.oficial && !X.acesso?.dono ? 'readonly' : ''}></label>
+        <label class="on-field"><span>@ (de 2 a 16 letras, números ou ponto)</span>
+          <input name="arroba" required minlength="2" maxlength="17" pattern="@?[A-Za-z0-9]+(\.[A-Za-z0-9]+)*" title="Letras, números e ponto. O ponto não pode abrir, fechar nem vir repetido." value="${esc(p?.arroba || '')}" autocomplete="off" spellcheck="false" ${p?.oficial && !X.acesso?.dono ? 'readonly' : ''}></label>
         ${trava ? `<small class="ac-dica">O @ deste perfil foi trocado há menos de 30 dias. A próxima troca fica liberada em ${esc(new Date(new Date(p.arroba_trocado_em).getTime() + 30 * 864e5).toLocaleDateString('pt-BR'))}.</small>` : p && !p.oficial ? '<small class="ac-dica">O @ só pode ser trocado uma vez a cada 30 dias.</small>' : ''}
         <label class="on-field"><span>Nome</span><input name="nome" required maxlength="40" value="${esc(p?.nome || '')}"></label>
         <label class="on-field"><span>Bio</span><textarea name="bio" maxlength="160" rows="3">${esc(p?.bio || '')}</textarea></label>
