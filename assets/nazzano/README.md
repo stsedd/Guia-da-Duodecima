@@ -6,6 +6,7 @@ Arquivos presentes e utilizados:
 - `mapa-nazzano.webp` — mapa ilustrado oficial do Acampamento Júpiter em Nazzano;
 - `cassius.webp` — retrato já existente do praetor Cassius Caesar Augustus (preservado);
 - `cyrus.webp` — retrato do praetor Cyrus Torres Aurelius;
+- `rhea.webp` — retrato da praetora Rhea Octavia Cornelius Carminatti;
 - `beatrice.webp` — retrato da Pontifex Alessia Beatrice, publicado em novembro de 2026.
 
 Os quadros da **Domus Memoriae** estão em `assets/rebentos/`, em PNG transparente conforme os originais enviados:

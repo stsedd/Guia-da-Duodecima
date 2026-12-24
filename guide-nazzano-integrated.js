@@ -37,6 +37,8 @@ const important={
       'Sua história também foi marcada por perdas pessoais. Durante um atentado ao Senado, uma explosão tirou a vida de seu avô, levando Cassius a assumir a responsabilidade de investigar o ocorrido. Determinado a descobrir os responsáveis, empenhou-se em identificar os traidores envolvidos e garantir que respondessem por seus crimes. Hoje serve Roma como praetor do triunvirato.'
     ]
   },
+  // Desde 23/12/2026 Rhea ocupa o lugar de Jasmine no triunvirato.
+  rhea:{name:'Rhea Octavia Cornelius Carminatti',role:'PRAETORA · FILHA DE JUVENTAS',img:'assets/nazzano/rhea.webp',title:'Abençoada por Tethys',description:'Atual pretora de Roma e antiga centuriã da I Coorte, Rhea descende de Bellona pela família Cornelius e foi adotada por Eduardo Carminatti. Participou da purificação do Ninho do Drákon, que preparou o território de Nova Roma, e recuperou no Egito uma antiga lança de ouro imperial. Foi a primeira legionária do Acampamento Júpiter a empunhar uma arma de ferro estígio por meio de uma bênção divina.'},
   // Desde 05/12/2026 a Pontifex é Artie; Alessia Beatrice passa a ex-Pontifex.
   beatrice:{name:'Alessia Beatrice Czartoryski Sapieha Wojciechowski',role:'EX-PONTIFEX · RELIGIO',img:'assets/nazzano/beatrice.webp',title:'A Impronunciável · A Evidência · A Sentença · A Executora',description:'Representante da Religio, ligada à justiça romana e à proteção dos cultos de divindades menores.'},
   // Textos da Staff (Discord, 05/12/2026), revisados só na forma.
@@ -130,6 +132,9 @@ const canonicalBiographies=window.DUODECIMA_TRAJETORIAS||{};
 if(canonicalBiographies.cyrus?.paragraphs?.length){
   important.cyrus.details=canonicalBiographies.cyrus.paragraphs;
 }
+if(canonicalBiographies.rhea?.paragraphs?.length){
+  important.rhea.details=canonicalBiographies.rhea.paragraphs;
+}
 function addCompleteHistory(card,key){
   const bio=canonicalBiographies[key],copy=card?.querySelector('.leader-copy');
   if(!bio?.paragraphs?.length||!copy||copy.querySelector('.duo-praetor-details'))return;
@@ -191,14 +196,14 @@ if(people&&!people.querySelector('.oct26-current-leadership')){
   const old=[...people.querySelectorAll('.leader-card')];
   const cardOf=re=>old.find(a=>re.test(a.querySelector('h3')?.textContent||''));
   const jasmine=cardOf(/Jasmine Imperione/i),blume=cardOf(/Blume Becker/i),emma=cardOf(/Emma Parker/i);
-  if(jasmine){const caption=jasmine.querySelector('.leader-copy>span');if(caption)caption.textContent='PRAETORA · FILHA DE AQUILON';}
+  if(jasmine){const caption=jasmine.querySelector('.leader-copy>span');if(caption)caption.textContent='EX-PRAETORA · FILHA DE AQUILON';}
   if(blume){const caption=blume.querySelector('.leader-copy>span');if(caption)caption.textContent='EX-PRAETORA · FILHA DE VÊNUS';}
   const group=(cls,title,cards)=>{const g=document.createElement('div');g.className='oct26-current-leadership'+(cls?' '+cls:'');g.innerHTML='<h3 class="oct26-group-title">'+title+'</h3><div class="oct26-figure-grid">'+cards.join('')+'</div>';return g};
-  // Ordem decidida pela Staff (05/12/2026): o triunvirato; Blume em destaque logo abaixo;
+  // Ordem decidida pela Staff (05/12/2026): o triunvirato; as ex-pretoras logo abaixo;
   // Religio (Pontifex e Áugure); Aquilífera e Senado; por fim, os antigos cargos da Religio.
   const groups=[
-    group('','Praetoria · Triunvirato atual',[jasmine?jasmine.outerHTML:'',officialPerson(important.cyrus),officialPerson(important.cassius)]),
-    blume?group('oct26-past-praetoria','Antiga Praetoria',[blume.outerHTML]):null,
+    group('','Praetoria · Triunvirato atual',[officialPerson(important.cyrus),officialPerson(important.cassius),officialPerson(important.rhea)]),
+    blume||jasmine?group('oct26-past-praetoria','Antiga Praetoria',[jasmine?jasmine.outerHTML:'',blume?blume.outerHTML:'']):null,
     group('oct26-other-figures oct26-religio','Religio',[officialPerson(important.artie),emma?emma.outerHTML:'']),
     group('oct26-other-figures oct26-aquila-senado','Aquila e Senado',[officialPerson(important.hassan),officialPerson(important.cerise)]),
     group('oct26-other-figures oct26-past-offices','Antigos cargos',[officialPerson(important.beatrice),officialPerson(important.cenric)])
