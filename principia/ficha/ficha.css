@@ -251,7 +251,7 @@ html[data-theme="light"] .os-ficha{--fg-accent:#b10e24;--fg-gold:#a77a1e;--fg-ok
 .fg-icard-art img{width:100%;height:100%;object-fit:cover;filter:grayscale(.6) contrast(1.15) brightness(.8);display:block}
 .fg-icard-art img.is-own{filter:none}
 .fg-icard-art::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--fg-cd-1,#191214),transparent 60%)}
-.fg-icard-tag{position:absolute;left:9px;top:9px;z-index:2;max-width:56%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:4px 7px;border-radius:5px;background:rgba(0,0,0,.65);font:800 9.5px/1 Archivo,Inter,sans-serif;font-stretch:110%;letter-spacing:.09em}
+.fg-icard-tag{position:absolute;left:9px;top:9px;z-index:2;max-width:56%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:4px 7px;border-radius:5px;background:rgba(0,0,0,.65);color:#f4ede6;font:800 9.5px/1 Archivo,Inter,sans-serif;font-stretch:110%;letter-spacing:.09em}
 .fg-icard:not(:has(.fg-icard-mat)) .fg-icard-tag{max-width:72%}
 /* Tipo e metal dividem a linha: o tipo fica inteiro e o metal usa o espaço que sobrar (nome completo na gaveta). */
 .fg-icard-chips{position:absolute;left:9px;right:9px;top:9px;z-index:2;display:flex;justify-content:space-between;gap:6px;min-width:0}
@@ -958,6 +958,7 @@ html[data-motion="reduce"] .os-ficha .fg-name,html[data-fg-efeitos="off"] .os-fi
 .os-ficha[data-fg-cartas] .fg-card-cost,.os-ficha[data-fg-cartas] .fg-icard-qty{background:var(--fg-cd-2);border-color:var(--fg-cd-ouro);color:var(--fg-cd-ouro)}
 .os-ficha[data-fg-cartas="claro"] .fg-card:hover{box-shadow:0 26px 50px rgba(40,25,10,.3),inset 0 0 0 1px var(--fg-cd-borda)}
 .os-ficha[data-fg-cartas="claro"] .fg-card,.os-ficha[data-fg-cartas="claro"] .fg-icard{box-shadow:0 12px 26px rgba(40,25,10,.18),inset 0 0 0 1px var(--fg-cd-borda)}
+.os-ficha[data-fg-cartas="claro"] .fg-icard-tag{background:var(--fg-cd-2);color:var(--fg-card-ink)}
 .os-ficha[data-fg-cartas="claro"] .fg-icard-res i{background:rgba(0,0,0,.12)}
 .os-ficha[data-fg-cartas="claro"] .fg-card-vaga-mais{border-color:rgba(0,0,0,.35);color:var(--fg-card-ink)}
 

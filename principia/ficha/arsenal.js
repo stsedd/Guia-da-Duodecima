@@ -27,7 +27,7 @@
       const img = arte('arma', w.imageUrl);
       return `<button data-ordem="arma:${esc(w.id)}" class="fg-icard${w.equipped ? '' : ' is-off'}" type="button" data-a="abrir-item" data-tipo="arma" data-id="${esc(w.id)}" style="--metal:${METAL[w.material] || NEUTRO};animation-delay:${i * 70}ms" aria-label="${esc(w.name || 'Arma')}${w.equipped ? ', equipada' : ''}">
         <span class="fg-icard-in">
-          <span class="fg-icard-art"><img src="${FG.src(img.src)}" alt=""${img.propria ? ' class="is-own"' : ''} style="object-position:50% 15%"></span>
+          <span class="fg-icard-art"><img src="${FG.src(img.src)}" alt=""${img.propria ? ' class="is-own"' : ''} style="object-position:50% ${img.propria ? 50 : 15}%"></span>
           <span class="fg-icard-chips"><span class="fg-icard-tag">${w.equipped ? 'ARMA' : 'GUARDADA'}</span><span class="fg-icard-mat" title="${esc(mat.name || '')}">${esc(mat.name || '')}</span></span>
           <span class="fg-icard-body"><b>${esc(w.name || 'Arma')}</b><small>${esc(M.weaponType(w.type)?.name || '')} · ${esc(FG.attrsLista.find(a => a[0] === w.attr)?.[2] || '')}${w.isHeritage ? ' · herança' : ''}</small></span>
           <span class="fg-icard-foot">
@@ -56,7 +56,7 @@
       const k2 = tipo === 'armadura' ? ['REDUÇÃO', 'RD ' + M.armorReduction()] : ['ESTACAS', `${it.stakes || 0} / 30`];
       return `<button data-ordem="${tipo}" class="fg-icard${it.equipped ? '' : ' is-off'}" type="button" data-a="abrir-item" data-tipo="${tipo}" style="--metal:${METAL[it.material] || NEUTRO};animation-delay:${i * 70}ms" aria-label="${esc(it.name || tipo)}${it.equipped ? ', equipada' : ', não equipada'}">
         <span class="fg-icard-in">
-          <span class="fg-icard-art"><img src="${FG.src(img.src)}" alt=""${img.propria ? ' class="is-own"' : ''} style="object-position:${tipo === 'armadura' ? '40% 40%' : '45% 78%'}"></span>
+          <span class="fg-icard-art"><img src="${FG.src(img.src)}" alt=""${img.propria ? ' class="is-own"' : ''} style="object-position:${img.propria ? '50% 50%' : tipo === 'armadura' ? '40% 40%' : '45% 78%'}"></span>
           <span class="fg-icard-chips"><span class="fg-icard-tag">${tipo === 'armadura' ? 'ARMADURA' : 'ESCUDO'}${it.equipped ? '' : ' · GUARDADO'}</span><span class="fg-icard-mat" title="${esc(mat.name || '')}">${esc(mat.name || '')}</span></span>
           <span class="fg-icard-body"><b>${esc(it.name || (tipo === 'armadura' ? 'Armadura' : 'Escudo'))}</b><small>${tipo === 'armadura' ? esc(M.armorType(it.type)?.name || '') : (it.masterTalent ? 'Mestre de Escudos' : 'Escudo padrão')}${it.isHeritage ? ' · herança' : ''}</small></span>
           <span class="fg-icard-foot">
@@ -73,7 +73,7 @@
       const metal = consumivel ? VIDRO : METAL[it.material] || NEUTRO;
       return `<div ${consumivel ? `data-ordem="${esc(it.id)}"` : ''} class="fg-icard${consumivel && qtd > 1 ? ' fg-icard--stack' : ''}" style="--metal:${metal};width:190px;height:262px;animation-delay:${i * 60}ms">
         <span class="fg-icard-in" data-a="abrir-item" data-tipo="item" data-id="${esc(it.id)}" role="button" tabindex="0" aria-label="${esc(it.name || 'Item')}" style="display:block;cursor:pointer">
-          <span class="fg-icard-art" style="height:36%"><img src="${FG.src(img.src)}" alt=""${img.propria ? ' class="is-own"' : ''} style="object-position:${30 + (i * 17) % 50}% ${30 + (i * 11) % 40}%"></span>
+          <span class="fg-icard-art" style="height:36%"><img src="${FG.src(img.src)}" alt=""${img.propria ? ' class="is-own"' : ''} style="object-position:${img.propria ? '50% 50%' : `${30 + (i * 17) % 50}% ${30 + (i * 11) % 40}%`}"></span>
           <span class="fg-icard-tag">${esc((c.M.inventoryCategoryLabel(it.category) || 'Item').toUpperCase())}</span>
           <span class="fg-icard-qty">×${qtd}</span>
           <span class="fg-icard-body"><b>${esc(it.name || 'Item')}</b><small>${esc(it.effect || it.notes || '')}</small></span>
@@ -228,7 +228,7 @@
 
     /* ---------------------------------------------------------------- gavetas de edição */
     const opcoes = (lista, atual) => lista.map(([v, n]) => `<option value="${esc(v)}"${String(atual) === String(v) ? ' selected' : ''}>${esc(n)}</option>`).join('');
-    const campoImagem = (rotulo, url, acao, extra) => `<div class="fg-imgpick">${url ? `<img src="${FG.src(url)}" alt="">` : ''}<label class="fg-btn fg-btn--sm" style="cursor:pointer">${rotulo}<input type="file" accept="image/*,.heic,.heif" data-a="${acao}" ${extra} hidden></label>${url ? `<button class="fg-btn fg-btn--sm fg-btn--ghost" type="button" data-a="${acao}-tirar" ${extra}>Tirar imagem</button>` : ''}</div>`;
+    const campoImagem = (rotulo, url, acao, extra) => `<div class="fg-imgpick">${url ? `<img src="${FG.src(url)}" alt="">` : ''}<label class="fg-btn fg-btn--sm" style="cursor:pointer">${rotulo}<input type="file" accept="image/*,.heic,.heif" data-a="${acao}" ${extra} hidden></label>${url ? `<button class="fg-btn fg-btn--sm" type="button" data-a="${acao}-enquadrar" ${extra}>Enquadrar</button><button class="fg-btn fg-btn--sm fg-btn--ghost" type="button" data-a="${acao}-tirar" ${extra}>Tirar imagem</button>` : ''}</div>`;
     const cabeca = (img, tags) => `<div class="fg-drawer-head"><img src="${FG.src(img.src)}" alt=""${img.propria ? ' class="is-own"' : ''}><button class="fg-btn fg-btn--sm fg-btn--icon" type="button" data-a="fechar-gaveta" aria-label="Fechar">${ICO.close}</button><span class="fg-drawer-tags">${tags}</span></div>`;
     const resistencia = (atual, max, alvo) => max == null ? '<p class="fg-muted">Material inquebrável.</p>' : `<div class="fg-row"><div class="fg-row-main"><b>Resistência</b><small>Perde 1 a cada golpe que a regra mandar; reparos na forja devolvem.</small></div><div class="fg-stepper"><button type="button" data-a="resistencia" data-alvo="${alvo}" data-d="-1" aria-label="Menos resistência">−</button><b>${atual}</b><button type="button" data-a="resistencia" data-alvo="${alvo}" data-d="1" aria-label="Mais resistência">+</button><small class="fg-muted">/ ${max}</small></div></div>`;
     const regraMaterial = (c, matId) => { const m = c.M.material(matId); const t = m?.targeting?.ruleText || m?.ruleText || ''; return t ? `<p class="fg-note"><b>${esc(m.name)}:</b> ${esc(t)}</p>` : ''; };
@@ -391,15 +391,53 @@
       it.resistanceCurrent = FG.clamp((Number(it.resistanceCurrent) || 0) + Number(el.dataset.d), 0, max);
       FG.salvar(); FG.render();
     };
+    /* Enquadrador nos itens (29/12/2026): a pessoa arrasta e aproxima a imagem na moldura do cartão, tanto
+       ao enviar uma nova quanto numa que já está no item. A moldura copia a proporção do cartão na tela. */
+    const cartaoDe = (alvo, id) => [...(FG.janelaAtual?.()?.win?.querySelectorAll('.fg-icard [data-a="abrir-item"], .fg-icard[data-a="abrir-item"]') || [])]
+      .find(x => x.dataset.tipo === alvo && (x.dataset.id || '') === (id || ''));
+    async function enquadrarItem(arquivo, alvo, id) {
+      const GE = window.GUIA_ENQUADRADOR;
+      let url;
+      if (GE) {
+        const r = cartaoDe(alvo, id)?.querySelector('.fg-icard-art');   // medida sem a inclinação do hover
+        const saiu = await GE.abrir(arquivo, {
+          titulo: { arma: 'Imagem da arma', armadura: 'Imagem da armadura', escudo: 'Imagem do escudo' }[alvo] || 'Imagem do item',
+          proporcao: r?.offsetWidth && r?.offsetHeight ? r.offsetWidth / r.offsetHeight : alvo === 'item' ? 1.95 : 1.6,
+          saida: 800, limite: 250 * 1024
+        });
+        if (!saiu) return;
+        url = await new Promise((ok, erro) => {
+          const lr = new FileReader();
+          lr.onload = () => ok(lr.result);
+          lr.onerror = () => erro(new Error('Não consegui ler a imagem enquadrada. Tente de novo.'));
+          lr.readAsDataURL(saiu.blob);
+        });
+      } else url = await FG.imagem(arquivo, 640, 640);
+      const it = alvoItem(alvo, id);
+      if (!it) return;
+      it.imageUrl = url;
+      FG.salvar(); FG.render();
+    }
     acoes['img-item'] = async el => {
       const f = el.files?.[0];
       if (!f) return;
       try {
-        const it = alvoItem(el.dataset.alvo, el.dataset.id);
-        if (!it) return;
-        it.imageUrl = await FG.imagem(f, 640, 640);
-        FG.salvar(); FG.render();
+        await enquadrarItem(f, el.dataset.alvo, el.dataset.id);
+        el.value = '';   // permite escolher o mesmo arquivo de novo depois de cancelar
       } catch (e) { window.PRINCIPIA.api.toast(e.message || String(e)); }
+    };
+    acoes['img-item-enquadrar'] = async el => {
+      const { alvo, id } = el.dataset;
+      const it = alvoItem(alvo, id);
+      if (!it?.imageUrl) return;
+      let blob;
+      try {
+        const r = await fetch(it.imageUrl);
+        if (!r.ok) throw new Error(String(r.status));
+        blob = await r.blob();
+      } catch { window.PRINCIPIA.api.toast('Não consegui abrir a imagem atual para enquadrar. Envie o arquivo de novo.'); return; }
+      try { await enquadrarItem(blob, alvo, id); }
+      catch (e) { window.PRINCIPIA.api.toast(e.message || String(e)); }
     };
     acoes['img-item-tirar'] = el => { const it = alvoItem(el.dataset.alvo, el.dataset.id); if (it) { it.imageUrl = ''; FG.salvar(); FG.render(); } };
   }
