@@ -565,7 +565,7 @@
       await carregarDeuses();
       renderFamae();
       // Miniaturas dos retratos: só para membros, e sem elas a lista funciona igual.
-      if (uid() && ehMembro()) { try { S.minis = await db.minis() || {}; renderFamae(); } catch { S.minis = S.minis || {}; } }
+      if (uid() && ehMembro()) { try { S.minis = await db.minis() || {}; renderFamae(); } catch { S.minis = S.minis || {}; } window.FichaGuia?.vitrine?.preencher?.(true); }
       else S.minis = {};
     }
     const DATA_IMG = /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+=*$/;
@@ -608,7 +608,7 @@
         </dl>
         <div class="on-cartao-barra"><span class="on-bar"><i style="width:${pr.pct}%"></i></span><small>${esc(pr.txt)}</small></div>
         ${d?.meu ? `<label class="on-check on-cartao-meu"><input type="checkbox" data-on-retrato="${esc(r.personagem_id)}"${d.mostrar ? ' checked' : ''}> Mostrar retrato, capa e nível para os membros</label>
-          ${d.mostrar && !d.foto ? '<p class="on-hint">O retrato aparece depois que você abrir a ficha deste personagem no Guia.</p>' : ''}` : ''}
+          ${d.mostrar && !d.foto ? '<p class="on-hint">O retrato e a capa vêm da ficha deste personagem salva na sua conta.</p>' : ''}` : ''}
         ${r.divindade ? `<div class="on-actions"><button class="os-btn os-btn--ghost" type="button" data-on="ver-deus" data-id="${esc(r.divindade)}">Ver ${esc(nomeDeus(r.divindade))} no Guia</button></div>` : ''}
       </div>`;
     }
@@ -638,7 +638,7 @@
         try {
           await db.mostrarRetrato(id, ligado);
           if (ligado) window.FichaGuia?.vitrine?.esquecer?.(id); else { delete S.minis?.[id]; renderFamae(); }
-          toast(ligado ? 'O retrato volta a aparecer quando a ficha estiver aberta no Guia.' : 'Retrato, capa e nível escondidos.');
+          toast(ligado ? 'O retrato volta a aparecer em instantes.' : 'Retrato, capa e nível escondidos.');
         } catch (err) { c.checked = !ligado; toast(msgErro(err)); }
         c.disabled = false;
         carregarCartao(este, r);
@@ -654,10 +654,18 @@
       if (foco) este.el.querySelector(foco)?.focus({ preventScroll: true });
     }
     // A ficha acabou de publicar um retrato novo.
-    async function tabulaMudou(pid) {
+    async function tabulaMudou(pid, mini) {
       if (!S.tabula) return;
-      try { S.minis = await db.minis() || {}; } catch { return; }
-      renderFamae();
+      if (mini === undefined) {
+        try { S.minis = await db.minis() || {}; } catch { return; }
+        renderFamae();
+      } else if (mini !== null) {
+        // Preenchendo em segundo plano: troca só o rosto da linha, sem mexer na rolagem nem na busca.
+        S.minis = S.minis || {};
+        if (mini) S.minis[pid] = mini; else delete S.minis[pid];
+        const r = S.tabula.find(x => x.personagem_id === pid), linha = famaeBody.querySelector(`[data-on="cartao"][data-id="${pid}"]`)?.closest('.on-rank-row');
+        if (r && linha) linha.querySelector('.on-rosto').outerHTML = rostinho(r);
+      }
       if (cartaoAberto?.id === pid) carregarCartao(cartaoAberto, S.tabula.find(x => x.personagem_id === pid));
     }
 

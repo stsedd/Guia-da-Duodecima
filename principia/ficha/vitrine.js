@@ -39,7 +39,53 @@
       }
       return null;
     }
+    /* Retratos e capas das fichas já salvas na conta (30/12/2026): sem precisar abrir a ficha. O jogador
+       preenche os dele; o Dono, ao abrir a Tabula, os de todos. Uma ficha por vez, em segundo plano. */
+    async function daConta(url) {
+      if (!url) return { img: null, tirar: true };
+      if (!url.startsWith('duo-img:')) return { img: await abrirImagem(url) };
+      const { data, error } = await O().estado.sb.storage.from('fichas').download(url.slice(8));
+      if (error) {
+        if (/not.?found|não encontrad/i.test(String(error.message || ''))) return { img: null, tirar: true };
+        throw error;   // conexão ou sessão: tenta de novo na próxima vez
+      }
+      const u = URL.createObjectURL(data);
+      const img = await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = u; });
+      return { img, solta: () => URL.revokeObjectURL(u) };
+    }
+    let correndo = null, pedirTodos = false;
+    function preencher(todos) {
+      if (todos) pedirTodos = true;
+      if (correndo) return correndo;
+      correndo = (async () => {
+        do {
+          const tudo = pedirTodos, dono = uid();
+          pedirTodos = false;
+          if (!dono || !O()?.estado?.conta?.membro) return;
+          const sb = O().estado.sb;
+          const { data, error } = await sb.rpc('tabula_pendentes', { so_meus: !tudo });
+          if (error) return;
+          let falhas = 0;
+          for (const p of data || []) {
+            if (uid() !== dono || falhas > 3) return;
+            try {
+              const [r, c] = [await daConta(p.retrato), await daConta(p.capa)];
+              // '' tira a imagem; nulo (não deu para ler) mantém a que houver.
+              const mini = r.img ? recortar(r.img, 112, 112, 16000) : r.tirar ? '' : null;
+              const foto = r.img ? recortar(r.img, 420, 525, 160000) : r.tirar ? '' : null;
+              const capa = c.img ? recortar(c.img, 960, 360, 160000, n(p.x, 50), n(p.y, 50), Math.max(1, Math.min(3, n(p.zoom, 100) / 100))) : c.tirar ? '' : null;
+              r.solta?.(); c.solta?.();
+              const { data: ok, error: e } = await sb.rpc('tabula_vitrine_preencher', { personagem: p.id, marca: p.marca, mini, foto, capa });
+              if (e) throw e;
+              if (ok) O().tabulaMudou?.(p.id, mini);
+            } catch (e) { falhas++; console.warn('[Tabula] retrato', p.id, e?.message || e); }
+          }
+        } while (pedirTodos);
+      })().catch(e => console.warn('[Tabula] retratos', e?.message || e)).finally(() => { correndo = null; });
+      return correndo;
+    }
     async function publicar(rec, M) {
+
       const pid = rec?.nuvem?.pid;
       if (parado || !pid || rec.nuvem.dono !== uid() || !uid() || !O()?.estado?.conta?.membro) return;
       const st = M.state, h = st.history || {};
@@ -69,11 +115,14 @@
     }
     // Conta que entrou (ou sincronizou) depois de a ficha abrir.
     window.addEventListener('duodecima:conta', () => FG.cadaJanela?.(() => { if (FG.S.rec && FG.S.M) agendar(FG.S.rec, FG.S.M, 6000); }));
+    let contaT = 0;
+    window.addEventListener('duodecima:conta', () => { clearTimeout(contaT); contaT = setTimeout(() => preencher(false), 15000); });
     FG.vitrine = {
+      preencher,
       aoAbrir: (rec, M) => agendar(rec, M, 6000),
       aoSalvar: (rec, M) => agendar(rec, M, 4000),
       // Depois de "mostrar de novo": publica a ficha que estiver aberta.
-      esquecer(pid) { gravar(chaveDe(pid), null); FG.cadaJanela?.(() => { if (FG.S.rec?.nuvem?.pid === pid && FG.S.M) agendar(FG.S.rec, FG.S.M, 0); }); }
+      esquecer(pid) { gravar(chaveDe(pid), null); FG.cadaJanela?.(() => { if (FG.S.rec?.nuvem?.pid === pid && FG.S.M) agendar(FG.S.rec, FG.S.M, 0); }); return preencher(false); }
     };
   }
   if (window.FichaGuia) iniciar();
