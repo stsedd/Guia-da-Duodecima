@@ -14,7 +14,7 @@
      supabase/schema.sql, seções 9, 9.1 e 9.2).
    - Tempo real pelo Supabase; sem ele, o app confere sozinho de tempos em tempos.
      "Digitando…" passa pelo canal de transmissão (nada vai para o banco).
-   - Fotos nas conversas e nos grupos (14/12/2026): comprimidas aqui (WebP, até 300 KB) e enviadas
+   - Fotos nas conversas e nos grupos (14/12/2026): comprimidas aqui (WebP, até 1 MB) e enviadas
      pela Edge Function imsg-foto-enviar para o bucket privado "duodecima-imessage"; a leitura usa
      URLs assinadas de 5 minutos (imsg-foto-ler). Quem pode ver decide o banco (imsg_anexo_*).
      Fotos de perfil e de grupo seguem no bucket público "imsg-fotos", como antes.
@@ -1309,38 +1309,13 @@
     }
 
     /* ---------------------------------------------------------------- fotos nas conversas
-       Comprime aqui (lado maior até 1600 px, WebP; JPEG se o navegador não gerar WebP) até caber em
-       300 KB. O servidor confere de novo o tamanho e o formato real. */
+       Inteiras e nítidas: até 2048 px e 1 MB (principia-imagem.js, a mesma conta da Acta). O servidor
+       confere de novo o tamanho e o formato real. */
     const FN = nome => `${CFG.supabaseUrl}/functions/v1/${nome}`;
     // Fotos liberadas para todos os membros (16/12/2026), depois da fase de teste com os Donos.
     // As fotos vão para o Cloudflare R2, com a cota e as travas de gasto de imsg_cota_anexos.
     function fotosLigadas() { return true; }
-    const LIMITE_FOTO = 300 * 1024;
-    async function comprimirAnexo(arquivo) {
-      const GI = window.GUIA_IMAGEM;
-      const img = await GI.abrir(arquivo);
-      const W = GI.largura(img), H = GI.altura(img);
-      let lado = Math.min(1600, Math.max(W, H));
-      let blob = null, w = 0, h = 0;
-      for (let tentativa = 0; tentativa < 5 && !blob; tentativa++) {
-        const k = lado / Math.max(W, H);
-        w = Math.max(1, Math.round(W * k)); h = Math.max(1, Math.round(H * k));
-        const tela = document.createElement('canvas');
-        tela.width = w; tela.height = h;
-        const g = tela.getContext('2d');
-        g.imageSmoothingQuality = 'high';
-        g.drawImage(img, 0, 0, w, h);
-        const gerar = (tipo, q) => new Promise(ok => tela.toBlob(ok, tipo, q));
-        let b = await gerar('image/webp', .82);
-        if (!b || b.type !== 'image/webp') b = await gerar('image/jpeg', .82);
-        for (let q = .72; b && b.size > LIMITE_FOTO - 4096 && q > .35; q -= .1) b = await gerar(b.type, q);
-        if (b && b.size <= LIMITE_FOTO - 4096) blob = b;
-        else lado = Math.round(lado * .75);
-      }
-      img.close?.();
-      if (!blob) throw new Error('Não consegui deixar esta foto com até 300 KB. Tente outra.');
-      return { blob, largura: w, altura: h };
-    }
+    const comprimirAnexo = arquivo => window.GUIA_IMAGEM.comprimir(arquivo);
     const novoIdem = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16)));
     async function escolherAnexo(arquivo) {
       const c = abertaAtual();
@@ -1355,7 +1330,7 @@
         let r;
         try { r = await comprimirAnexo(arquivo); }
         catch (err) {
-          throw /300 KB/.test(err?.message || '') ? err : new Error('Não consegui abrir esta foto. Tente outra (JPG, PNG, WebP ou HEIC).');
+          throw /1 MB/.test(err?.message || '') ? err : new Error('Não consegui abrir esta foto. Tente outra (JPG, PNG, WebP ou HEIC).');
         }
         if (M.anexos[c.id]?.url) URL.revokeObjectURL(M.anexos[c.id].url);
         M.anexos[c.id] = { ...r, url: URL.createObjectURL(r.blob), idem: novoIdem() };
@@ -1520,7 +1495,7 @@
       const w = a.largura || 4, h = a.altura || 3;
       const em = fotosUrl.get(a.id);
       const valida = em && em.ate > Date.now() + 15000;
-      return `<button type="button" class="im-anexo" data-im="ver-anexo" aria-label="Abrir a foto" style="aspect-ratio:${Number(w)}/${Number(h)}"><img alt="Foto" data-anexo="${esc(a.id)}"${valida ? ` src="${esc(em.url)}"` : ''} width="${Number(w)}" height="${Number(h)}" decoding="async"></button>`;
+      return `<button type="button" class="im-anexo" data-im="ver-anexo" aria-label="Abrir a foto" style="--r:${(Number(w) / Number(h)).toFixed(4)}"><img alt="Foto" data-anexo="${esc(a.id)}"${valida ? ` src="${esc(em.url)}"` : ''} width="${Number(w)}" height="${Number(h)}" decoding="async"></button>`;
     }
     let fotosTimer = 0;
     function carregarFotos() {
@@ -1539,7 +1514,7 @@
             if (!f) { if ((r.negadas || []).includes(img.dataset.anexo)) img.closest('.im-anexo')?.classList.add('is-indisponivel'); continue; }
             if (img.getAttribute('src') !== f.url) img.src = f.url;
             delete img.dataset.vencida;
-            img.closest('.im-anexo')?.style.setProperty('aspect-ratio', `${f.largura}/${f.altura}`);
+            img.closest('.im-anexo')?.style.setProperty('--r', (f.largura / f.altura).toFixed(4));
           }
         } catch (err) { console.warn('[iMessage] fotos', err); }
         finally { ids.forEach(id => fotosPedindo.delete(id)); }
@@ -2107,7 +2082,7 @@
       try {
         if (act === 'figurinhas') return gavetaFigs();
         if (act === 'tirar-anexo') { const c = abertaAtual(); if (c) tirarAnexo(c.id); return; }
-        if (act === 'ver-anexo') { const img = $('img', b); if (img?.getAttribute('src')) verFoto(img, ''); return; }
+        if (act === 'ver-anexo') { const img = $('img', b); if (img?.getAttribute('src')) verFoto(img, '', true); return; }
         if (act === 'aba-emo') return abaEmo(b.dataset.aba);
         if (act === 'emoji') return porEmoji(b.dataset.e);
         if (act === 'fig') { gavetaFigs(false); await mandar(codFig(id), $('.im-compor', body)); if (!toque.matches) $('#imTexto', body)?.focus(); return; }
@@ -2604,11 +2579,11 @@
     }, true);
 
     // Foto de perfil ou de grupo: abre em tela cheia (menos na lista de conversas, onde o toque abre a conversa).
-    function verFoto(img, nome) {
+    function verFoto(img, nome, inteira = false) {
       $('.im-foto-tela')?.remove();
       const voltar = document.activeElement;
       const tela = document.createElement('div');
-      tela.className = 'im-foto-tela';
+      tela.className = 'im-foto-tela' + (inteira ? ' is-inteira' : '');
       tela.setAttribute('role', 'dialog');
       tela.setAttribute('aria-modal', 'true');
       tela.setAttribute('aria-label', nome ? `Foto de ${nome}` : 'Foto');

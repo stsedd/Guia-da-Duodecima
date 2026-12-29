@@ -21,7 +21,6 @@
   const MAX_FOTOS = 5;
   const MAX_PERFIS = 10;
   const CHAVE_PERFIL = 'acta_perfil';
-  const LIMITE_FOTO = 300 * 1024;
   const contar = t => [...String(t || '')].length;   // o banco conta caracteres, não unidades UTF-16
 
   const ICO = {
@@ -210,26 +209,10 @@
         x.send(form);
       });
     }
-    // Fotos de post: lado maior até 1600 px, até 300 KB (como no iMessage).
+    // Fotos de post: inteiras, até 2048 px e 1 MB (principia-imagem.js, a mesma conta do iMessage).
     async function comprimir(arquivo) {
-      const GI = window.GUIA_IMAGEM;
-      const img = await GI.abrir(arquivo);
-      const W = GI.largura(img), H = GI.altura(img);
-      let lado = Math.min(1600, Math.max(W, H)), blob = null, w = 0, h = 0;
-      for (let t = 0; t < 5 && !blob; t++) {
-        const k = lado / Math.max(W, H);
-        w = Math.max(1, Math.round(W * k)); h = Math.max(1, Math.round(H * k));
-        const c = document.createElement('canvas'); c.width = w; c.height = h;
-        const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, w, h);
-        const gerar = (tipo, q) => new Promise(ok => c.toBlob(ok, tipo, q));
-        let b = await gerar('image/webp', .82);
-        if (!b || b.type !== 'image/webp') b = await gerar('image/jpeg', .82);
-        for (let q = .72; b && b.size > LIMITE_FOTO - 4096 && q > .35; q -= .1) b = await gerar(b.type, q);
-        if (b && b.size <= LIMITE_FOTO - 4096) blob = b; else lado = Math.round(lado * .75);
-      }
-      img.close?.();
-      if (!blob) throw new Error('Não consegui deixar esta foto com até 300 KB. Tente outra.');
-      return { blob, largura: w, altura: h, url: URL.createObjectURL(blob) };
+      const r = await window.GUIA_IMAGEM.comprimir(arquivo);
+      return { ...r, url: URL.createObjectURL(r.blob) };
     }
 
     /* ---------------------------------------------------------------- acesso e carga */
@@ -582,8 +565,15 @@
     const girando = '<div class="ac-carregando"><span class="on-spin" aria-hidden="true"></span><span class="ac-sr">Carregando</span></div>';
     function fotosHTML(fotos) {
       if (!fotos?.length) return '';
-      const n = Math.min(fotos.length, 5);
-      return `<div class="ac-fotos ac-fotos--${n}">${fotos.map((f, i) => `<button type="button" class="ac-foto" data-a="ver-foto" data-id="${esc(f.id)}" data-desc="${esc(f.descricao || '')}" aria-label="${esc(f.descricao ? `Ver foto: ${f.descricao}` : `Ver foto ${i + 1}`)}"><img data-foto="${esc(f.id)}" alt="${esc(f.descricao || '')}" ${n === 1 ? `style="aspect-ratio:${f.largura}/${f.altura}"` : ''}></button>`).join('')}</div>`;
+      // Cada foto aparece inteira: numa linha, a largura de cada uma segue a proporção dela e a altura fica igual.
+      const fs = fotos.slice(0, 5).map((f, i) => ({ f, i, r: Math.max(.2, Math.min(5, (Number(f.largura) || 4) / (Number(f.altura) || 3))) }));
+      const n = fs.length, soma = l => l.reduce((t, x) => t + x.r, 0);
+      const corte = n === 3 ? (soma(fs) > 2.2 && fs[0].r >= 1 ? 1 : 3) : n >= 4 ? 2 : n;
+      const linhas = [fs.slice(0, corte), fs.slice(corte)].filter(l => l.length);
+      // Foto em pé não passa de 640 px de altura, e foto pequena não é esticada além do tamanho dela.
+      const teto = Math.min(...linhas.map(l => 640 * soma(l)), n === 1 ? Math.max(200, Number(fotos[0].largura) || 9999) : 9999);
+      const foto = ({ f, i, r }) => `<button type="button" class="ac-foto" style="flex:${(r * 100).toFixed(2)} 1 0;aspect-ratio:${r.toFixed(4)}" data-a="ver-foto" data-id="${esc(f.id)}" data-desc="${esc(f.descricao || '')}" aria-label="${esc(f.descricao ? `Ver foto: ${f.descricao}` : `Ver foto ${i + 1}`)}"><img data-foto="${esc(f.id)}" alt="${esc(f.descricao || '')}"></button>`;
+      return `<div class="ac-fotos" style="max-width:${Math.round(teto)}px">${linhas.map(l => `<div class="ac-fotos-linha">${l.map(foto).join('')}</div>`).join('')}</div>`;
     }
     function citaHTML(c) {
       if (!c) return '';
@@ -1188,7 +1178,7 @@
       if (lista.length > livres) toast(`Cada post leva até ${MAX_FOTOS} fotos.`);
       for (const arq of lista.slice(0, livres)) {
         try { r.fotos.push(await comprimir(arq)); }
-        catch (err) { toast(/300 KB/.test(err?.message || '') ? err.message : 'Não consegui abrir uma das fotos. Tente outra.'); }
+        catch (err) { toast(/1 MB/.test(err?.message || '') ? err.message : 'Não consegui abrir uma das fotos. Tente outra.'); }
       }
       render();
     }

@@ -234,26 +234,28 @@
     const regraMaterial = (c, matId) => { const m = c.M.material(matId); const t = m?.targeting?.ruleText || m?.ruleText || ''; return t ? `<p class="fg-note"><b>${esc(m.name)}:</b> ${esc(t)}</p>` : ''; };
 
     FG.gavetas.arma = (c, d) => {
-      const { M, s, D } = c;
+      const { M, s, D } = c; const novo = !!window.FichaBonus?.ativo(s);
       const w = (s.weapons || []).find(x => x.id === d.id);
       if (!w) return '';
       const p = `weapons[id=${w.id}]`;
       return `${cabeca(arte('arma', w.imageUrl), `<span class="fg-tag fg-tag--red">Arma</span><span class="fg-tag">${esc(M.material(w.material).name)}</span>`)}
         <div class="fg-drawer-body">
           <h3>${esc(w.name || 'Arma')}</h3>
-          <div class="fg-box" style="display:flex;gap:20px"><div><span class="fg-label">Ataque</span><div class="fg-anton" style="font-size:34px">${sinal(M.weaponAttack(w))}${M.fortuneSuffix()}</div></div><div><span class="fg-label">Dano</span><div class="fg-anton" style="font-size:34px">${esc(M.weaponDamageFormula(w))}</div></div></div>
+          ${novo ? FG.contaDaArma(M, w) : `<div class="fg-box" style="display:flex;gap:20px"><div><span class="fg-label">Ataque</span><div class="fg-anton" style="font-size:34px">${sinal(M.weaponAttack(w))}${M.fortuneSuffix()}</div></div><div><span class="fg-label">Dano</span><div class="fg-anton" style="font-size:34px">${esc(M.weaponDamageFormula(w))}</div></div></div>`}
           <div class="fg-form">
             <label class="fg-field fg-wide"><span>Nome</span><input data-a="campo" data-render data-path="${p}.name" value="${esc(w.name || '')}"></label>
             <label class="fg-field"><span>Tipo</span><select data-a="campo" data-calc data-path="${p}.type">${opcoes((D.system.weaponTypes || []).map(t => [t.id, t.name]), w.type)}</select></label>
             <label class="fg-field"><span>Atributo</span><select data-a="campo" data-calc data-path="${p}.attr">${opcoes(FG.attrsLista.map(([k, , n]) => [k, n]), w.attr)}</select></label>
+            ${novo ? `<label class="fg-field"><span>Empunhadura</span><select data-a="campo" data-calc data-path="${p}.maos">${opcoes([['', 'Uma mão'], ['2', 'Duas mãos'], ['par', 'Uma mão, com outra arma na outra']], w.maos || '')}</select></label><label class="fg-field"><span>Dado</span><select data-a="campo" data-calc data-path="${p}.dado">${opcoes([['', `Do tipo (d${M.weaponType(w.type).die})`], ...[4, 6, 8, 10, 12].map(n => [String(n), 'd' + n])], w.dado || '')}</select></label><label class="fg-field"><span>Elemento do dano</span><select data-a="campo" data-calc data-path="${p}.elemento">${opcoes([['', 'Comum'], ...window.FichaBonus.ELEMENTOS], w.elemento || '')}</select></label>` : ''}
             <label class="fg-field"><span>Material</span><select data-a="material" data-alvo="arma" data-id="${esc(w.id)}">${opcoes((D.system.materials || []).map(m => [m.id, m.name]), w.material)}</select></label>
             <label class="fg-field"><span>Estacas (${w.stakes || 0}/30)</span><input type="range" min="0" max="30" data-a="campo" data-tipo="int" data-calc data-path="${p}.stakes" value="${w.stakes || 0}"></label>
-            <label class="fg-field"><span>Bônus extra de ataque</span><input type="number" step="1" data-a="campo" data-tipo="int" data-calc data-path="${p}.attackExtra" value="${w.attackExtra || 0}"></label>
-            <label class="fg-field"><span>Bônus extra de dano</span><input type="number" step="1" data-a="campo" data-tipo="int" data-calc data-path="${p}.damageExtra" value="${w.damageExtra || 0}"></label>
+            <label class="fg-field"><span>${novo ? 'Ajuste fixo' : 'Bônus extra'} de ataque</span><input type="number" step="1" data-a="campo" data-tipo="int" data-calc data-path="${p}.attackExtra" value="${w.attackExtra || 0}"></label>
+            <label class="fg-field"><span>${novo ? 'Ajuste fixo' : 'Bônus extra'} de dano</span><input type="number" step="1" data-a="campo" data-tipo="int" data-calc data-path="${p}.damageExtra" value="${w.damageExtra || 0}"></label>
             <label class="fg-check"><input type="checkbox" data-a="campo" data-calc data-path="${p}.equipped"${w.equipped ? ' checked' : ''}> Equipada</label>
             <label class="fg-check"><input type="checkbox" data-a="campo" data-render data-path="${p}.isHeritage"${w.isHeritage ? ' checked' : ''}> Herança</label>
             <label class="fg-check fg-wide"><input type="checkbox" data-a="campo" data-calc data-path="${p}.madeByVulcano"${w.madeByVulcano ? ' checked' : ''}> Forjada por prole de Vulcano (+2 resistência)</label>
           </div>
+          ${FG.linhasBonus(w, 'arma', w.id)}
           ${resistencia(w.resistanceCurrent, M.materialResistance(w), 'arma:' + w.id)}
           ${regraMaterial(c, w.material)}
           <label class="fg-field"><span>Descrição</span><textarea data-a="campo" data-vivo data-path="${p}.notes" rows="3">${esc(w.notes || '')}</textarea></label>
@@ -279,6 +281,7 @@
             ${tipo === 'escudo' ? `<label class="fg-check fg-wide"><input type="checkbox" data-a="campo" data-calc data-path="shield.masterTalent"${it.masterTalent ? ' checked' : ''}> Mestre de Escudos</label>` : ''}
             <label class="fg-check fg-wide"><input type="checkbox" data-a="campo" data-calc data-path="${p}.madeByVulcano"${it.madeByVulcano ? ' checked' : ''}> Feit${tipo === 'armadura' ? 'a' : 'o'} por prole de Vulcano (+2 resistência)</label>
           </div>
+          ${FG.linhasBonus(it, tipo)}
           ${resistencia(it.resistanceCurrent, M.materialResistance(it), tipo)}
           ${regraMaterial(c, it.material)}
           <label class="fg-field"><span>Descrição</span><textarea data-a="campo" data-vivo data-path="${p}.notes" rows="3">${esc(it.notes || '')}</textarea></label>
@@ -311,6 +314,7 @@
             <label class="fg-check"><input type="checkbox" data-a="campo" data-path="${p}.showInDeck"${it.showInDeck ? ' checked' : ''}> No baralho de combate</label>
             <label class="fg-check"><input type="checkbox" data-a="campo" data-path="${p}.isHeritage"${it.isHeritage ? ' checked' : ''}> Herança</label>
           </div>
+          ${it.category === 'consumivel' ? '' : FG.linhasBonus(it, 'item', it.id)}
           <label class="fg-field"><span>Descrição completa</span><textarea data-a="campo" data-vivo data-path="${p}.notes" rows="4">${esc(it.notes || '')}</textarea></label>
           ${campoImagem('Imagem do item', it.imageUrl, 'img-item', `data-alvo="item" data-id="${esc(it.id)}"`)}
         </div>

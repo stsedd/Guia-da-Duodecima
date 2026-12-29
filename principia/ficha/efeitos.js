@@ -605,8 +605,44 @@
     "min": 2
   }
 ]);
+  // Efeitos de Iuppiter em aliados (kits.json, 29/12/2026). soma: o que entra na conta em cada estaca.
+  const vezes3 = x => [x, x, x];
+  const additionsJupiter = [
+    {id:'r-aguia-de-ouro', name:'Aquila', rounds:[0,0,0], labels:vezes3('+1 na iniciativa · +1 em Percepção e contra medo'), soma:vezes3({initiative:1})},
+    {id:'r-calor-da-manha', name:'Calor da Manhã', rounds:[0,0,0], labels:vezes3('1d6 + Fé de HP temporário · +1 no próximo d20 (encerre depois de rolar)'), soma:vezes3({d20:1})},
+    {id:'r-stator', name:'Iuppiter Stator', rounds:[2,2,2], labels:vezes3('+2 contra medo · encerra Abalado e Apavorado')},
+    {id:'r-aerossinais', name:'Aerossinais', rounds:[0,0,0], labels:vezes3('+2 na iniciativa · não pode ser surpreendido até o fim da cena'), soma:vezes3({initiative:2})},
+    {id:'r-palavra-do-capitolio', name:'Palavra do Capitólio', rounds:[1,1,1], labels:vezes3('+2 no próximo ataque · +1 na Defesa até o fim do próximo turno'), soma:vezes3({attack:2, defense:1})},
+    {id:'r-escudo-do-capitolio', name:'Escudo do Capitólio', rounds:[2,2,2], labels:vezes3('+2 na Defesa · reduz em 3 o dano à distância'), soma:vezes3({defense:2})},
+    {id:'r-imperium-iovis-r', name:'Imperium Iovis', rounds:[2,2,3], labels:['+1 em ataques e Resistências','+2 em ataques · +1 em Resistências','+2 em ataques · +1 em Resistências'], soma:[{attack:1, resistance:1},{attack:2, resistance:1},{attack:2, resistance:1}]},
+    {id:'r-egide-do-optimo', name:'Égide do Ótimo', rounds:[3,3,3], labels:['Reduz em 4 todo dano','Reduz em 5 todo dano','Reduz em 5 todo dano · raio de 3 m'], soma:[{reduction:4},{reduction:5},{reduction:5}]},
+    {id:'r-feretrius', name:'Iuppiter Feretrius', rounds:[0,0,0], labels:vezes3('+2 em ataques até o fim do combate'), soma:vezes3({attack:2})},
+    {id:'r-victor', name:'Iuppiter Victor', rounds:[3,3,4], labels:['+2 em ataques · +1d8 no primeiro acerto do turno','+2 em ataques · +1d10 no primeiro acerto do turno','+2 em ataques · +1d10 no primeiro acerto do turno'], soma:vezes3({attack:2})},
+    {id:'r-optimus-maximus', name:'Optimus Maximus', rounds:[3,3,4], labels:['+2 em ataques, Defesa e Resistências · imune a medo e charme','+2 em ataques, Defesa e Resistências · recupera 2d8 HP por turno','+2 em ataques, Defesa e Resistências · recupera 2d8 HP por turno'], soma:vezes3({attack:2, defense:2, resistance:2})},
+    {id:'r-rei-dos-deuses', name:'Rei dos Deuses', rounds:[3,4,4], labels:vezes3('+2 em todas as rolagens de d20 · uma ação adicional no primeiro turno'), soma:vezes3({d20:2})}
+  ].map(e => ({god:'iuppiter', source:'Júpiter', piloto:true, ...e}));
+  const doDeus = (god, source, lista) => lista.map(e => ({god, source, piloto:true, ...e}));
+  additionsJupiter.push(
+    ...doDeus('juventas', 'Juventas', [
+      {id:'r-toga-viril', name:'Toga Viril', rounds:[0,0,0], labels:vezes3('+1 na Defesa a até 10 m · só para nível menor que o de quem concede'), soma:vezes3({defense:1})},
+      {id:'r-manto-da-juventude', name:'Manto da Juventude', rounds:[1,1,1], labels:vezes3('1d8 + Fé de HP temporário · +1 na Defesa'), soma:vezes3({defense:1})},
+      {id:'r-escudo-dos-inocentes', name:'Escudo dos Inocentes', rounds:[2,2,2], labels:vezes3('+2 na Defesa · o primeiro ataque contra você na rodada sofre −2'), soma:vezes3({defense:2})},
+      {id:'r-egide-viva', name:'Égide Viva', rounds:[2,2,3], labels:['Reduz em 5 todo dano · +2 em Resistências','Reduz em 7 todo dano · +2 em Resistências','Reduz em 7 todo dano · +2 em Resistências'], soma:[{reduction:5, resistance:2},{reduction:7, resistance:2},{reduction:7, resistance:2}]}
+    ]),
+    ...doDeus('fobetor', 'Fobetor', [
+      {id:'r-senhor-dos-pesadelos', name:'Senhor dos Pesadelos', rounds:[3,3,4], labels:['+2 na Defesa · corpo a corpo causa +2d8 de Sanidade','+2 na Defesa · corpo a corpo causa +2d10 de Sanidade','+2 na Defesa · corpo a corpo causa +2d10 de Sanidade'], soma:vezes3({defense:2})}
+    ]),
+    ...doDeus('timor', 'Timor', [
+      {id:'r-muralha-viva', name:'Muralha Viva', rounds:[2,2,2], labels:vezes3('+1 na Defesa · inimigos colados sofrem −2 contra os outros'), soma:vezes3({defense:1})},
+      {id:'r-gigante-no-campo', name:'Gigante no Campo', rounds:[3,3,4], labels:['+2 na Defesa · +2d6 no primeiro acerto do turno','+2 na Defesa · +2d8 no primeiro acerto do turno','+2 na Defesa · +2d8 no primeiro acerto do turno'], soma:vezes3({defense:2})}
+    ]),
+    ...doDeus('letum', 'Letum', [
+      {id:'r-furia', name:'Fúria de Letum', rounds:[3,3,3], labels:vezes3('+2 no dano corpo a corpo · reduz em 2 o dano físico · vantagem em Força'), soma:vezes3({meleeDamage:2, reduction:2})},
+      {id:'v-persistencia-letum', name:'Persistência de Letum', rounds:[2,2,2], labels:vezes3('+2 no dano corpo a corpo · reduz em 1d6 o primeiro dano físico da rodada'), soma:vezes3({meleeDamage:2})}
+    ])
+  );
   const archived = new Set(['exploradora-natural','crescimento-purificacao','geocinese']);
-  for (const effect of additions) {
+  for (const effect of [...additions, ...additionsJupiter]) {
     catalog.push({...effect, archived:archived.has(effect.id), summary:t => effect.labels[t] || effect.labels[0]});
   }
   const casterName = value => typeof value === 'string' ? value.trim().slice(0,60) : '';
@@ -660,7 +696,9 @@
     const insight = janus < 0 ? 0 : janus === 2 ? 2 : 1;
     const glory = list.find(e => e.id === 'gloria-roma');
     const melee = !glory || glory.tier === 2 ? 0 : (glory.tier === 1 && glory.formation ? 2 : 1);
-    return {resistance:aura, advantage:life >= 0, melee, insight, stealth:highest('veu-natureza') === 2 ? 3 : 0, defense:defense + manto + guardiao + insight + Math.max(0,life) + (highest('dominio-correntes') >= 0 ? 2 : 0), reduction:defense + (storm < 0 ? 0 : storm === 0 ? 2 : 4), d20:daylight + sol + (glory?.tier === 2 ? 2 : 0) + (dedication ? dedication.tier + 1 : 0),
+    const extra = {meleeDamage:0, attack:0, initiative:0, d20:0, defense:0, resistance:0, reduction:0};
+    for (const e of list) for (const [k,v] of Object.entries(find(e.id)?.soma?.[e.tier] || {})) extra[k] += v;
+    return {meleeDamage:extra.meleeDamage, attack:extra.attack, initiative:extra.initiative, dia:daylight, aura, resistance:aura + extra.resistance, advantage:life >= 0, melee, insight, stealth:highest('veu-natureza') === 2 ? 3 : 0, defense:extra.defense + defense + manto + guardiao + insight + Math.max(0,life) + (highest('dominio-correntes') >= 0 ? 2 : 0), reduction:extra.reduction + defense + (storm < 0 ? 0 : storm === 0 ? 2 : 4), d20:extra.d20 + daylight + sol + (glory?.tier === 2 ? 2 : 0) + (dedication ? dedication.tier + 1 : 0),
       fortune:fortune ? (fortune.id === 'mau-agouro' ? -1 : 1) : 0};
   }
   window.FichaEfeitos = {catalog, find, aceitaQuerido, normalize, add, advance, bonuses};

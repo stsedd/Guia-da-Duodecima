@@ -78,7 +78,7 @@ html:not(.on-acta) [data-app="acta"]{display:none!important}
 .ac-compor-texto::placeholder{color:var(--os-win-muted)}
 .ac-compor-fotos{display:flex;gap:8px;flex-wrap:wrap}
 .ac-compor-fotos figure{position:relative;margin:0;width:88px;height:88px;border-radius:10px;overflow:hidden;background:var(--os-win-soft)}
-.ac-compor-fotos img{width:100%;height:100%;object-fit:cover;display:block}
+.ac-compor-fotos img{width:100%;height:100%;object-fit:contain;display:block}
 .ac-compor-fotos button{position:absolute;top:4px;right:4px;width:24px;height:24px;display:grid;place-items:center;border:0;border-radius:50%;background:rgba(0,0,0,.7);color:#fff;cursor:pointer}
 .ac-compor-fotos button .ac-ico{width:14px;height:14px}
 .ac-compor-barra{display:flex;align-items:center;gap:10px;padding-top:8px;border-top:1px solid var(--os-win-line)}
@@ -129,19 +129,11 @@ html:not(.on-acta) [data-app="acta"]{display:none!important}
 .ac-quando-grande{margin-top:12px;padding-bottom:10px;border-bottom:1px solid var(--os-win-line);color:var(--os-win-muted);font-size:14px}
 .ac-selo-apagado{margin-left:6px;padding:2px 7px;border-radius:999px;background:color-mix(in srgb, var(--os-red) 18%, transparent);color:var(--os-red-hi, var(--os-red));font:700 10px/1.4 var(--os-font-ui);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
 
-/* Fotos do post (1 a 5) */
+/* Fotos do post (1 a 5): sempre inteiras. A largura de cada uma vem da proporção (fotosHTML). */
 .ac-fotos{margin-top:10px;display:grid;gap:3px;border-radius:14px;overflow:hidden;border:1px solid var(--os-win-line)}
-.ac-foto{border:0;padding:0;background:var(--os-win-soft);cursor:zoom-in;min-height:0;display:block}
-.ac-foto img{width:100%;height:100%;object-fit:cover;display:block}
-.ac-foto img:not([src]){min-height:120px}
-.ac-fotos--1 .ac-foto img{height:auto;max-height:520px;object-fit:cover}
-.ac-fotos--2{grid-template-columns:1fr 1fr;aspect-ratio:16/9}
-.ac-fotos--3{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;aspect-ratio:16/9}
-.ac-fotos--3 .ac-foto:first-child{grid-row:span 2}
-.ac-fotos--4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;aspect-ratio:16/9}
-.ac-fotos--5{grid-template-columns:repeat(6, 1fr);grid-template-rows:1fr 1fr;aspect-ratio:16/9}
-.ac-fotos--5 .ac-foto:nth-child(-n+2){grid-column:span 3}
-.ac-fotos--5 .ac-foto:nth-child(n+3){grid-column:span 2}
+.ac-fotos-linha{display:flex;gap:3px;min-width:0}
+.ac-foto{border:0;padding:0;background:var(--os-win-soft);cursor:zoom-in;min-width:0;min-height:0;display:block;overflow:hidden}
+.ac-foto img{width:100%;height:100%;object-fit:contain;display:block}
 
 /* Ações */
 .ac-acoes{display:flex;justify-content:space-between;max-width:360px;margin-top:6px;margin-left:-8px}
@@ -461,6 +453,7 @@ button.ac-opcao:hover{background:color-mix(in srgb, var(--os-red) 14%, transpare
 .ac-perfil-num button:hover{text-decoration:underline}
 .ac-album{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px 0}
 .ac-album .ac-foto{aspect-ratio:1}
+.ac-album .ac-foto img{object-fit:cover}
 .ac-album .ac-foto img:not([src]){min-height:0}
 .ac-notif-avs{display:flex;gap:4px;flex-wrap:wrap}
 .ac-notif--mencao .ac-notif-ico,.ac-notif--citacao .ac-notif-ico{color:var(--os-red-hi, var(--os-red))}

@@ -1,0 +1,73 @@
+/* GUIA DA DUODÉCIMA · Ficha · "Situação agora", conta da arma, heranças e ficha de teste (piloto dos bônus por origem). */
+/* ---------- Situação agora (topo da Visão geral) ---------- */
+.fg-sit{display:grid;gap:10px;margin:0 0 20px;padding:14px 16px;border-radius:16px;border:1px solid var(--os-win-line);background:var(--os-win-soft)}
+.fg-sit-topo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px}
+.fg-sit-topo .fg-h,.fg-sit p{margin:0}
+.fg-sit-acoes{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.fg-sit-bts{display:flex;flex-wrap:wrap;gap:8px}
+.fg-sit-bt{all:unset;box-sizing:border-box;cursor:pointer;display:inline-grid;gap:3px;align-content:center;min-height:44px;max-width:260px;padding:7px 13px;border-radius:12px;border:1px solid var(--os-win-line);background:var(--os-win-bg);transition:background .15s,border-color .15s}
+.fg-sit-bt b{font:700 13px/1.2 Inter,sans-serif}
+.fg-sit-bt small{font:500 11.5px/1.25 Inter,sans-serif;color:var(--os-win-muted)}
+.fg-sit-bt:hover{border-color:color-mix(in srgb,var(--fg-accent) 50%,var(--os-win-line))}
+.fg-sit-bt.is-on{background:var(--fg-accent);border-color:var(--fg-accent);color:var(--fg-accent-ink,#fff)}
+.fg-sit-bt.is-on small{color:inherit}
+.fg-sit-bt:focus-visible,.fg-sit-ed:focus-visible,.fg-sit-esc button:focus-visible,.fg-linha-topo:focus-visible{outline:2px solid var(--os-focus);outline-offset:2px}
+.fg-sit-av{position:relative;display:inline-flex}
+.fg-sit-av .fg-sit-bt{padding-right:40px;border-style:dashed}
+.fg-sit-ed{all:unset;box-sizing:border-box;cursor:pointer;position:absolute;right:4px;top:50%;width:32px;height:32px;margin-top:-16px;display:grid;place-items:center;border-radius:8px;color:var(--os-win-muted)}
+.fg-sit-bt.is-on+.fg-sit-ed{color:var(--fg-accent-ink,#fff)}
+.fg-sit-ed svg{width:14px;height:14px}
+.fg-sit-esc{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;min-height:44px;box-sizing:border-box;padding:4px 4px 4px 12px;border-radius:12px;border:1px solid var(--os-win-line);background:var(--os-win-bg)}
+.fg-sit-esc i{font:700 13px/1.2 Inter,sans-serif;margin-right:6px}
+.fg-sit-esc button{all:unset;box-sizing:border-box;cursor:pointer;min-height:34px;display:inline-flex;align-items:center;padding:4px 10px;border-radius:9px;font:600 12px/1.2 Inter,sans-serif;color:var(--os-win-muted)}
+.fg-sit-esc button[aria-pressed=true]{background:var(--fg-accent);color:var(--fg-accent-ink,#fff)}
+.fg-sit-auto summary{cursor:pointer;width:fit-content;padding:4px 0;font:600 12.5px/1.3 Inter,sans-serif;color:var(--os-win-muted)}
+.fg-sit-auto ul{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px 18px}
+.fg-sit-auto li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:12.5px;border-top:1px solid var(--os-win-line);padding-top:7px;align-content:start}
+.fg-sit-auto li span{text-align:right}
+.fg-sit-auto li small{grid-column:1/-1;color:var(--os-win-muted)}
+/* ---------- Conta da arma e linhas de bônus do item ---------- */
+.fg-conta-arma{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.fg-conta-arma .fg-anton{font-size:clamp(24px,7cqi,32px);line-height:1.15;margin:4px 0 8px;overflow-wrap:anywhere}
+.fg-conta-arma ul{list-style:none;margin:0;padding:0;font-size:12.5px}
+.fg-conta-arma li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid var(--os-win-line)}
+.fg-conta-arma li b{white-space:nowrap}
+.fg-conta-arma li.is-fora{color:var(--os-win-muted)}
+.fg-conta-arma li.is-fora b{white-space:normal;text-align:right;font-weight:500}
+.fg-linhas{display:grid;gap:8px}
+.fg-linhas p{margin:0;font-size:12.5px}
+.fg-linha{border:1px solid var(--os-win-line);border-radius:12px;background:var(--os-win-soft)}
+.fg-linha-topo{all:unset;box-sizing:border-box;cursor:pointer;width:100%;min-height:44px;padding:8px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;font-size:13px;border-radius:inherit}
+.fg-linha-topo span{text-align:right}
+.fg-linha-topo small{grid-column:1/-1;color:var(--os-win-muted)}
+.fg-linha-corpo{display:grid;gap:12px;padding:4px 12px 12px}
+.fg-sit-bt:disabled{opacity:.5;cursor:not-allowed}
+.fg-sit-her{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.fg-sit-her button{all:unset;box-sizing:border-box;cursor:pointer;min-height:32px;display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;border:1px solid var(--os-win-line);font:600 12px/1.2 Inter,sans-serif}
+.fg-sit-her button:hover{border-color:color-mix(in srgb,var(--fg-accent) 50%,var(--os-win-line))}
+.fg-sit-her button:focus-visible{outline:2px solid var(--os-focus);outline-offset:2px}
+.fg-sit-her button.is-off{color:var(--os-win-muted);border-style:dashed}
+.fg-lab-lista{display:grid;gap:8px}
+.fg-lab-item{display:grid;gap:8px;padding:10px 12px;border-radius:12px;border:1px solid var(--os-win-line);background:var(--os-win-soft);font-size:12.5px}
+.fg-lab-item.is-erro{border-color:var(--fg-accent)}
+.fg-lab-item p{margin:0;color:var(--os-win-muted);overflow-wrap:anywhere}
+.fg-lab-topo{display:flex;align-items:center;justify-content:space-between;gap:10px}
+@container (max-width: 760px){
+  .fg-sit{padding:12px;margin-bottom:16px}
+  .fg-sit-bts>*{flex:1 1 140px;max-width:none}
+  .fg-sit-av .fg-sit-bt{flex:1}
+}
+@media (prefers-reduced-motion: reduce){.fg-sit-bt{transition:none}}
+.fg-acum{display:grid;gap:8px;padding:10px 12px;border-radius:12px;border:1px solid var(--os-win-line);background:var(--os-win-bg)}
+.fg-acum-topo{display:flex;align-items:center;gap:10px;font-size:13px}
+.fg-acum-topo b{margin-right:auto}
+.fg-acum-topo .fg-anton{font-size:20px;min-width:44px;text-align:center}
+.fg-acum-topo small{font-size:12px;opacity:.7}
+.fg-acum button{all:unset;box-sizing:border-box;cursor:pointer;border:1px solid var(--os-win-line);background:var(--os-win-soft);font:600 12px/1.25 Inter,sans-serif}
+.fg-acum .fg-acum-pm{width:36px;height:36px;display:grid;place-items:center;border-radius:10px;font-size:18px}
+.fg-acum-gastos{display:flex;flex-wrap:wrap;gap:6px}
+.fg-acum-gastos button{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:5px 11px 5px 6px;border-radius:10px}
+.fg-acum-gastos button b{display:grid;place-items:center;min-width:22px;height:22px;border-radius:7px;background:var(--fg-accent);color:var(--fg-accent-ink,#fff)}
+.fg-acum button:hover:not(:disabled){border-color:var(--fg-accent)}
+.fg-acum button:focus-visible{outline:2px solid var(--os-focus);outline-offset:2px}
+.fg-acum button:disabled{opacity:.4;cursor:not-allowed}

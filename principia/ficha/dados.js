@@ -429,6 +429,8 @@ function custoNaArvore(dados, a, slotAquisicao) {
   if (a.cost && origem && Number(a.cost) > Number(origem.cost)) return Number(a.cost);
   return Number(aqui?.cost ?? a.cost ?? 0);
 }
+// Ligado só enquanto se prepara uma ficha com os bônus por origem (bonus.js).
+let porOrigem = false;
 function habDaArvore(dados, k, a, slotAquisicao) {
   const tres = a.mode === 'tres' && Array.isArray(a.stakes);
   const tiers = tres ? { low: a.stakes[0] || '', mid: a.stakes[1] || '', high: a.stakes[2] || '' } : null;
@@ -445,7 +447,7 @@ function habDaArvore(dados, k, a, slotAquisicao) {
     isExtra: ativa && !a.slot, sourceGodId: k.coreGodId || k.id,
     coreBlocks: [], coreTiers: [], coreCategory: ativa && !a.slot ? 'extra' : a.kind,
     // Escolhas da carta no Core (ex.: o Ensinamento de O Último Aprendiz, de Febo).
-    choices: Array.isArray(a.choices) ? cleanCoreNode(a.choices) : [], skillEffects: [],
+    choices: Array.isArray(a.choices) ? cleanCoreNode(a.choices) : [], skillEffects: a.skillEffects || (porOrigem && window.FichaBonus?.PERICIAS[a.id]) || [],
     // espaco: onde a carta foi adquirida; origemId: id da carta no kit (a 2ª cópia de uma carta repetível tem id próprio).
     arvore: { dominio: a.domain, h: a.slot || null, minLevel: a.minLevel || null, espaco: ativa && slotAquisicao ? Number(slotAquisicao) : null, origemId: a.id }
   };
@@ -518,6 +520,10 @@ function aplicarArvore(dados, data) {
 // ---------------------------------------------------------------- Legado Composto (copiado de lineage-creation-v515.js)
 // Na Ficha Oficial essa camada reescreve o deus principal em tempo real; aqui ela atua numa cópia, por personagem.
 function prepararParaPersonagem(dados, data) {
+  porOrigem = !!window.FichaBonus?.ativo(data);
+  try { return preparar(dados, data); } finally { porOrigem = false; }
+}
+function preparar(dados, data) {
   dados = aplicarArvore(dados, data);
   if (data?.lineage?.type !== 'compound') return dados;
   const gods = dados.gods.map(g => (g.id === data.godId ? JSON.parse(JSON.stringify(g)) : g));

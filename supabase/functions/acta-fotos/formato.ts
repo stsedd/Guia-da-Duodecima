@@ -1,7 +1,7 @@
 // Guia da Duodécima · detector de formato de foto (cópia do imsg-foto-enviar/logica.ts).
 // Confere o formato REAL pelos bytes (WebP, JPEG ou PNG) e lê as dimensões, sem confiar no nome do arquivo.
 
-export const LIMITE_BYTES = 300 * 1024;
+export const LIMITE_BYTES = 1024 * 1024;
 
 /* ---------------------------------------------------------------- formato real */
 export type Info = { mime: 'image/webp' | 'image/jpeg' | 'image/png'; largura: number; altura: number };

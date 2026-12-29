@@ -291,6 +291,8 @@
     function validarJson(data) {
       if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('O arquivo não é uma ficha.');
       if (!(data.baseAttributes || data.godId || data.originType || data.name)) throw new Error('O arquivo não parece uma ficha da Duodécima.');
+      // Ficha de teste (bônus por origem) é só de Dono: para os outros, o arquivo entra como ficha comum.
+      if (data.laboratorio && !window.PRINCIPIA?.online?.ehDono?.()) { data = { ...data }; delete data.laboratorio; }
       return data;
     }
     // Passa qualquer JSON de ficha pela migração oficial e devolve o estado pronto para guardar.
@@ -475,7 +477,10 @@
       const jr = janelaCom(rec.id);
       if (jr?.timer) comJanela(jr, salvarAgora);
       await guardarVersao(rec, motivo);
-      const x = criarMotor(validarJson(data));
+      // Substituir não transforma ficha comum em ficha de teste, nem o contrário.
+      data = { ...validarJson(data) };
+      if (rec.data?.laboratorio) data.laboratorio = rec.data.laboratorio; else delete data.laboratorio;
+      const x = criarMotor(data);
       rec.data = JSON.parse(JSON.stringify(x.M.state));
       // Conteúdo novo: data própria, para a conta saber que precisa receber esta ficha.
       rec.data.updatedAt = new Date().toISOString();
@@ -589,6 +594,7 @@
             ${S.M ? `<button class="fg-btn" type="button" role="menuitem" data-a="exportar">Exportar JSON</button><button class="fg-btn" type="button" role="menuitem" data-a="cartao">Cartão para compartilhar</button>
             <button class="fg-btn" type="button" role="menuitem" data-a="versoes">Versões salvas</button>
             <button class="fg-btn" type="button" role="menuitem" data-a="aparencia">Tema da ficha</button>` : ''}
+            ${S.criando ? '' : FG.labMenu?.() || ''}
             ${S.oficial.length ? `<button class="fg-btn" type="button" role="menuitem" data-a="oficial">Trazer da ficha antiga (${S.oficial.length})</button>` : ''}
             <button class="fg-btn" type="button" role="menuitem" data-a="guia-ao-lado">Abrir o Guia ao lado</button>
             ${S.M ? `<button class="fg-btn fg-btn--danger" type="button" role="menuitem" data-a="excluir">Excluir esta ficha</button>` : ''}
@@ -613,6 +619,7 @@
 
     // Ficha só neste navegador, com a conta ativa: um aviso por ficha (some em "Agora não").
     function avisoConta() {
+      if (S.rec?.data?.laboratorio) return FG.labAviso?.() || '';
       if (!FG.nuvem?.ativa?.() || !S.rec || S.rec.temporaria || FG.nuvem.ligada(S.rec) || store.get('guia_ficha_aviso_conta_' + S.rec.id) === '1') return '';
       return `<div class="fg-aviso-conta" role="note"><span><b>${esc(S.rec.nome)}</b> ainda não está salva na sua conta: por enquanto, só existe neste aparelho. Salve na conta para abrir a ficha em qualquer lugar e para a fama aparecer na Tabula Famae.</span>
         <span class="fg-aviso-conta-acoes"><button class="fg-btn fg-btn--sm fg-btn--pri" type="button" data-a="nuvem">Salvar na conta</button><button class="fg-btn fg-btn--sm fg-btn--ghost" type="button" data-a="aviso-conta-fechar">Agora não</button></span></div>`;
@@ -771,6 +778,7 @@
       if (!v || S.M !== M) return;
       await guardarVersao(S.rec, 'Antes do descanso ' + v);
       if (v === 'curto') M.shortRest(); else M.longRest();
+      if (window.FichaBonus?.ativo(M.state) && FichaBonus.recarregar(M.state, v)) { FG.salvar(); FG.render(); }
       if (FG.bencao?.recarregar?.(M, 'descanso')) { FG.salvar(); FG.render(); }
     };
 

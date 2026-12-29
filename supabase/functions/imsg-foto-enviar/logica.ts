@@ -1,6 +1,6 @@
 // Guia da Duodécima · iMessage · envio de foto (lógica, sem dependência do Deno).
 //
-// Fluxo: valida origem e sessão → lê o arquivo (até 300 KB) → confere o formato REAL pelos bytes
+// Fluxo: valida origem e sessão → lê o arquivo (até 1 MB) → confere o formato REAL pelos bytes
 // (WebP, JPEG ou PNG) e as dimensões → reserva no banco (conta, perfil, conversa/grupo e cota
 // atômica; chave do objeto gerada no servidor) → sobe para o bucket privado → publica a mensagem.
 // Se algo falhar depois da reserva, apaga o objeto e devolve a cota. Reenvio com o mesmo "idem"
@@ -10,8 +10,8 @@
 // O banco guarda o provedor de cada anexo e aplica as travas do plano gratuito. Vídeo segue
 // desligado: só fotos passam pelo detector de formato.
 
-export const LIMITE_BYTES = 300 * 1024;
-const LIMITE_PEDIDO = 400 * 1024;   // arquivo + campos do formulário
+export const LIMITE_BYTES = 1024 * 1024;
+const LIMITE_PEDIDO = 1200 * 1024;   // arquivo + campos do formulário
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type Resultado<T> = { data: T | null; error: { message?: string; code?: string; statusCode?: string | number } | null };
@@ -134,7 +134,7 @@ export async function tratar(req: Request, d: Deps): Promise<Response> {
   if (d.provedor === 'r2' && d.r2Ativo === false) return json(h, 503, { erro: 'O envio de fotos está desligado no momento.', codigo: 'desligado' });
 
   const tamanho = Number(req.headers.get('content-length') || 0);
-  if (tamanho > LIMITE_PEDIDO) return json(h, 413, { erro: 'A foto passou de 300 KB.', codigo: 'grande' });
+  if (tamanho > LIMITE_PEDIDO) return json(h, 413, { erro: 'A foto passou de 1 MB.', codigo: 'grande' });
   let form: FormData;
   try { form = await req.formData(); } catch (_) { return json(h, 400, { erro: 'Pedido inválido.', codigo: 'invalido' }); }
 
@@ -149,9 +149,9 @@ export async function tratar(req: Request, d: Deps): Promise<Response> {
     return json(h, 400, { erro: 'Pedido inválido.', codigo: 'invalido' });
   }
   if (texto.length > 2000) return json(h, 400, { erro: 'A mensagem passou de 2.000 caracteres.', codigo: 'invalido' });
-  if (arquivo.size > LIMITE_BYTES) return json(h, 413, { erro: 'A foto passou de 300 KB.', codigo: 'grande' });
+  if (arquivo.size > LIMITE_BYTES) return json(h, 413, { erro: 'A foto passou de 1 MB.', codigo: 'grande' });
   const bytes = new Uint8Array(await arquivo.arrayBuffer());
-  if (bytes.length > LIMITE_BYTES) return json(h, 413, { erro: 'A foto passou de 300 KB.', codigo: 'grande' });
+  if (bytes.length > LIMITE_BYTES) return json(h, 413, { erro: 'A foto passou de 1 MB.', codigo: 'grande' });
   if (!bytes.length) return json(h, 400, { erro: 'A foto chegou vazia.', codigo: 'invalido' });
   const info = detectar(bytes);
   if (!info) return json(h, 415, { erro: 'Formato de foto não aceito. Use WebP, JPEG ou PNG.', codigo: 'formato' });

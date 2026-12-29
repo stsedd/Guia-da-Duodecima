@@ -59,7 +59,9 @@
     const ligada = rec => !!(rec?.nuvem && conta() && rec.nuvem.dono === conta().uid);
     const pendente = rec => ligada(rec) && (rec.data?.updatedAt || '') !== (rec.nuvem.enviado || '');
     // Com contas ativas, fichas ligadas a outra conta (computador compartilhado) ficam escondidas.
-    const visivel = rec => !rec?.nuvem || !P.online?.ativo || rec.nuvem.dono === estado()?.session?.user?.id;
+    // Ficha de teste (laboratorio.js): só Dono vê, e ela nunca vai para a conta.
+    const deTeste = rec => !!rec?.data?.laboratorio;
+    const visivel = rec => (!deTeste(rec) || !!P.online?.ehDono?.()) && (!rec?.nuvem || !P.online?.ativo || rec.nuvem.dono === estado()?.session?.user?.id);
     const dataHora = iso => { try { return new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
     const chaveIgnorar = uid => 'guia_ficha_ignorar_' + uid;
     const ignorados = uid => { try { return JSON.parse(store.get(chaveIgnorar(uid), '[]')) || []; } catch { return []; } };
@@ -394,6 +396,7 @@
       const c = conta();
       if (!c) return `<div class="fg-drawer-body">${fechar}<p class="fg-muted">${esc(N.indisponivel || 'Entre com a conta do Discord da Duodécima para salvar a ficha na conta.')}</p></div>`;
       const rec = S.rec;
+      if (deTeste(rec)) return `<div class="fg-drawer-body">${fechar}<h3>Ficha de teste</h3><p class="fg-muted">Esta ficha fica só neste aparelho e não vai para a conta. Para levar a outro aparelho, exporte o JSON e importe lá, com a sua conta de Dono.</p></div>`;
       const partes = [];
       if (N.erro) partes.push(`<div class="fg-note fg-note--warn">${esc(N.erro)}</div>`);
       if (rec && ligada(rec)) {
@@ -459,6 +462,7 @@
       await ligar(c, rec, p, p.ficha_salva_em ? 'substituída por outra ficha' : null);
     });
     async function ligar(c, rec, p, motivo) {
+      if (deTeste(rec)) return;
       ignorar(c.uid, p.id, false);
       rec.nuvem = { pid: p.id, dono: c.uid, rev: p.ficha_revisao, em: p.ficha_salva_em, enviado: '' };
       await FG.dbPut(rec);
@@ -521,6 +525,7 @@
 
     /* ---------------------------------------------------------------- selo */
     function rotulo(rec, salvando) {
+      if (deTeste(rec)) return { texto: 'Teste · só neste aparelho', classe: 'is-local', dica: 'Ficha de teste: não vai para a conta, a Tabula Famae nem a Mesa. Exporte o JSON para guardar uma cópia.' };
       if (!conta() || !rec) return null;
       if (!ligada(rec)) return { texto: 'Salvar na conta', classe: 'is-local', dica: 'Esta ficha está salva só neste aparelho. Toque para salvar na sua conta: ela abre em qualquer aparelho e a fama vai para a Tabula Famae.' };
       if (rec.nuvem.conflito) return { texto: 'Conflito: escolha a versão', classe: 'is-bad', dica: 'A ficha mudou em outro aparelho.' };
@@ -543,7 +548,7 @@
     // A conta mudou (entrou, saiu, virou membro): reconfere tudo.
     window.addEventListener('duodecima:conta', async () => {
       const st = estado();
-      const chave = `${st?.session?.user?.id || ''}|${st?.conta?.membro ? 1 : 0}`;
+      const chave = `${st?.session?.user?.id || ''}|${st?.conta?.membro ? 1 : 0}|${P.online?.ehDono?.() ? 1 : 0}`;
       if (chave === N.chave) return;
       N.chave = chave;
       N.lista = null; N.ultimaSync = 0; N.erro = null;

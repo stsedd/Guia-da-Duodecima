@@ -29,7 +29,7 @@
         const def=window.FichaEfeitos.find(e.id);
         return esc(def.name+' · '+def.summary(e.tier));
       });
-      if(buffs.resistance) hints.unshift('Aura da Proteção · +'+buffs.resistance+' já incluído nas resistências');
+      if(buffs.aura) hints.unshift('Aura da Proteção · +'+buffs.aura+' já incluído nas resistências');
       return inspiration+(hints.length?`<div class="fg-note">${hints.join('<br>')}</div>`:'');
     }
 
@@ -178,7 +178,10 @@
       // Soma do que já está valendo na ficha (mesma conta de FichaEfeitos.bonuses).
       const b = M.receivedBonuses();
       const chips = [
-        b.d20 && ['d20', sinal(b.d20)],
+        (b.d20 - b.d20Origem) && ['d20', sinal(b.d20 - b.d20Origem)],
+        b.attack && ['Ataques', sinal(b.attack)],
+        b.initiative && ['Iniciativa', sinal(b.initiative)],
+        b.meleeDamage && ['Dano corpo a corpo', sinal(b.meleeDamage)],
         b.defense && ['Defesa', sinal(b.defense)],
         b.reduction && ['RD', sinal(b.reduction)],
         b.resistance && ['Resistências', sinal(b.resistance)],
@@ -188,7 +191,7 @@
         b.advantage && ['Resistências', 'vantagem']
       ].filter(Boolean);
       const painelBonus = chips.length ? `<div class="fg-efx-soma" aria-label="Bônus ativos">${chips.map(([n, v]) => `<span class="fg-efx-chip${/^[−-]/.test(v) ? ' is-neg' : ''}"><b>${esc(v)}</b>${esc(n)}</span>`).join('')}</div>` : '';
-      const options = E.catalog.filter(d => !d.archived && (d.god === 'netuno' || !list.some(e => e.id === d.id)) && (!d.self || (M.effectiveAbilitySet()?.passives || []).some(a => a.id === d.id && (a.sourceGodId || s.godId) === d.god)));
+      const options = E.catalog.filter(d => !d.archived && (!d.piloto || window.FichaBonus?.ativo(s)) && (d.god === 'netuno' || !list.some(e => e.id === d.id)) && (!d.self || (M.effectiveAbilitySet()?.passives || []).some(a => a.id === d.id && (a.sourceGodId || s.godId) === d.god)));
       return `<div class="fg-box" style="display:grid;gap:12px"><div class="fg-sec-head"><div><span class="fg-kicker">Semideus</span><h3 class="fg-h">Efeitos recebidos</h3></div>
         ${list.some(e => e.rounds) ? '<button type="button" class="fg-btn fg-btn--sm" data-a="efeito-rodada" title="Tira uma rodada de cada efeito com duração">Avançar rodada</button>' : ''}</div>
         ${painelBonus}${cards ? `<div class="fg-efx-lista">${cards}</div>` : '<p class="fg-muted">Nenhum efeito ativo.</p>'}<details class="fg-box"><summary class="fg-label">Adicionar efeito</summary><div class="fg-form">

@@ -1,5 +1,7 @@
-/* GUIA DA DUODÉCIMA · Ficha · Modificadores (macros) e rolagens com a conta aberta.
-   - Modificadores manuais: bônus ou penalidade (número ou dados) em ataque, dano, Defesa,
+/* GUIA DA DUODÉCIMA · Ficha · Bônus avulsos (macros) e rolagens com a conta aberta.
+   - O que vem de talento, passiva ou item é somado por bonus.js, com o nome da origem na conta; a faixa
+     "Situação agora" (situacao.js) mostra os botões.
+   - Bônus avulsos: bônus ou penalidade (número ou dados) em ataque, dano, Defesa,
      iniciativa, perícias, resistências, todo d20 ou margem de crítico. Ficam ligados até
      desligar, ou valem "uma vez" e desligam sozinhos depois da rolagem que os usou.
    - Todas as rolagens de d20 da ficha passam por aqui e guardam a conta em lastRoll.card,
@@ -56,8 +58,12 @@
     const valeEm = (m, tipo) => m.ativa && Array.isArray(m.onde) && (m.onde.includes(tipo) || (tipo !== 'dano' && tipo !== 'critico' && D20.has(tipo) && m.onde.includes('d20')));
     const macrosDe = (M, tipo) => lista(M).filter(m => valeEm(m, tipo) && termosDe(m.valor));
     // Margem de crítico: 20, menos 1 por Campeão, menos os modificadores de margem.
-    function margemCritico(M) {
-      const mods = macrosDe(M, 'critico').reduce((t, m) => t + (termosDe(m.valor) || []).reduce((a, x) => a + (x.num !== undefined ? x.sinal * x.num : 0), 0), 0);
+    // Com os bônus por origem, "1" e "−1" querem dizer a mesma coisa: um número a menos para o crítico sair.
+    const porOrigem = M => !!window.FichaBonus?.ativo(M.state);
+    function margemCritico(M, w = null) {
+      const ler = porOrigem(M) ? Math.abs : n => n;
+      const mods = macrosDe(M, 'critico').reduce((t, m) => t + ler((termosDe(m.valor) || []).reduce((a, x) => a + (x.num !== undefined ? x.sinal * x.num : 0), 0)), 0)
+        + M.bonusDe('critico', { arma: w }).partes.reduce((t, p) => t + Math.abs(p.valor), 0);
       return Math.max(2, Math.min(20, 20 - (M.talentCount?.('campeao') || 0) - mods));
     }
     function nomesEfeitos(M) {
@@ -70,15 +76,27 @@
       for (const m of usados) if (m.modo === 'uma' && m.ativa) { m.ativa = false; n++; }
       return n;
     }
+    // Botões de "Situação agora" que valem uma vez (Inspirado) desligam depois de rolar.
+    function gastarBotoes(M, chaves) {
+      const sit = M.state.situacao || {};
+      let n = 0;
+      for (const k of new Set(chaves)) if (k.startsWith('linha:')) n += window.FichaBonus.gastar(M.state, k); else if (sit[k]) { delete sit[k]; n++; }
+      return n;
+    }
     const alvoAtual = () => { try { return FG.party?.alvo?.() || null; } catch { return null; } };
 
     /* ------------------------------------------------------------ rolagem de d20 */
     // tipo: ataque | defesa | iniciativa | pericia | resistencia | d20
-    FG.rolarD20 = ({ label, tipo, base, fortune = 0, advantage = false, arma = null, extras = [] }) => {
+    FG.rolarD20 = ({ label, tipo, base, fortune = 0, advantage = false, arma = null, extras = [], fonte = tipo, pericia = '' }) => {
       const M = FG.S.M;
       if (!M) return;
       const rb = M.receivedBonuses();
-      const efeitos = Number(rb.d20) || 0;
+      const efeitos = (Number(rb.d20) || 0) - (Number(rb.d20Origem) || 0);
+      // Bônus por origem: a parte fixa já veio somada na base e aqui só ganha nome; os dados rolam agora.
+      const w = arma ? (M.state.weapons || []).find(x => x.id === arma.id) || null : null;
+      const origens = [...(fonte === 'd20' ? [] : [M.bonusDe(fonte, { arma: w, pericia })]), M.bonusDe('d20', { arma: w })];
+      const fixos = origens.flatMap(o => o.partes), rolam = origens.flatMap(o => o.dados), vant = origens.flatMap(o => o.vantagem);
+      if (vant.length) advantage = true;
       const usados = macrosDe(M, tipo);
       const primeiro = dado(20), segundo = advantage ? dado(20) : null;
       let die = advantage ? Math.max(primeiro, segundo) : primeiro;
@@ -88,14 +106,21 @@
       const natural = die;
       const valorDado = beijo ? 2 : die;
       partes[0].valor = valorDado;
+      if (vant.length) partes[0].nota = [partes[0].nota, 'Vantagem: ' + vant.join(', ')].filter(Boolean).join(' · ');
       // "Ajustes temporários" da ficha: Defesa já vem somada na base; Rolagens não era somada em lugar nenhum.
       const tmpDef = tipo === 'defesa' ? Number(M.state.tempMods?.defense) || 0 : 0;
       const tmpRol = Number(M.state.tempMods?.rolls) || 0;
-      const baseSem = Math.round(Number(base) || 0) - efeitos - tmpDef;
+      const baseSem = Math.round(Number(base) || 0) - efeitos - tmpDef - fixos.reduce((t, p) => t + p.valor, 0);
       partes.push({ rotulo: 'base', valor: baseSem });
       if (efeitos) partes.push({ rotulo: 'Efeitos recebidos', valor: efeitos, titulo: nomesEfeitos(M) });
       if (tmpDef + tmpRol) partes.push({ rotulo: 'ajuste temporário', valor: tmpDef + tmpRol });
-      let soma = tmpRol;
+      for (const p of fixos) partes.push({ rotulo: p.nome, valor: p.valor });
+      let soma = tmpRol + fixos.reduce((t, p) => t + p.valor, 0);
+      for (const d of rolam) {
+        const r = rolarTermos(termosDe(d.valor), false);
+        partes.push({ rotulo: d.nome, valor: r.valor, dados: r.texto });
+        soma += r.valor;
+      }
       // Dados extras da perícia (ajuste manual, ex.: +1d4 de uma prole).
       for (const x of extras) {
         const t = termosDe(x.valor);
@@ -112,7 +137,7 @@
       const extra = fortune ? fortune * (1 + Math.floor(Math.random() * 4)) : 0;
       if (extra) partes.push({ rotulo: 'Fortuna', valor: extra });
       const total = valorDado + baseSem + efeitos + tmpDef + soma + extra;
-      const margem = tipo === 'ataque' ? margemCritico(M) : 20;
+      const margem = tipo === 'ataque' ? margemCritico(M, w) : 20;
       const critico = tipo === 'ataque' && natural >= margem;
       const falha = natural === 1 && !beijo;
       const card = {
@@ -121,7 +146,7 @@
         ...(arma ? { arma } : {}), ...(alvoAtual() ? { alvo: alvoAtual() } : {})
       };
       M.state.lastRoll = { label, die: valorDado, modifier: total - valorDado, total, extra, ...(advantage ? { advantageDice: [primeiro, segundo] } : {}), card };
-      const gastos = consumir(M, usados);
+      const gastos = consumir(M, usados) + gastarBotoes(M, origens.flatMap(o => o.chaves));
       FG.salvar(); FG.render();
       toast(`${label}: ${total}${critico ? ' · crítico!' : falha ? ' · 1 natural' : ''}${gastos ? ` · ${gastos === 1 ? 'modificador usado' : gastos + ' modificadores usados'}` : ''}.`);
     };
@@ -134,17 +159,43 @@
       if (!w) { toast('Arma não encontrada na ficha.'); return; }
       const ult = M.state.lastRoll?.card;
       const critico = opts.critico ?? !!(ult && ult.tipo === 'ataque' && ult.arma?.id === armaId && ult.critico);
-      const qtd = M.weaponDiceCount(), faces = M.weaponType(w.type).die;
+      const qtd = M.weaponDiceCount(), faces = M.weaponDie(w);
       const usados = macrosDe(M, 'dano');
       const partes = [];
       const arma = rolarTermos([{ sinal: 1, qtd, faces }], critico);
       partes.push({ rotulo: `${w.name || 'Arma'} (${arma.dados.length}d${faces})`, valor: arma.valor, dados: arma.texto });
+      // Mestre das Armas: 1 e 2 nos dados da arma rolam de novo, uma vez, e fica o novo resultado.
+      if (porOrigem(M) && M.hasTalent?.('mestre-armas')) {
+        const antes = arma.dados.slice(), novos = antes.map(d => (d <= 2 ? dado(faces) : d));
+        if (antes.some(d => d <= 2)) {
+          arma.dados = novos; arma.valor = novos.reduce((a, b) => a + b, 0);
+          partes[0].valor = arma.valor;
+          partes[0].dados = `${novos.length}d${faces} [${antes.map((d, i) => (d <= 2 ? `${d}→${novos[i]}` : d)).join(', ')}]`;
+          partes[0].nota = 'Mestre das Armas: 1 e 2 rolaram de novo';
+        }
+      }
       const attr = M.effectiveAttr(w.attr || 'for');
       if (attr) partes.push({ rotulo: M.attrAbbr?.(w.attr || 'for') || 'atributo', valor: attr });
-      if (Number(w.damageExtra)) partes.push({ rotulo: 'bônus da arma', valor: Number(w.damageExtra) });
+      if (Number(w.damageExtra)) partes.push({ rotulo: porOrigem(M) ? 'ajuste da arma' : 'bônus da arma', valor: Number(w.damageExtra) });
+      const origem = M.bonusDe('dano', { arma: w });
+      let nDados = arma.dados.length;
+      for (const d of origem.dados) {
+        const r = rolarTermos(termosDe(d.valor), critico);
+        nDados += r.dados.length;
+        partes.push({ rotulo: d.nome, valor: r.valor, dados: r.texto });
+      }
+      for (const p of origem.partes) partes.push({ rotulo: p.nome, valor: p.porDado ? p.valor * nDados : p.valor, ...(p.porDado ? { nota: `${p.valor} por dado rolado` } : {}) });
       for (const m of usados) {
         const r = rolarTermos(termosDe(m.valor), critico);
         partes.push({ rotulo: m.nome || 'Modificador', valor: r.valor, dados: r.dados.length ? r.texto : '' });
+      }
+      const recebido = w.type === 'corpo-a-corpo' ? Number(M.receivedBonuses().meleeDamage) || 0 : 0;
+      if (recebido) partes.push({ rotulo: 'Efeitos recebidos', valor: recebido, titulo: nomesEfeitos(M) });
+      // Ruína com 5 marcas: o golpe dobra e as marcas zeram.
+      if (origem.dobra) {
+        partes.push({ rotulo: `dobro (${origem.dobra.nome})`, valor: Math.max(0, partes.reduce((t, p) => t + p.valor, 0)) });
+        const rec = M.divineResources().find(x => x.id === origem.dobra.recurso);
+        if (rec) M.setResourceValue(rec, 0);
       }
       const total = Math.max(0, partes.reduce((t, p) => t + p.valor, 0));
       const alvo = opts.alvo || alvoAtual();
@@ -155,7 +206,7 @@
       };
       const label = `Dano · ${w.name || 'Arma'}${critico ? ' (crítico)' : ''}`;
       M.state.lastRoll = { label, die: '—', modifier: 0, total, extra: 0, card };
-      const gastos = consumir(M, usados);
+      const gastos = consumir(M, usados) + gastarBotoes(M, origem.chaves);
       FG.salvar(); FG.render();
       toast(`${label}: ${total}${gastos ? ` · ${gastos === 1 ? 'modificador usado' : gastos + ' modificadores usados'}` : ''}.`);
     };
@@ -168,7 +219,7 @@
         if (M.fixedDefense() !== null) return M.rollDefense();
         return FG.rolarD20({ label: 'Defesa', tipo: 'defesa', base: M.defenseBonus() });
       }
-      if (r === 'conj') return FG.rolarD20({ label: 'Conjuração', tipo: 'ataque', base: M.castAttack(), fortune: rb.fortune });
+      if (r === 'conj') return FG.rolarD20({ label: 'Conjuração', tipo: 'ataque', base: M.castAttack(), fortune: rb.fortune, fonte: 'conj' });
       if (r === 'd20') return FG.rolarD20({ label: 'd20', tipo: 'd20', base: rb.d20 });
       if (r.startsWith('arma:')) {
         const w = (M.state.weapons || []).find(x => x.id === r.slice(5));
@@ -179,7 +230,7 @@
     };
     // Dados extras escritos no ajuste manual da perícia (ex.: +1d4) entram na conta.
     const dadosDaPericia = (M, nome) => { const m = M.skillMetaFor(nome); return m.bonusDados ? [{ rotulo: m.bonusSource ? m.bonusSource : `bônus de ${nome}`, valor: m.bonusDados }] : []; };
-    acoes['pericia-rolar'] = el => { const M = FG.S.M, nome = el.dataset.nome; FG.rolarD20({ label: nome, tipo: 'pericia', base: M.skillValue(nome), extras: dadosDaPericia(M, nome) }); };
+    acoes['pericia-rolar'] = el => { const M = FG.S.M, nome = el.dataset.nome; FG.rolarD20({ label: nome, tipo: 'pericia', pericia: nome, base: M.skillValue(nome), extras: dadosDaPericia(M, nome) }); };
     acoes['pericia-dados'] = (el, ev) => {
       if (ev.type !== 'change') return;
       const m = FG.S.M.skillMetaFor(el.dataset.nome);
@@ -219,7 +270,7 @@
           <span class="fg-label">${esc(r.label)}${c.alvo?.nome ? ` → ${esc(c.alvo.nome)}` : ''} ${marca}</span>
           <div class="fg-conta-linha">${partes}</div>
         </div>
-        <div class="fg-conta-bts">${dano}<button class="fg-btn fg-btn--sm fg-btn--ghost" type="button" data-a="rolagem-copiar" title="Copiar o resultado para colar no Discord">Copiar</button></div></div>`;
+        <div class="fg-conta-bts">${FG.labBotoes?.(s) || ''}${dano}<button class="fg-btn fg-btn--sm fg-btn--ghost" type="button" data-a="rolagem-copiar" title="Copiar o resultado para colar no Discord">Copiar</button></div></div>`;
     };
 
     /* ------------------------------------------------------------ faixa na Visão geral */
@@ -296,7 +347,7 @@
           ${ok ? '' : '<p class="fg-note">Use um número (+2, −1) ou dados (1d6, 2d8+1).</p>'}
           <p class="fg-label" style="margin:14px 0 6px">Vale em</p>
           <div class="fg-macro-onde">${ONDE.map(([k, r]) => `<label class="fg-check"><input type="checkbox" data-a="macro-onde" data-id="${esc(m.id)}" data-k="${k}"${(m.onde || []).includes(k) ? ' checked' : ''}>${r}</label>`).join('')}</div>
-          <p class="fg-muted" style="margin:6px 0 0;font-size:12.5px">"Todo d20" vale em ataque, Defesa, iniciativa, perícias, resistências e d20 livre. "Margem de crítico" usa só números: −1 faz o crítico sair no 19. "DT" também usa só números: +2 soma 2 na DT das habilidades e da magia enquanto estiver ligado.</p>
+          <p class="fg-muted" style="margin:6px 0 0;font-size:12.5px">"Todo d20" vale em ataque, Defesa, iniciativa, perícias, resistências e d20 livre. "Margem de crítico" usa só números: ${porOrigem(M) ? '1' : '−1'} faz o crítico sair no 19. "DT" também usa só números: +2 soma 2 na DT das habilidades e da magia enquanto estiver ligado.</p>
           <div class="fg-form" style="margin-top:12px">
             <label class="fg-field"><span>Duração</span><select data-a="macro-campo" data-id="${esc(m.id)}" data-k="modo">
               <option value="fixa"${m.modo !== 'uma' ? ' selected' : ''}>Fica ligado até desligar</option>
@@ -311,7 +362,7 @@
     acoes['macro-nova'] = () => {
       const M = FG.S.M, ms = lista(M);
       if (ms.length >= MAX_MACROS) { toast(`Limite de ${MAX_MACROS} modificadores.`); return; }
-      const m = { id: FG.uid ? FG.uid('macro') : 'macro-' + Date.now().toString(36), nome: 'Novo modificador', valor: '+1', onde: ['ataque'], modo: 'fixa', ativa: false };
+      const m = { id: FG.uid ? FG.uid('macro') : 'macro-' + Date.now().toString(36), nome: porOrigem(M) ? 'Bônus avulso' : 'Novo modificador', valor: '+1', onde: ['ataque'], modo: 'fixa', ativa: false };
       ms.push(m);
       FG.salvar(); FG.abrirGaveta('macro', { id: m.id }); FG.render();
     };
@@ -352,7 +403,7 @@
     };
     acoes['macro-alvo-limpar'] = () => { FG.party?.limparAlvo?.(); FG.render(); };
 
-    FG.macros = { termosDe, margemCritico, ONDE };
+    FG.macros = { termosDe, margemCritico, ONDE, ROTULO, lista, alvoAtual };
   }
   if (window.FichaGuia) iniciar();
   else window.addEventListener('fichaguia:pronta', iniciar, { once: true });

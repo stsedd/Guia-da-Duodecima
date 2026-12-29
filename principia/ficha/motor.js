@@ -238,6 +238,8 @@ window.FichaMotor = function criarMotor(DADOS, ganchos) {
     let rs=Array.isArray(g.resources)&&g.resources.length?g.resources:(g.resource?[{id:g.resource.id||String(g.resource.name||'recurso').toLowerCase().replace(/[^a-z0-9]+/g,'-'),name:g.resource.name||'Recurso Divino',scope:g.resource.scope||'personal',max:g.resource.max||{type:'described',formula:g.resource.maxFormula||'0'},maxFormula:g.resource.maxFormula||'0'}]:[]);
     for(const original of rs){
       const r={...original,_sourceGodId:gid};
+      const novo=globalThis.FichaBonus?.ativo(state)&&globalThis.FichaBonus.RECURSOS[`${gid}:${r.id}`];
+      if(novo&&effective.some(a=>a.id===novo.de)){r.sourceAbilityId=novo.de;r.max=novo.max}
       const linked=!r.sourceAbilityId||effective.some(a=>a.sourceGodId===gid&&a.id===r.sourceAbilityId);
       const ownerPresent=effective.some(a=>a.sourceGodId===gid)||gid===structural;
       if(linked&&ownerPresent&&!out.some(x=>resourceKey(x)===resourceKey(r)))out.push(r);
@@ -286,11 +288,23 @@ window.FichaMotor = function criarMotor(DADOS, ganchos) {
   function fixedDefense(){const vals=state.conditions.map(n=>conditionData(n)?.fixedDefense).filter(v=>Number.isFinite(v));return vals.length?Math.min(...vals):null}
   function energyRollPenalty(){const max=energyMax();if(max<=0)return 0;const e=system.energy||{},ratio=Number(e.lowThresholdRatio??.5),pen=Number(e.lowPenaltyD20??-1);return state.currentEnergy<=max*ratio?pen:0}
   function exhaustionRollPenalty(){const per=Number(system.exhaustion?.d20PenaltyPerLevel??-2);return per*clamp(Number(state.exhaustion)||0,0,Number(system.exhaustion?.max??6))}
-  function receivedBonuses(){return globalThis.FichaEfeitos.bonuses(state)}
+  // Bônus por origem (bonus.js): talentos, passivas e linhas dos itens, cada um valendo quando a regra dele manda.
+  function bonusCtx(){
+    return {state,level:Number(state.level)||1,tem:hasTalent,nomeTalento:id=>talentDef(id)?.name||id,set:effectiveAbilitySet(),
+      recurso:id=>{const r=divineResources().find(x=>x.sourceAbilityId===id||x.id===id);return r?resourceValue(r):0}};
+  }
+  function bonusDe(tipo,o){return globalThis.FichaBonus?.ativo(state)?globalThis.FichaBonus.somar(bonusCtx(),tipo,o):{num:0,porDado:0,partes:[],dados:[],vantagem:[],chaves:[],fora:[],dobra:null}}
+  function receivedBonuses(){
+    const r=globalThis.FichaEfeitos.bonuses(state),d=bonusDe('d20');
+    // Senhor do Dia do kit novo é botão da própria ficha: um efeito antigo ligado não soma de novo.
+    if(r.dia&&globalThis.FichaBonus?.ativo(state)&&(effectiveAbilitySet()?.passives||[]).some(a=>a.id==='v-senhor-dia'))r.d20-=r.dia;
+    r.d20Origem=d.num;r.d20+=d.num;
+    return r;
+  }
   function fortuneSuffix(){const sign=receivedBonuses().fortune;return sign>0?' + 1d4':sign<0?' − 1d4':''}
   function globalD20Penalty(){return energyRollPenalty()+exhaustionRollPenalty()}
   function attrRollConditionPenalty(k){return k==='des'?conditionDexRollMod():0}
-  function castAttack(){if(isMortal())return state.magic?.enabled?magicCastBonus():0;const k=god().casting;return effectiveAttr(k)+bp()+(hasTalent('mestre-habilidades')?1:0)+globalD20Penalty()+receivedBonuses().d20+attrRollConditionPenalty(k)}
+  function castAttack(){if(isMortal())return state.magic?.enabled?magicCastBonus():0;const k=god().casting;return effectiveAttr(k)+bp()+(hasTalent('mestre-habilidades')?1:0)+globalD20Penalty()+receivedBonuses().d20+receivedBonuses().attack+bonusDe('conj').num+attrRollConditionPenalty(k)}
   function castDT(key){
     if(isMortal() && !state.magic?.enabled)return 0;
     const base=isMortal()?magicCastDT():8+effectiveAttr(god().casting)+bp()+macroDtBonus();
@@ -305,7 +319,7 @@ window.FichaMotor = function criarMotor(DADOS, ganchos) {
       if(!/^[+-]?(\d{1,3}d\d{1,3}|\d{1,3})([+-](\d{1,3}d\d{1,3}|\d{1,3}))*$/i.test(v))continue;
       v.replace(/([+-]?)(\d+)(d\d+)?/gi,(_,sg,n,d)=>{if(!d)t+=(sg==='-'?-1:1)*Number(n);return ''});
     }
-    return t;
+    return t+bonusDe('dt').num;
   }
   function energyValueText(){return energyMax()>0?`${state.currentEnergy}/${energyMax()}`:'—'}
   function castAttackText(){return hasSheetCasting()?`1d20 ${signed(castAttack())}`:'—'}
@@ -400,7 +414,8 @@ window.FichaMotor = function criarMotor(DADOS, ganchos) {
   function skillIsProficient(name){const fx=activeAbilitySkillEffects();return fx.prof.has(name)||automaticSkillSources(name).length>0||!!skillMetaFor(name).proficient}
   function skillHasAutomaticExpertise(name){const fx=activeAbilitySkillEffects();return fx.expert.has(name)||talentExpertSkills().includes(name)}
   function skillHasExpertise(name){return skillIsProficient(name)&&(!!skillMetaFor(name).expertise||skillHasAutomaticExpertise(name))}
-  function skillValue(name){
+  function skillValue(name){return skillBase(name)+bonusDe('pericia',{pericia:name}).num}
+  function skillBase(name){
     const a=skillAttr(name),base=a?effectiveAttr(a):0,trained=skillIsProficient(name),expertise=skillHasExpertise(name),fixed=god()?.skillBonuses?.[name]||0;
     let cond=attrRollConditionPenalty(a);
     if(activeCondition('Desorientado')&&(name==='Percepção'||name==='Investigação'))cond+=-2;
@@ -427,19 +442,49 @@ window.FichaMotor = function criarMotor(DADOS, ganchos) {
   function armorDefense(){return state.armor?.equipped?(armorType(state.armor.type).defense||0):0}
   function armorReduction(){return state.armor?.equipped?(armorType(state.armor.type).reduction||0):0}
   function shieldDefense(){if(!state.shield?.equipped||Number(state.shield.stakes)<30)return 0;return hasTalent('mestre-escudos')?bp():Math.ceil(bp()/2)}
-  function damageReduction(){return receivedBonuses().reduction+armorReduction()+(Number(state.tempMods?.damageReduction)||0)}
-  function defenseBonus(){const base=hasTalent('bruto')?effectiveAttr('con'):effectiveAttr('des'),defensor=hasTalent('defensor')?2:0,agil=hasTalent('agil')&&skillIsProficient('Agilidade')?Math.ceil(bp()/2):0;return receivedBonuses().defense+base+defensor+agil+armorDefense()+shieldDefense()+(Number(state.tempMods?.defense)||0)+globalD20Penalty()+receivedBonuses().d20+conditionDefenseMod()}
+  function damageReduction(){return receivedBonuses().reduction+bonusDe('rd').num+armorReduction()+(Number(state.tempMods?.damageReduction)||0)}
+  function defenseBonus(){const base=hasTalent('bruto')?effectiveAttr('con'):effectiveAttr('des'),defensor=hasTalent('defensor')?2:0,agil=hasTalent('agil')&&skillIsProficient('Agilidade')?Math.ceil(bp()/2):0;return receivedBonuses().defense+bonusDe('defesa').num+base+defensor+agil+armorDefense()+shieldDefense()+(Number(state.tempMods?.defense)||0)+globalD20Penalty()+receivedBonuses().d20+conditionDefenseMod()}
   function resistanceIsProficient(k){
     return (state.talents||[]).some(t=>t.talentId==='resiliente' && t.params?.attribute===k);
   }
   function resistanceBonus(k){
     const effects=receivedBonuses(), resilient=resistanceIsProficient(k);
-    return effectiveAttr(k)+globalD20Penalty()+attrRollConditionPenalty(k)+effects.d20+effects.resistance+(resilient?bp():0)+(hasTalent('defensor')?2:0);
+    return effectiveAttr(k)+globalD20Penalty()+attrRollConditionPenalty(k)+effects.d20+effects.resistance+bonusDe('resistencia').num+(resilient?bp():0)+(hasTalent('defensor')?2:0);
   }
-  function initiativeBonus(){return skillValue('Agilidade')}
+  // 1d20 + Agilidade. O que vale só para teste de perícia (Língua de Prata) fica de fora; o da própria iniciativa entra.
+  function initiativeBonus(){return skillBase('Agilidade')+receivedBonuses().initiative+bonusDe('iniciativa').num}
   function weaponDiceCount(){return state.level>=80?3:state.level>=40?2:1}
-  function weaponAttack(w){const a=w.attr||'for',mat=material(w.material),prof=Number(w.stakes)>=30?bp():0;return (w.type==='corpo-a-corpo'?receivedBonuses().melee:0)+effectiveAttr(a)+(mat.attack||0)+prof+(Number(w.attackExtra)||0)+globalD20Penalty()+receivedBonuses().d20+attrRollConditionPenalty(a)}
-  function weaponDamageFormula(w){const wt=weaponType(w.type),count=weaponDiceCount(),bonus=effectiveAttr(w.attr||'for')+(Number(w.damageExtra)||0);return `${count}d${wt.die}${bonus===0?'':bonus>0?` + ${bonus}`:` - ${Math.abs(bonus)}`}`}
+  // Dado da arma: o do tipo (Core), ou o que a herança define na própria arma.
+  function weaponDie(w){const d=Number(w?.dado);return [4,6,8,10,12].includes(d)?d:weaponType(w?.type).die}
+  // Conta aberta do ataque: cada parcela com a origem. weaponAttack é a soma dela.
+  function weaponAttackPartes(w){
+    const a=w.attr||'for',mat=material(w.material),rb=receivedBonuses(),out=[];
+    const por=(nome,valor)=>{valor=Number(valor)||0;if(valor)out.push({nome,valor})};
+    out.push({nome:attrName(a),valor:effectiveAttr(a)});
+    por(mat.name,mat.attack);
+    por('Proficiência',Number(w.stakes)>=30?bp():0);
+    por('Ajuste da arma',w.attackExtra);
+    for(const p of bonusDe('ataque',{arma:w}).partes)out.push(p);
+    for(const p of bonusDe('d20').partes)out.push(p);
+    por('Efeitos recebidos',(w.type==='corpo-a-corpo'?rb.melee:0)+rb.attack+rb.d20-rb.d20Origem);
+    por('Energia baixa ou exaustão',globalD20Penalty());
+    por('Condições',attrRollConditionPenalty(a));
+    return out;
+  }
+  function weaponAttack(w){return sum(weaponAttackPartes(w).map(p=>p.valor))}
+  // Conta aberta do dano fixo. O "por dado" (Raio nas Mãos) vira número aqui, pelos dados sem crítico.
+  function weaponDamagePartes(w){
+    const a=w.attr||'for',b=bonusDe('dano',{arma:w}),out=[{nome:attrName(a),valor:effectiveAttr(a)}];
+    if(Number(w.damageExtra))out.push({nome:'Ajuste da arma',valor:Number(w.damageExtra)});
+    const rec=receivedBonuses().meleeDamage||0;if(rec&&w.type==='corpo-a-corpo')out.push({nome:'Efeitos recebidos',valor:rec});
+    const extras=b.dados.reduce((t,d)=>t+(globalThis.FichaBonus.termos(d.valor)||[]).reduce((n,x)=>n+(x.qtd||0),0),0);
+    for(const p of b.partes)out.push(p.porDado?{...p,valor:p.valor*(weaponDiceCount()+extras)}:p);
+    return {partes:out,dados:b.dados,fora:b.fora,dobra:b.dobra};
+  }
+  function weaponDamageFormula(w){
+    const p=weaponDamagePartes(w),bonus=sum(p.partes.map(x=>x.valor));
+    return `${weaponDiceCount()}d${weaponDie(w)}${bonus===0?'':bonus>0?` + ${bonus}`:` - ${Math.abs(bonus)}`}${p.dados.map(d=>d.valor.startsWith('-')?` - ${d.valor.slice(1)}`:` + ${d.valor}`).join('')}`;
+  }
   function skillTrainingSlots(){return (system.skillTrainingLevels||[21,41,61,81,100]).filter(n=>state.level>=n).length}
   function availableSkillTrainingSlots(){return Math.max(0,skillTrainingSlots()-state.skillTrainings.length)}
   function levelSkillUnlocked(n){return state.level>=Number(n)}
@@ -781,7 +826,7 @@ window.FichaMotor = function criarMotor(DADOS, ganchos) {
   function maxMagicCircleByLevel(){let max=1;for(const c of magicRules.circles||[]){if(state.level>=c.minLevel)max=Math.max(max,c.circle)}return max}
   function magicSpellCost(circle,ritual=false){if(Number(circle)===0)return 0;const base=Number(magicCircleRule(circle)?.cost)||0;if(!ritual)return base;return Math.ceil((base/2)/5)*5}
   function highCircleRemaining(circle){const max=Number(magicRules.highCircleUses?.[circle]||0);if(!max)return null;return Math.max(0,max-(Number(state.magic?.highCircleUsed?.[circle])||0))}
-  function magicCastBonus(){const k=state.magic?.castingAttr||'fe';return effectiveAttr(k)+bp()+globalD20Penalty()+receivedBonuses().d20+attrRollConditionPenalty(k)}
+  function magicCastBonus(){const k=state.magic?.castingAttr||'fe';return effectiveAttr(k)+bp()+globalD20Penalty()+receivedBonuses().d20+receivedBonuses().attack+bonusDe('conj').num+attrRollConditionPenalty(k)}
   function magicCastDT(){const k=state.magic?.castingAttr||'fe';return 8+effectiveAttr(k)+bp()+macroDtBonus()}
   function magicSacrificeAvailable(k){
     const perAttrMax=Number(magicRules.maxSacrifices||3);
@@ -923,7 +968,7 @@ window.FichaMotor = function criarMotor(DADOS, ganchos) {
   return {
     get state() { return state; },
     set state(v) { state = v; },
-    resistanceIsProficient, resistanceBonus, receivedBonuses, fortuneSuffix, SCHEMA_VERSION, ATTRS, INVENTORY_CATEGORIES, THEME_PALETTES, ITEM_LIBRARY, normalizeInventoryCategory, gods, skills, abilitiesDb, system, CORE_ATTR_START, CORE_ATTR_MAX, creationPointLimit, talentsDb, magicRules, romaRules, familiarRules, normalizeExclusiveThemeId, emptyAttrs, defaultDeath, defaultArmor, defaultShield, defaultTempMods, defaultLineage, defaultMagic, defaultInventory, defaultFamiliarBarding, defaultFamiliar, defaultFamiliars, defaultRoma, defaultState, MORTAL_PROFILE, isMortal, hasSheetCasting, sheetCastingAttr, godById, primaryGod, god, baseAbilitySet, isTriumvir, clamp, sum, talentDef, talentCount, hasTalent, talentAttributeBonus, talentGrantedSkills, talentExpertSkills, magicSacrifice, ordinaryAttrRaw, attributeExtraBonus, ordinaryAttrCapped, structuralAttr, basePlusLevel, talentSlotsEarned, standardTalentsUsed, sanityAttrPenalty, effectiveAttr, initialSkillLimit, earnedLevelPoints, spentLevelPoints, remainingLevelPoints, bp, currentMonthKey, fortunaBlessingIsCurrent, rawHpMax, magicSacrificeTotal, rawEnergyMax, hpMax, energyMax, divineResources, resourceAbilityStake, resourceMaxFor, resourceKey, resourceValue, setResourceValue, hudResources, abilityResourcesFor, targetResources, resourceMax, divineGranted, skillAttr, skillId, skillNameById, attrAbbr, activeCondition, conditionData, conditionDefenseMod, conditionDexRollMod, fixedDefense, energyRollPenalty, exhaustionRollPenalty, globalD20Penalty, attrRollConditionPenalty, castAttack, castDT, macroDtBonus, hasArcaneAffinity, energyValueText, castAttackText, castDtText, skillTraining, skillMetaFor, basicAutomaticSkillSources, choiceStateKey, abilityChoiceDefs, choiceLimit, chosenFor, choiceOptions, choiceDetailKey, resourceByKey, activeAbilitySkillEffects, automaticSkillSources, manualSkillSourceLabel, skillSources, skillIsProficient, skillHasAutomaticExpertise, skillHasExpertise, skillValue, canUseInitialSkill, abilityKey, abilityVisual, abilityVisualState, abilityInDeck, abilityDeckEntries, stakesOf, tierName, tierText, material, materialResistance, armorType, weaponType, armorDefense, armorReduction, shieldDefense, damageReduction, defenseBonus, initiativeBonus, weaponDiceCount, weaponAttack, weaponDamageFormula, skillTrainingSlots, availableSkillTrainingSlots, levelSkillUnlocked, levelSkillChoicesFromMeta, levelSkillChoice, sanityBand, energyBand, uid, migrate, syncCurrentCaps, setHp, setEnergy, setSanity, secondaryGod, eligibleLegacyGods, resetLineage, initializeDirectSelections, effectiveAbilitySet, attrName, bonusText, canFinishCreation, changeBase, toggleInitialSkill, finishCreation, familiarTypeRule, familiarHpMax, familiarAttrSpent, familiarSkillLimit, familiarActiveCommons, familiarActiveLegendaries, mountRouteOk, mountEligible, canActivateFamiliar, validationIssues, inventoryCategoryIcon, equipmentCardLabel, compactText, libraryItemById, createInventoryItemFromLibrary, applyLibraryTemplate, magicCircleRule, maxMagicCircleByLevel, magicSpellCost, highCircleRemaining, magicCastBonus, magicCastDT, magicSacrificeAvailable, magicComponentsText, ensureMagicStarters, castMagicSpell, inventoryCategoryLabel, consumeInventoryItem, fameTotal, fameBand, affinityGrandTotal, affinityTotals, affinityMark, rankById, lineageAbilityTitle, magicAbilityStakeMax, coreSubStakeKey, coreStakeValue, coreTierCurrent, cleanAbilityText, structuredTextPieces, abilityUsageRule, abilityUsageKey, abilityUses, isStoredOmenAbility, storedOmenSlotKey, storedOmenCapacity, abilityToolKey, abilityToolCapacity, useAbility, changeLevelAttr, toggleCondition, shortRest, longRest, rollD20, rollDefense, rollInitiative, rollDeathSave, addDeathSuccesses, addDeathFailures, signed, esc, initials
+    resistanceIsProficient, resistanceBonus, receivedBonuses, fortuneSuffix, SCHEMA_VERSION, ATTRS, INVENTORY_CATEGORIES, THEME_PALETTES, ITEM_LIBRARY, normalizeInventoryCategory, gods, skills, abilitiesDb, system, CORE_ATTR_START, CORE_ATTR_MAX, creationPointLimit, talentsDb, magicRules, romaRules, familiarRules, normalizeExclusiveThemeId, emptyAttrs, defaultDeath, defaultArmor, defaultShield, defaultTempMods, defaultLineage, defaultMagic, defaultInventory, defaultFamiliarBarding, defaultFamiliar, defaultFamiliars, defaultRoma, defaultState, MORTAL_PROFILE, isMortal, hasSheetCasting, sheetCastingAttr, godById, primaryGod, god, baseAbilitySet, isTriumvir, clamp, sum, talentDef, talentCount, hasTalent, talentAttributeBonus, talentGrantedSkills, talentExpertSkills, magicSacrifice, ordinaryAttrRaw, attributeExtraBonus, ordinaryAttrCapped, structuralAttr, basePlusLevel, talentSlotsEarned, standardTalentsUsed, sanityAttrPenalty, effectiveAttr, initialSkillLimit, earnedLevelPoints, spentLevelPoints, remainingLevelPoints, bp, currentMonthKey, fortunaBlessingIsCurrent, rawHpMax, magicSacrificeTotal, rawEnergyMax, hpMax, energyMax, divineResources, resourceAbilityStake, resourceMaxFor, resourceKey, resourceValue, setResourceValue, hudResources, abilityResourcesFor, targetResources, resourceMax, divineGranted, skillAttr, skillId, skillNameById, attrAbbr, activeCondition, conditionData, conditionDefenseMod, conditionDexRollMod, fixedDefense, energyRollPenalty, exhaustionRollPenalty, globalD20Penalty, attrRollConditionPenalty, castAttack, castDT, macroDtBonus, hasArcaneAffinity, energyValueText, castAttackText, castDtText, skillTraining, skillMetaFor, basicAutomaticSkillSources, choiceStateKey, abilityChoiceDefs, choiceLimit, chosenFor, choiceOptions, choiceDetailKey, resourceByKey, activeAbilitySkillEffects, automaticSkillSources, manualSkillSourceLabel, skillSources, skillIsProficient, skillHasAutomaticExpertise, skillHasExpertise, skillValue, canUseInitialSkill, abilityKey, abilityVisual, abilityVisualState, abilityInDeck, abilityDeckEntries, stakesOf, tierName, tierText, material, materialResistance, armorType, weaponType, armorDefense, armorReduction, shieldDefense, damageReduction, defenseBonus, initiativeBonus, weaponDiceCount, weaponDie, weaponAttack, weaponAttackPartes, weaponDamagePartes, weaponDamageFormula, bonusCtx, bonusDe, skillTrainingSlots, availableSkillTrainingSlots, levelSkillUnlocked, levelSkillChoicesFromMeta, levelSkillChoice, sanityBand, energyBand, uid, migrate, syncCurrentCaps, setHp, setEnergy, setSanity, secondaryGod, eligibleLegacyGods, resetLineage, initializeDirectSelections, effectiveAbilitySet, attrName, bonusText, canFinishCreation, changeBase, toggleInitialSkill, finishCreation, familiarTypeRule, familiarHpMax, familiarAttrSpent, familiarSkillLimit, familiarActiveCommons, familiarActiveLegendaries, mountRouteOk, mountEligible, canActivateFamiliar, validationIssues, inventoryCategoryIcon, equipmentCardLabel, compactText, libraryItemById, createInventoryItemFromLibrary, applyLibraryTemplate, magicCircleRule, maxMagicCircleByLevel, magicSpellCost, highCircleRemaining, magicCastBonus, magicCastDT, magicSacrificeAvailable, magicComponentsText, ensureMagicStarters, castMagicSpell, inventoryCategoryLabel, consumeInventoryItem, fameTotal, fameBand, affinityGrandTotal, affinityTotals, affinityMark, rankById, lineageAbilityTitle, magicAbilityStakeMax, coreSubStakeKey, coreStakeValue, coreTierCurrent, cleanAbilityText, structuredTextPieces, abilityUsageRule, abilityUsageKey, abilityUses, isStoredOmenAbility, storedOmenSlotKey, storedOmenCapacity, abilityToolKey, abilityToolCapacity, useAbility, changeLevelAttr, toggleCondition, shortRest, longRest, rollD20, rollDefense, rollInitiative, rollDeathSave, addDeathSuccesses, addDeathFailures, signed, esc, initials
   };
 };
 window.FichaMotor.origem = { arquivo: 'app-v511.js', versao: 'v5.41.0', declaracoes: 227 };

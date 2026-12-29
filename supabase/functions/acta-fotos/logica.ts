@@ -12,7 +12,7 @@
 import { detectar, LIMITE_BYTES } from './formato.ts';
 
 export const VALIDADE_S = 3600;
-const LIMITE_PEDIDO = 400 * 1024;
+const LIMITE_PEDIDO = 1200 * 1024;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type Resultado<T> = { data: T | null; error: { message?: string; code?: string; statusCode?: string | number } | null };
@@ -64,7 +64,7 @@ export async function limparOrfas(d: Deps) {
 async function enviar(req: Request, d: Deps, h: Record<string, string>, jogador: string): Promise<Response> {
   if (!d.r2Ativo) return json(h, 503, { erro: 'O envio de fotos está desligado no momento.', codigo: 'desligado' });
   const tamanho = Number(req.headers.get('content-length') || 0);
-  if (tamanho > LIMITE_PEDIDO) return json(h, 413, { erro: 'A foto passou de 300 KB.', codigo: 'grande' });
+  if (tamanho > LIMITE_PEDIDO) return json(h, 413, { erro: 'A foto passou de 1 MB.', codigo: 'grande' });
   let form: FormData;
   try { form = await req.formData(); } catch (_) { return json(h, 400, { erro: 'Pedido inválido.', codigo: 'invalido' }); }
   const arquivo = form.get('foto');
@@ -73,9 +73,9 @@ async function enviar(req: Request, d: Deps, h: Record<string, string>, jogador:
   const idem = String(form.get('idem') || '');
   if (!(arquivo instanceof Blob)) return json(h, 400, { erro: 'Escolha uma foto.', codigo: 'invalido' });
   if (!UUID.test(perfil) || !UUID.test(idem) || !['post', 'avatar', 'capa'].includes(uso)) return json(h, 400, { erro: 'Pedido inválido.', codigo: 'invalido' });
-  if (arquivo.size > LIMITE_BYTES) return json(h, 413, { erro: 'A foto passou de 300 KB.', codigo: 'grande' });
+  if (arquivo.size > LIMITE_BYTES) return json(h, 413, { erro: 'A foto passou de 1 MB.', codigo: 'grande' });
   const bytes = new Uint8Array(await arquivo.arrayBuffer());
-  if (bytes.length > LIMITE_BYTES) return json(h, 413, { erro: 'A foto passou de 300 KB.', codigo: 'grande' });
+  if (bytes.length > LIMITE_BYTES) return json(h, 413, { erro: 'A foto passou de 1 MB.', codigo: 'grande' });
   if (!bytes.length) return json(h, 400, { erro: 'A foto chegou vazia.', codigo: 'invalido' });
   const info = detectar(bytes);
   if (!info) return json(h, 415, { erro: 'Formato de foto não aceito. Use WebP, JPEG ou PNG.', codigo: 'formato' });
