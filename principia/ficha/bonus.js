@@ -52,10 +52,11 @@
 
   const porNivel = (n, faixas) => { for (const [ate, v] of faixas) if (n <= ate) return v; return faixas[faixas.length - 1][1]; };
   const ESCALA_DANO = [[40, 2], [80, 3], [90, 5], [Infinity, 6]];
+  const ESCALA_CURA = [[40, 2], [80, 4], [90, 6], [Infinity, 10]];
 
   /* ------------------------------------------------------------ catálogo
      Cada fonte: { id, nome, origem, soma:[{ em, v, pericia?, porDado? }], chave?, chip?, elemento?, vantagem?, arma?, uma?, nota? }
-     em: ataque (arma) · conj · dano · defesa · rd · iniciativa · resistencia · pericia · d20 · critico · dt */
+     em: ataque (arma) · conj · dano · defesa · rd (todo dano) · rdfis (só dano físico) · cura · iniciativa · resistencia · pericia · d20 · critico · dt */
   const TALENTOS = {
     duelista: c => ({
       soma: [{ em: 'dano', v: porNivel(c.level, ESCALA_DANO) }],
@@ -68,6 +69,7 @@
     'ataque-descuidado': () => ({ chave: 'descuidado', chip: 'Ataque Descuidado', vantagem: ['ataque'], soma: [], nota: 'Vantagem nos seus ataques com arma. Ataques contra você também têm vantagem.' }),
     inspirado: () => ({ chave: 'inspirado', chip: 'Inspirado', uma: true, soma: [{ em: 'd20', v: '1d6' }], nota: 'Uma vez por rodada. Vale na próxima rolagem de d20 e desliga sozinho.' }),
     'lingua-de-prata': () => ({ chave: 'diplomacia', chip: 'Embate diplomático', soma: [{ em: 'pericia', v: 5 }], nota: 'Ligue durante o embate diplomático.' }),
+    curandeiro: c => ({ soma: [{ em: 'cura', v: porNivel(c.level, ESCALA_CURA) }] }),
     'pau-toda-obra': () => ({ soma: [{ em: 'pericia', v: '1d4' }, { em: 'iniciativa', v: '1d4' }] })
   };
   const PASSIVAS = {
@@ -103,7 +105,7 @@
     'v-olhos-pesadelo': () => ({ chave: 'perceber-medo', chip: 'Perceber medos e traumas', soma: [{ em: 'pericia', pericia: 'Intuição', v: 2 }, { em: 'pericia', pericia: 'Intimidação', v: 2 }] }),
     // Timor
     'r-corpo-calejado': () => [
-      { sub: 'golpe', chave: 'calejado', chip: 'Primeiro golpe da rodada', soma: [{ em: 'rd', v: 2 }], nota: 'Uma vez por rodada, contra ataque com arma ou corpo a corpo.' },
+      { sub: 'golpe', chave: 'calejado', chip: 'Primeiro golpe da rodada', soma: [{ em: 'rdfis', v: 2 }], nota: 'Uma vez por rodada, contra ataque com arma ou corpo a corpo.' },
       contra('sangrando', 'Contra Sangrando', 2, '')
     ],
     'r-golpe-de-carniceiro': () => ({ chave: 'carniceiro', chip: 'Alvo com medo, ferido ou sozinho', soma: [{ em: 'ataque', v: 1 }], arma: corpoACorpo, nota: 'Só com arma corpo a corpo: alvo Abalado, Apavorado, abaixo de metade do HP ou sem aliado a até 3 m.' }),
@@ -118,11 +120,11 @@
     'v-imunidade-terror': () => contra('medo', 'Contra medo', 0, 'Medo de outras fontes, inclusive dano de Sanidade causado por medo.'),
     'v-pavor': () => ({ chave: 'pavor-1', chip: 'Pavor no próximo acerto', uma: true, soGasto: true, soma: [{ em: 'dano', v: '1d4' }], nota: 'Contra criatura Abalada ou Apavorada.' }),
     // Letum
-    'acumulo-ruina': c => { const n = c.recurso('ruina'); return n ? { soma: [{ em: 'dano', v: n }], arma: fisico, dobra: n >= 5 ? 'ruina' : '' } : null; },
+    'acumulo-ruina': c => { const n = c.recurso('ruina'); return n ? { soma: [{ em: 'dano', v: n >= 5 ? 0 : n }], arma: fisico, dobra: n >= 5 ? 'ruina' : '' } : null; }, // com 5, as marcas são gastas para dobrar: não somam nem dobram
     'r-maos-de-ferro': () => ({ soma: [{ em: 'dano', v: 1 }], arma: w => (w.maos === '2' ? '' : 'só com duas mãos') }),
     'v-instinto-execucao': () => ({ chave: 'meia-vida', chip: 'Alvo abaixo de metade do HP', soma: [{ em: 'dano', v: 2 }], arma: fisico }),
     'v-olhos-carrasco': () => ({ chave: 'meia-vida', chip: 'Alvo abaixo de metade do HP', soma: [{ em: 'ataque', v: 1 }] }),
-    'v-corpo-endurecido': () => ({ soma: [{ em: 'rd', v: 2 }] }),
+    'v-corpo-endurecido': () => ({ soma: [{ em: 'rdfis', v: 2 }] }),
     'r-sem-dor': () => contra('atordoado', 'Contra Atordoado', 2, ''),
     'r-rastro-de-ruina': () => ({ chave: 'seguido', chip: 'Acertou o alvo no turno anterior', uma: true, soma: [{ em: 'dano', v: '1d6' }] })
   });
@@ -131,7 +133,7 @@
   const ACUMULOS = {
     'timor:pavor': { gastos: [[1, 'Próximo acerto +1d4 psíquico', 'pavor-1'], [2, 'Desvantagem na Resistência dele'], [3, 'Apavorado fica parado']], nota: 'Um gasto por turno. Some no fim da cena.' },
     'fobetor:desesperanca': { gastos: [[1, '−1 na Resistência dele'], [2, '+1d4 de Sanidade'], [3, 'Desvantagem na Resistência dele'], [5, 'Dobrar o dano de Sanidade']], nota: 'No máximo −5 na mesma rolagem. Some no fim da cena.' },
-    'letum:ruina': { gastos: [], nota: '+1 de dano físico por marca. Com 5, o próximo golpe causa o dobro e as marcas zeram.' },
+    'letum:ruina': { gastos: [], nota: '+1 de dano físico por marca. Com 5, as marcas são gastas: não somam mais, e o próximo golpe causa o dobro.' },
     'iuppiter:raiva-trovao': { gastos: [], nota: 'Com 2 pontos, +1 de dano elétrico; com 4, também +1 de ataque.' }
   };
   // Recursos cujo dono mudou de nome no kit novo (o cadastro antigo aponta para a passiva antiga).
@@ -163,7 +165,7 @@
 
   /* ------------------------------------------------------------ usos limitados ("1d4 de dano, 2 vezes por combate")
      l.quando === 'usos', l.usos = quantos, l.usosPor = combate | curto | longo, l.gastos. */
-  const NAO_ROLA = new Set(['rd', 'dt', 'critico']);
+  const NAO_ROLA = new Set(['rd', 'rdfis', 'dt', 'critico']);
   const semRolagem = l => (l.em || []).every(e => NAO_ROLA.has(e));
   const maxUsos = l => Math.max(1, Math.min(20, Math.round(Number(l.usos)) || 1));
   const restam = l => Math.max(0, maxUsos(l) - (Number(l.gastos) || 0));

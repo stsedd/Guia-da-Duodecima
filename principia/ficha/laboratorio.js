@@ -23,11 +23,11 @@
     /* ------------------------------------------------------------ fichas prontas: dos deuses já cadastrado em bonus.js.
        Vêm com todas as passivas que mexem em número (mais do que a regra deixa escolher), para testar tudo de uma vez. */
     const PRONTAS = [
-      { god: 'iuppiter', nome: 'Júpiter', diz: 'Raiva do Trovão, bônus de dia e dano elétrico.', attr: 'for', at: { for: 3, des: 2, con: 1, int: 0, fe: 3, car: 1 }, passivas: ['v-senhor-dia', 'r-aguia-de-ouro', 'r-raio-nas-maos', 'raiva-trovao', 'v-dominio-ceus', 'ira-ceus', 'soberania', 'v-olhar-destino', 'forca-inquebravel'] },
-      { god: 'juventas', nome: 'Juventas', diz: 'Resistências e bônus para aliados.', attr: 'des', at: { for: 1, des: 3, con: 2, int: 0, fe: 3, car: 1 }, passivas: ['v-vigor-radiante', 'corpo-intocado', 'r-lugar-que-nao-se-cede', 'realeza-harmoniosa', 'v-aura-protecao', 'r-toga-viril'] },
+      { god: 'iuppiter', nome: 'Júpiter', diz: 'Raiva do Trovão, bônus de dia e dano elétrico.', attr: 'for', at: { for: 3, des: 2, con: 1, int: 0, fe: 3, car: 1 }, ativas: { 8: 'r-victor', 10: 'r-rei-dos-deuses' }, passivas: ['v-senhor-dia', 'r-aguia-de-ouro', 'r-raio-nas-maos', 'raiva-trovao', 'v-dominio-ceus', 'ira-ceus', 'soberania', 'v-olhar-destino', 'forca-inquebravel'] },
+      { god: 'juventas', nome: 'Juventas', diz: 'Resistências, bônus para aliados e curas com Curandeiro.', attr: 'des', at: { for: 1, des: 3, con: 2, int: 0, fe: 3, car: 1 }, ativas: { 1: 'v-cura-maos', 5: 'r-maos-que-restauram', 7: 'v-calice-deuses', 10: 'v-renovar-vida' }, talentos: ['curandeiro'], passivas: ['v-vigor-radiante', 'corpo-intocado', 'r-lugar-que-nao-se-cede', 'realeza-harmoniosa', 'v-aura-protecao', 'r-toga-viril'] },
       { god: 'fobetor', nome: 'Fobetor', diz: 'Desesperança: ganhar e gastar pontos.', attr: 'car', at: { for: 0, des: 3, con: 1, int: 1, fe: 2, car: 3 }, passivas: ['desesperanca-crescente', 'r-noite-amiga', 'v-olhos-pesadelo', 'leveza-diabolica', 'patrono-desespero'] },
       { god: 'timor', nome: 'Timor', diz: 'Pavor: um gasto arma +1d4 no próximo acerto.', attr: 'for', at: { for: 3, des: 2, con: 1, int: 0, fe: 1, car: 3 }, passivas: ['v-pavor', 'r-corpo-calejado', 'r-golpe-de-carniceiro', 'r-presenca-ameacadora', 'r-faro-da-presa', 'v-instinto-sobrevivencia', 'r-sombra-no-corredor', 'v-senhor-medos', 'v-imunidade-terror'] },
-      { god: 'letum', nome: 'Letum', diz: 'Ruína: cada marca soma dano, e a quinta dobra o golpe.', attr: 'for', maos: '2', at: { for: 3, des: 1, con: 3, int: 0, fe: 2, car: 1 }, passivas: ['acumulo-ruina', 'r-maos-de-ferro', 'v-instinto-execucao', 'v-olhos-carrasco', 'v-corpo-endurecido', 'r-sem-dor', 'r-rastro-de-ruina', 'persistencia-brutal'] },
+      { god: 'letum', nome: 'Letum', diz: 'Ruína: cada marca soma dano, e as cinco dobram o golpe.', attr: 'for', maos: '2', at: { for: 3, des: 1, con: 3, int: 0, fe: 2, car: 1 }, passivas: ['acumulo-ruina', 'r-maos-de-ferro', 'v-instinto-execucao', 'v-olhos-carrasco', 'v-corpo-endurecido', 'r-sem-dor', 'r-rastro-de-ruina', 'persistencia-brutal'] },
       { god: 'letum', nome: 'Letum, legado de Timor', diz: 'Trocas de legado: Ruína e Pavor na mesma ficha.', attr: 'for', at: { for: 3, des: 1, con: 3, int: 0, fe: 2, car: 1 }, passivas: ['acumulo-ruina', 'r-maos-de-ferro', 'v-instinto-execucao'], lineage: { type: 'direct', namingVersion: 2, secondaryGodId: 'timor', compoundPassiveReplacements: [{ primaryIndex: 1, secondaryId: 'v-instinto-sobrevivencia' }, { primaryIndex: 2, secondaryId: 'v-pavor' }] } }
     ];
     FG.labProntas = PRONTAS;
@@ -45,8 +45,8 @@
       await FG.adicionarFicha({
         isCreated: true, name: `Teste · ${p.nome}`, originType: 'divine', godId: p.god, level: 81, lineage: p.lineage || { type: 'normal' },
         baseAttributes: p.at, levelAttributes: { for: 0, des: 0, con: 0, int: 0, fe: 0, car: 0 },
-        initialSkills: ['Agilidade', 'Percepção', 'Furtividade'], arvore: { deus: p.god, ativas: {}, passivas: p.passivas },
-        talents: [{ id: FG.uid('talento'), talentId: 'duelista', params: {} }],
+        initialSkills: ['Agilidade', 'Percepção', 'Furtividade'], arvore: { deus: p.god, ativas: p.ativas || {}, passivas: p.passivas },
+        talents: ['duelista', ...(p.talentos || [])].map(t => ({ id: FG.uid('talento'), talentId: t, params: {} })),
         weapons: [{ id: FG.uid('weapon'), name: 'Arma de teste', type: 'corpo-a-corpo', attr: p.attr, material: 'ouro-imperial', stakes: 30, equipped: true, maos: p.maos || '' }],
         herancas: [
           heranca('Manto de exemplo', 'Herança que não é arma.', [linha('', '+2', ['pericia'], { pericia: 'Furtividade' })]),

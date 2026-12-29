@@ -403,6 +403,7 @@
     };
     acoes['macro-alvo-limpar'] = () => { FG.party?.limparAlvo?.(); FG.render(); };
 
+    FG.gastarBotoes = gastarBotoes;
     FG.macros = { termosDe, margemCritico, ONDE, ROTULO, lista, alvoAtual };
   }
   if (window.FichaGuia) iniciar();

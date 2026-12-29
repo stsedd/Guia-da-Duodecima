@@ -717,7 +717,7 @@
         partes.push(stat('rec-' + key, r.name, '', v, max, r.reset?.text ? 'Zera: ' + r.reset.text : '', '', pips,
           `<div class="fg-stat-adj"><button type="button" data-a="recurso" data-key="${esc(key)}" data-d="-1" aria-label="Menos 1 de ${esc(r.name)}">−1</button><button type="button" data-a="recurso" data-key="${esc(key)}" data-d="1" aria-label="Mais 1 de ${esc(r.name)}">+1</button></div>`));
       }
-      partes.push(stat('def', 'Defesa', ICO.shield, sinal(M.defenseBonus()), null, `RD ${M.damageReduction()} · rolar 1d20 ${sinal(M.defenseBonus())}`, '', ''));
+      partes.push(stat('def', 'Defesa', ICO.shield, sinal(M.defenseBonus()), null, `RD ${M.damageReduction()}${M.physicalReduction() ? ` (físico ${M.damageReduction() + M.physicalReduction()})` : ''} · rolar 1d20 ${sinal(M.defenseBonus())}`, '', ''));
       partes.push(stat('dt', M.hasSheetCasting() ? 'DT' : 'Iniciativa', ICO.target, M.hasSheetCasting() ? M.castDT() : sinal(M.initiativeBonus()), null,
         M.hasSheetCasting() ? `Conjuração 1d20 ${sinal(M.castAttack())}${M.fortuneSuffix()}` : 'Sem conjuração', '', ''));
       return `<div class="fg-hud${S.hudAberto ? ' is-open' : ''}" aria-label="Recursos da ficha"><div class="fg-hud-topo"><button type="button" class="fg-btn fg-btn--sm fg-descansar" data-a="descansar" title="Descanso curto ou longo">${ICO_LUA}Descansar</button><button type="button" class="fg-btn fg-btn--sm fg-hud-toggle" data-a="hud-alternar" aria-expanded="${S.hudAberto}">${S.hudAberto ? '▴ Recolher recursos' : celularFicha() ? '▾ Ajustar recursos' : '▾ Mostrar recursos'}</button></div>${S.hudAberto || celularFicha() ? partes.join('') : ''}</div>`;

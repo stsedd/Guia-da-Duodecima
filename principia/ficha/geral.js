@@ -184,6 +184,7 @@
         b.meleeDamage && ['Dano corpo a corpo', sinal(b.meleeDamage)],
         b.defense && ['Defesa', sinal(b.defense)],
         b.reduction && ['RD', sinal(b.reduction)],
+        b.physicalReduction && ['RD física', sinal(b.physicalReduction)],
         b.resistance && ['Resistências', sinal(b.resistance)],
         b.melee && ['Corpo a corpo', sinal(b.melee)],
         b.stealth && ['Furtividade', sinal(b.stealth)],

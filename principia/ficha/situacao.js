@@ -11,7 +11,7 @@
     const { esc, sinal } = FG;
     const acoes = FG.acoes;
     const toast = t => window.PRINCIPIA?.api?.toast?.(t);
-    const EM = [['ataque', 'Ataque'], ['dano', 'Dano'], ['conj', 'Conjuração'], ['defesa', 'Defesa'], ['rd', 'Redução de dano'], ['iniciativa', 'Iniciativa'], ['resistencia', 'Resistências'], ['pericia', 'Perícias'], ['d20', 'Todo d20'], ['dt', 'DT'], ['critico', 'Crítico']];
+    const EM = [['ataque', 'Ataque'], ['dano', 'Dano'], ['conj', 'Conjuração'], ['defesa', 'Defesa'], ['rd', 'Redução de dano'], ['rdfis', 'Redução de dano físico'], ['cura', 'Cura'], ['iniciativa', 'Iniciativa'], ['resistencia', 'Resistências'], ['pericia', 'Perícias'], ['d20', 'Todo d20'], ['dt', 'DT'], ['critico', 'Crítico']];
     const NOME_EM = Object.fromEntries(EM);
     const comSinal = v => (typeof v === 'number' ? sinal(v) : /^[+-]/.test(String(v)) ? String(v).replace('-', '−') : '+' + v);
     const minusc = t => t.charAt(0).toLowerCase() + t.slice(1);

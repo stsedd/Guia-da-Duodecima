@@ -71,3 +71,5 @@
 .fg-acum button:hover:not(:disabled){border-color:var(--fg-accent)}
 .fg-acum button:focus-visible{outline:2px solid var(--os-focus);outline-offset:2px}
 .fg-acum button:disabled{opacity:.4;cursor:not-allowed}
+.fg-cura{display:grid;gap:8px}
+.fg-cura-trecho{opacity:.75}

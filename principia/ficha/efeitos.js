@@ -637,7 +637,7 @@
       {id:'r-gigante-no-campo', name:'Gigante no Campo', rounds:[3,3,4], labels:['+2 na Defesa · +2d6 no primeiro acerto do turno','+2 na Defesa · +2d8 no primeiro acerto do turno','+2 na Defesa · +2d8 no primeiro acerto do turno'], soma:vezes3({defense:2})}
     ]),
     ...doDeus('letum', 'Letum', [
-      {id:'r-furia', name:'Fúria de Letum', rounds:[3,3,3], labels:vezes3('+2 no dano corpo a corpo · reduz em 2 o dano físico · vantagem em Força'), soma:vezes3({meleeDamage:2, reduction:2})},
+      {id:'r-furia', name:'Fúria de Letum', rounds:[3,3,3], labels:vezes3('+2 no dano corpo a corpo · reduz em 2 o dano físico · vantagem em Força'), soma:vezes3({meleeDamage:2, physicalReduction:2})},
       {id:'v-persistencia-letum', name:'Persistência de Letum', rounds:[2,2,2], labels:vezes3('+2 no dano corpo a corpo · reduz em 1d6 o primeiro dano físico da rodada'), soma:vezes3({meleeDamage:2})}
     ])
   );
@@ -696,10 +696,22 @@
     const insight = janus < 0 ? 0 : janus === 2 ? 2 : 1;
     const glory = list.find(e => e.id === 'gloria-roma');
     const melee = !glory || glory.tier === 2 ? 0 : (glory.tier === 1 && glory.formation ? 2 : 1);
-    const extra = {meleeDamage:0, attack:0, initiative:0, d20:0, defense:0, resistance:0, reduction:0};
+    const extra = {physicalReduction:0, meleeDamage:0, attack:0, initiative:0, d20:0, defense:0, resistance:0, reduction:0};
     for (const e of list) for (const [k,v] of Object.entries(find(e.id)?.soma?.[e.tier] || {})) extra[k] += v;
-    return {meleeDamage:extra.meleeDamage, attack:extra.attack, initiative:extra.initiative, dia:daylight, aura, resistance:aura + extra.resistance, advantage:life >= 0, melee, insight, stealth:highest('veu-natureza') === 2 ? 3 : 0, defense:extra.defense + defense + manto + guardiao + insight + Math.max(0,life) + (highest('dominio-correntes') >= 0 ? 2 : 0), reduction:extra.reduction + defense + (storm < 0 ? 0 : storm === 0 ? 2 : 4), d20:extra.d20 + daylight + sol + (glory?.tier === 2 ? 2 : 0) + (dedication ? dedication.tier + 1 : 0),
+    return {physicalReduction:extra.physicalReduction, meleeDamage:extra.meleeDamage, attack:extra.attack, initiative:extra.initiative, dia:daylight, aura, resistance:aura + extra.resistance, advantage:life >= 0, melee, insight, stealth:highest('veu-natureza') === 2 ? 3 : 0, defense:extra.defense + defense + manto + guardiao + insight + Math.max(0,life) + (highest('dominio-correntes') >= 0 ? 2 : 0), reduction:extra.reduction + defense + (storm < 0 ? 0 : storm === 0 ? 2 : 4), d20:extra.d20 + daylight + sol + (glory?.tier === 2 ? 2 : 0) + (dedication ? dedication.tier + 1 : 0),
       fortune:fortune ? (fortune.id === 'mau-agouro' ? -1 : 1) : 0};
   }
-  window.FichaEfeitos = {catalog, find, aceitaQuerido, normalize, add, advance, bonuses};
+  /* "Aliados" inclui quem conjurou (Dono, 29/12/2026): ao usar a habilidade, o efeito entra também na própria
+     ficha. Ficam de fora os que miram um só aliado e os que dependem de derrubar o alvo. */
+  const SO_ALIADO = new Set(['r-manto-da-juventude', 'r-feretrius']);
+  function aoUsar(state, id, est) {
+    const def = catalog.find(e => e.id === id && e.piloto);
+    if (!def || SO_ALIADO.has(id)) return '';
+    const antes = state.receivedEffects || [];
+    state.receivedEffects = antes.filter(e => e.id !== id);
+    const erro = add(state, id, est >= 30 ? 2 : est >= 16 ? 1 : 0);
+    if (erro) { state.receivedEffects = antes; return ''; }
+    return def.name;
+  }
+  window.FichaEfeitos = {aoUsar, catalog, find, aceitaQuerido, normalize, add, advance, bonuses};
 })();
