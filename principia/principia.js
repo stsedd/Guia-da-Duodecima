@@ -366,7 +366,7 @@
         const w = Math.min(1300, vw - 236);
         return { x: Math.round((vw - w) / 2), y: bar + g, w, h: vh - bar - g * 2 };
       }
-      const sizes = { tabularium: [920, 620], leiame: [580, 640], prefs: [520, 640], papel: [720, 620], sobre: [420, 560], ficha: [1240, 900], conta: [560, 760], famae: [760, 800], praetorium: [1080, 820], notes: [780, 560], imessage: [960, 680], acta: [720, 860], contubernium: [1180, 800], viewer: [Math.min(1100, vw * .82), Math.min(860, (vh - bar) * .88)] };
+      const sizes = { tabularium: [920, 620], leiame: [580, 640], prefs: [520, 640], papel: [720, 620], sobre: [420, 560], ficha: [1240, 900], conta: [560, 760], famae: [760, 800], praetorium: [1080, 820], notes: [780, 560], imessage: [960, 680], acta: [1120, 860], contubernium: [1180, 800], viewer: [Math.min(1100, vw * .82), Math.min(860, (vh - bar) * .88)] };
       const shift = { tabularium: 26, leiame: 70, prefs: 110, sobre: 0, viewer: 0, ficha: 0, conta: -60, famae: 40, praetorium: 0 }[id] || 0;
       const [w0, h0] = sizes[id] || [620, 480];
       const w = Math.round(Math.min(w0, vw - g * 2)), h = Math.round(Math.min(h0, vh - bar - g * 2));
