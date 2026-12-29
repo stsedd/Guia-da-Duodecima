@@ -58,8 +58,9 @@
   };
   function addImage(el,src,alt,cls,priority=false){
     if(!el||el.querySelector(':scope > img.'+cls)) return;
-    const img=document.createElement('img');img.className=cls;img.src=src;img.alt=alt;img.loading=priority?'eager':'lazy';img.decoding='async';
+    const img=document.createElement('img');img.className=cls;img.alt=alt;img.loading=priority?'eager':'lazy';img.decoding='async';
     if(priority) img.fetchPriority='high';
+    img.src=src; // depois do loading: ao contrário, o navegador baixava na hora, mesmo com a página fechada
     el.prepend(img);
   }
   function enhanceVisuals(){
@@ -459,10 +460,13 @@
     const start=Math.max(0,(at<0?0:at)-54),end=Math.min(raw.length,start+178);
     return `${start>0?'…':''}${raw.slice(start,end).trim()}${end<raw.length?'…':''}`;
   }
+  // Destaque numa passada só e sem ligar para acento ("cura" marca "curá-lo"); texto escapado por partes.
+  const ACENTOS={a:'aáàâãä',e:'eéèêë',i:'iíìîï',o:'oóòôõö',u:'uúùûü',c:'cç',n:'nñ'};
   function highlightSimple(text,rawQuery){
-    let out=escapeHtml(text);const words=String(rawQuery||'').trim().split(/\s+/).filter(x=>x.length>1);
-    for(const w of words){const safe=w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');out=out.replace(new RegExp(`(${safe})`,'gi'),'<mark>$1</mark>');}
-    return out;
+    const words=norm(rawQuery).trim().split(/\s+/).filter(x=>x.length>1).sort((a,b)=>b.length-a.length);
+    if(!words.length)return escapeHtml(text);
+    const re=new RegExp('('+words.map(w=>[...w].map(c=>ACENTOS[c]?`[${ACENTOS[c]}]`:c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('')).join('|')+')','gi');
+    return String(text).split(re).map((p,i)=>i%2?`<mark>${escapeHtml(p)}</mark>`:escapeHtml(p)).join('');
   }
   function setActiveSearchResult(index){
     const buttons=[...results.querySelectorAll('.search-result')];if(!buttons.length){activeSearchIndex=-1;return;}
@@ -489,6 +493,8 @@
   }
   function doSearch(rawQuery){
     const q=norm(rawQuery.trim()); if(q.length<2){closeSearch();return;}
+    // Sinônimos, correção de digitação e ordem dos resultados: principia/principia-busca.js.
+    if(window.GuiaBusca){const r=window.GuiaBusca.buscar(searchIndex,rawQuery);paintSearch(r.itens,r.termos,r.aviso);return;}
     const tokens=q.split(/\s+/).filter(Boolean);const found=[];
     for(const item of searchIndex){
       // Texto normalizado guardado no próprio registro: normalizar milhares de textos a cada tecla custava até 200 ms no celular.
@@ -501,8 +507,11 @@
     // Um deus não toma a lista inteira: depois de 4 cartas do mesmo deus, as próximas descem para o fim.
     const perDeity=new Map(),first=[],rest=[];
     for(const x of found){const card=x.deity&&x.anchor!==x.deity;if(!card){first.push(x);continue;}const n=(perDeity.get(x.deity)||0)+1;perDeity.set(x.deity,n);(n<=4?first:rest).push(x);}
-    const limited=[...first,...rest].slice(0,30);results._items=limited;activeSearchIndex=-1;
-    results.innerHTML=limited.length?limited.map((x,i)=>`<button class="search-result" role="option" aria-selected="false" data-result="${i}"><small>${escapeHtml(pages[x.page]?.title||x.page)}</small><b>${highlightSimple(x.title,rawQuery)}</b><span>${highlightSimple(searchSnippet(x,tokens),rawQuery)}</span></button>`).join(''):'<div class="search-empty">Nada encontrado.</div>';
+    const limited=[...first,...rest].slice(0,30);paintSearch(limited,tokens,'');
+  }
+  function paintSearch(limited,tokens,notice){
+    results._items=limited;activeSearchIndex=-1;const rawQuery=tokens.join(' ');
+    results.innerHTML=(notice&&limited.length?`<p class="search-notice">${escapeHtml(notice)}</p>`:'')+(limited.length?limited.map((x,i)=>`<button class="search-result" role="option" aria-selected="false" data-result="${i}"><small>${escapeHtml(pages[x.page]?.title||x.page)}</small><b>${highlightSimple(x.title,rawQuery)}</b><span>${highlightSimple(searchSnippet(x,tokens),rawQuery)}</span></button>`).join(''):'<div class="search-empty">Nada encontrado. Tente uma palavra só, como “descanso” ou “crítico”.</div>');
     results.hidden=false;search.setAttribute('aria-expanded','true');
   }
   function openSearchResult(index){

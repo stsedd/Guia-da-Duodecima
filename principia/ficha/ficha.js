@@ -39,6 +39,8 @@
     ['companheiros', 'Companheiros'], ['roma', 'Roma'], ['diario', 'Diário']
   ];
   const ICO = {
+    voltar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7 4.5 11.5 9 16"/><path d="M5 11.5h9a5.5 5.5 0 0 1 0 11h-2" transform="translate(0 -2.5)"/></svg>',
+    refazer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 7 4.5 4.5L15 16"/><path d="M19 11.5h-9a5.5 5.5 0 0 0 0 11h2" transform="translate(0 -2.5)"/></svg>',
     d20: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 2.5 20.5 7.2v9.6L12 21.5 3.5 16.8V7.2z"/><path d="M12 2.5 7.5 15h9z"/><path d="M3.5 7.2 7.5 15l-4 1.8M20.5 7.2 16.5 15l4 1.8M7.5 15 12 21.5 16.5 15"/></svg>',
     star: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>',
     starO: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>',
@@ -145,6 +147,7 @@
       const id = s?.appearance?.guiaAccent || 'legio';
       return ACENTOS.find(a => a.id === id) || ACENTOS[0];
     };
+    FG.arteGrupo = grupo => HQ + (ARTE_GRUPO[grupo] || 'a-legio') + '.webp';
     Object.assign(FG, { sinal, uid, clamp, num, attrsLista, godDe, arteDe, ACENTOS, HQ });
     /* Mão de cartas: até 5 no Guia (a Ficha Oficial usa 3; decisão da Staff em 25/11/2026, em teste).
        O motor copiado continua com as 3 da Oficial, então a mão é lida por aqui. */
@@ -357,6 +360,8 @@
       if (ativa.principal) store.set('guia_ficha_atual', id);
       if (!S.versaoSessao.has(id)) { S.versaoSessao.add(id); guardarVersao(rec, 'Ao abrir'); }
       try { FG.party?.aoAbrir?.(rec, S.M); } catch (e) { console.warn("[Ficha] party", e); }
+      FG.vitrine?.aoAbrir?.(rec, S.M);
+      histInicio();
       if (!silencioso) render();
     }
     FG.abrir = abrir;
@@ -367,6 +372,7 @@
         const x = criarMotor(rec.data);
         S.rec = rec; S.M = x.M; S.D = x.D; S.drawer = null; S.prev = {}; S.salvando = false;
         try { FG.party?.aoAbrir?.(rec, S.M); } catch (e) { console.warn('[Ficha] party', e); }
+        histInicio();
         render();
       });
     }
@@ -499,6 +505,7 @@
       comJanela(j, () => {
         if (!S.M || !S.rec || S.rec.temporaria) return;
         S.salvando = true;
+        histAnotar();
         marcarSalvo();
         clearTimeout(j.timer);
         j.timer = setTimeout(() => { j.timer = null; naJanela(j, salvarAgora); }, 500);
@@ -523,6 +530,7 @@
         if (Date.now() - ultima > 15 * 60 * 1000) { store.set('guia_ficha_versao_' + rec.id, String(Date.now())); guardarVersao(rec, 'Automática'); }
         FG.nuvem?.aoSalvar?.(rec);
         try { FG.party?.aoSalvar?.(rec, M); } catch (e) { console.warn('[Ficha] party', e); }
+        FG.vitrine?.aoSalvar?.(rec, M);
       } catch (err) {
         const e = estadoDe(j);
         if (e) e.salvando = false;
@@ -530,6 +538,80 @@
       }
       naJanela(j, marcarSalvo);
     }
+    /* ---------------------------------------------------------------- desfazer (30/12/2026)
+       Cada janela guarda as últimas 40 mudanças da ficha aberta, só na memória. Uma rajada de toques ou de
+       letras vira um passo só. As rolagens não voltam: a ficha desfaz, o dado rolado continua rolado. */
+    const HIST_MAX = 40, HIST_FORA = new Set(['lastRoll', 'updatedAt']);
+    const copia = v => Array.isArray(v) ? v.map(copia) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, copia(x)])) : v;
+    function igual(a, b, raiz) {
+      if (a === b) return true;
+      if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return a !== a && b !== b;
+      for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) if (!(raiz && HIST_FORA.has(k)) && !igual(a[k], b[k])) return false;
+      return true;
+    }
+    function histInicio() { clearTimeout(ativa.histT); ativa.histT = null; ativa.hist = S.M && S.atual ? { id: S.atual, base: copia(S.M.state), voltar: [], refazer: [], campo: '', em: 0 } : null; }
+    function histGravar() {
+      const j = ativa;
+      clearTimeout(j.histT); j.histT = null;
+      if (!S.M || !S.atual || S.rec?.temporaria || !S.M.state.isCreated) return;
+      const h = j.hist;
+      if (!h || h.id !== S.atual) return histInicio();
+      if (igual(h.base, S.M.state, true)) return;
+      const f = document.activeElement, campo = ehTexto(f) && j.win.contains(f) ? f.dataset.path || f.dataset.a || '' : '';
+      // Texto seguido no mesmo campo continua o passo anterior.
+      if (!(campo && campo === h.campo && Date.now() - h.em < 4000 && h.voltar.length)) { h.voltar.push(h.base); if (h.voltar.length > HIST_MAX) h.voltar.shift(); }
+      h.base = copia(S.M.state); h.refazer = []; h.campo = campo; h.em = Date.now();
+      marcarHist();
+    }
+    function histAnotar() {
+      const j = ativa;
+      clearTimeout(j.histT);
+      j.histT = setTimeout(() => naJanela(j, histGravar), 300);
+    }
+    const ehTexto = el => !!el?.matches?.('textarea,input:not([type]),input[type="text"],input[type="number"],input[type="search"],input[type="url"],[contenteditable="true"]');
+    function marcarHist() {
+      const h = ativa.hist;
+      for (const [a, l] of [['desfazer', h?.voltar], ['refazer', h?.refazer]]) for (const b of body.querySelectorAll(`[data-a="${a}"]`)) b.disabled = !l?.length;
+    }
+    function descreverMudanca(de, para) {
+      const l = [['level', 'nível'], ['currentHp', 'vida'], ['currentEnergy', 'energia'], ['currentSanity', 'sanidade']]
+        .filter(([k]) => de[k] !== para[k]).map(([k, n]) => `${n} ${de[k]} → ${para[k]}`);
+      return l.length ? ': ' + l.join(', ') : '';
+    }
+    function histAndar(refazer) {
+      histGravar();   // mudança que ainda estava esperando entra primeiro
+      const h = ativa.hist, de = refazer ? h?.refazer : h?.voltar, para = refazer ? h?.voltar : h?.refazer;
+      if (!de?.length) { toast(refazer ? 'Nada para refazer.' : 'Nada para desfazer nesta ficha.'); return; }
+      const alvo = de.pop(), antes = h.base, rolagem = copia(S.M.state.lastRoll);
+      para.push(antes);
+      const x = criarMotor({ ...copia(alvo), lastRoll: rolagem });
+      if (rolagem?._pt && x.M.state.lastRoll) x.M.state.lastRoll._pt = rolagem._pt;
+      S.M = x.M; S.D = x.D; S.drawer = null; S.menu = false;
+      h.base = copia(S.M.state); h.campo = '';
+      agendarSalvar(); render();
+      clearTimeout(ativa.histT); ativa.histT = null;   // desfazer não é uma mudança nova
+      ativa.win.tabIndex = -1; ativa.win.focus({ preventScroll: true });
+      toast((refazer ? 'Refeito' : 'Desfeito') + descreverMudanca(antes, h.base) + '.');
+    }
+    FG.acoes.desfazer = () => histAndar(false);
+    FG.acoes.refazer = () => histAndar(true);
+    // Ctrl+Z: com texto recém-digitado no campo, quem desfaz é o próprio campo; senão, a ficha.
+    document.addEventListener('focusin', e => { if (ehTexto(e.target)) e.target._antes = e.target.isContentEditable ? e.target.textContent : e.target.value; });
+    document.addEventListener('keydown', e => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.defaultPrevented) return;
+      const t = e.key.toLowerCase(), refazer = t === 'y' || (t === 'z' && e.shiftKey);
+      if (t !== 'z' && t !== 'y') return;
+      const j = janelas.find(k => k.win.contains(e.target));
+      if (!j) return;
+      comJanela(j, () => {
+        if (!S.M?.state?.isCreated || S.rec?.temporaria || S.criando || S.dialog) return;
+        const el = e.target;
+        if (ehTexto(el) && (refazer || (el.isContentEditable ? el.textContent : el.value) !== el._antes)) return;
+        e.preventDefault();
+        histAndar(refazer);
+      });
+    });
+
     function marcarSalvo() {
       const el = $('.fg-save', body);
       if (!el) return;
@@ -682,7 +764,7 @@
 
     function stat(kind, rotulo, icone, valor, max, nota, notaCls, barra, ajuste) {
       const fx = S.fx[kind] || '';
-      return `<div class="fg-stat ${fx}" data-stat="${kind}"${['hp', 'en', 'san'].includes(kind) ? ' data-a="stat-toque"' : ''}>
+      return `<div class="fg-stat ${fx}${ajuste ? '' : ' fg-stat--so'}" data-stat="${kind}"${['hp', 'en', 'san'].includes(kind) ? ' data-a="stat-toque"' : ''}>
         <div class="fg-stat-top"><span class="fg-label" style="display:inline-flex;align-items:center;gap:6px">${icone}${esc(rotulo)}</span>${ajuste && !['hp','en','san'].includes(kind) ? '<span class="fg-label" aria-hidden="true" style="opacity:.6">±</span>' : ''}</div>
         <div class="fg-stat-num"><b>${valor}</b>${max != null ? `<small>/ ${max}</small>` : ''}</div>
         ${barra || ''}
@@ -720,7 +802,7 @@
       partes.push(stat('def', 'Defesa', ICO.shield, sinal(M.defenseBonus()), null, `RD ${M.damageReduction()}${M.physicalReduction() ? ` (físico ${M.damageReduction() + M.physicalReduction()})` : ''} · rolar 1d20 ${sinal(M.defenseBonus())}`, '', ''));
       partes.push(stat('dt', M.hasSheetCasting() ? 'DT' : 'Iniciativa', ICO.target, M.hasSheetCasting() ? M.castDT() : sinal(M.initiativeBonus()), null,
         M.hasSheetCasting() ? `Conjuração 1d20 ${sinal(M.castAttack())}${M.fortuneSuffix()}` : 'Sem conjuração', '', ''));
-      return `<div class="fg-hud${S.hudAberto ? ' is-open' : ''}" aria-label="Recursos da ficha"><div class="fg-hud-topo"><button type="button" class="fg-btn fg-btn--sm fg-descansar" data-a="descansar" title="Descanso curto ou longo">${ICO_LUA}Descansar</button><button type="button" class="fg-btn fg-btn--sm fg-hud-toggle" data-a="hud-alternar" aria-expanded="${S.hudAberto}">${S.hudAberto ? '▴ Recolher recursos' : celularFicha() ? '▾ Ajustar recursos' : '▾ Mostrar recursos'}</button></div>${S.hudAberto || celularFicha() ? partes.join('') : ''}</div>`;
+      return `<div class="fg-hud${S.hudAberto ? ' is-open' : ''}" aria-label="Recursos da ficha"><div class="fg-hud-topo">${S.rec?.temporaria ? '' : `<span class="fg-hist"><button type="button" class="fg-btn fg-btn--sm fg-btn--icon" data-a="desfazer" title="Desfazer a última mudança (Ctrl+Z)" aria-label="Desfazer a última mudança"${ativa.hist?.voltar.length ? '' : ' disabled'}>${ICO.voltar}</button><button type="button" class="fg-btn fg-btn--sm fg-btn--icon" data-a="refazer" title="Refazer (Ctrl+Y)" aria-label="Refazer"${ativa.hist?.refazer.length ? '' : ' disabled'}>${ICO.refazer}</button></span>`}<button type="button" class="fg-btn fg-btn--sm fg-descansar" data-a="descansar" title="Descanso curto ou longo" aria-label="Descansar">${ICO_LUA}<span>Descansar</span></button><button type="button" class="fg-btn fg-btn--sm fg-hud-toggle" data-a="hud-alternar" aria-expanded="${S.hudAberto}">${S.hudAberto ? '▴ Recolher recursos' : celularFicha() ? '▾ Ajustar<span> recursos</span>' : '▾ Mostrar recursos'}</button></div>${S.hudAberto || celularFicha() ? partes.join('') : ''}</div>`;
     }
     const ICO_TEMA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.9 1.8-1.9 0-.5-.2-.9-.5-1.3-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.4-4-7.8-9-7.8z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7.3" r="1.2"/><circle cx="15" cy="7.8" r="1.2"/></svg>';
     const ICO_LUA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px;height:15px"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
@@ -804,6 +886,8 @@
 
     function render() {
       aplicarAcento();
+      // Desenhar preenche valores padrão vazios na ficha: isso não conta como mudança para o desfazer.
+      const limpa = ativa.hist?.id === S.atual && S.M && igual(ativa.hist.base, S.M.state, true);
       const rolagem = body.scrollTop;
       let html = topo();
       if (S.carregando && !S.dados) html += '<div class="fg-loading"><span class="fg-spin" aria-hidden="true"></span>Carregando as regras do Core…</div>';
@@ -823,6 +907,7 @@
       body.scrollTop = rolagem;
       if (subEl) subEl.textContent = S.M ? (S.M.state.name || 'Sem nome') : 'Ficha da Duodécima';
       renderCamada();
+      if (limpa) ativa.hist.base = copia(S.M.state);
       marcarSalvo();
       if (S.M) { S.prev.hp = S.M.state.currentHp; }
       if (Object.keys(S.fx).length) { const j = ativa; setTimeout(() => { const e = estadoDe(j); if (e) e.fx = {}; }, 900); }

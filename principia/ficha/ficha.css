@@ -979,3 +979,9 @@ p .fg-acesso{margin:0 2px;vertical-align:1px}
 .fg-skillpick-fonte{flex-basis:100%;padding-left:24px;font:700 10px/1.2 Inter,sans-serif;font-style:normal;letter-spacing:.07em;text-transform:uppercase;color:var(--fg-gold)}
 .fg-skillpick label.tem-fonte{opacity:1;border-color:color-mix(in srgb,var(--fg-gold) 45%,var(--os-win-line))}
 .fg-step:disabled{opacity:.4;cursor:not-allowed}
+
+/* Desfazer e refazer (30/12/2026) */
+.fg-hist{display:inline-flex;gap:4px;margin-right:auto}
+.fg-hist .fg-btn:disabled{opacity:.35;cursor:default}
+.os-ficha:focus{outline:none}
+.fg-skill .fg-btn--icon{min-height:26px;width:26px}

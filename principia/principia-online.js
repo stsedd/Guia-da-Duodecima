@@ -110,6 +110,9 @@
       apagar: id => q(S.sb.rpc('apagar_fama', { registro: id })),
       restaurar: id => q(S.sb.rpc('restaurar_fama', { registro: id })),
       tabula: () => q(S.sb.rpc('tabula_famae')),
+      minis: () => q(S.sb.rpc('tabula_minis')),
+      cartaoTabula: id => q(S.sb.rpc('tabula_cartao', { personagem: id })),
+      mostrarRetrato: (id, ligado) => q(S.sb.rpc('tabula_vitrine_mostrar', { personagem: id, ligado })),
       todos: () => q(S.sb.from('personagens_fama').select(COLS).order('fama', { ascending: false })),
       perfis: () => q(S.sb.from('perfis').select('id,discord_usuario,nome_exibicao,avatar_url,membro,membro_verificado_em,criado_em').order('criado_em', { ascending: true })),
       papeis: () => q(S.sb.from('papeis').select('usuario_id,papel')),
@@ -127,7 +130,7 @@
         const { core: { gods: j } } = await window.FichaDados.carregar();
         const grupos = Object.fromEntries((j.groups || []).map(g => [g.id, g]));
         S.deuses = (j.deities || []).filter(d => d.selectable !== false)
-          .map(d => ({ id: d.id, nome: d.name, grupo: d.groupLabel || grupos[d.group]?.name || '', ordem: grupos[d.group]?.order ?? 99 }))
+          .map(d => ({ id: d.id, nome: d.name, g: d.group, grupo: d.groupLabel || grupos[d.group]?.name || '', ordem: grupos[d.group]?.order ?? 99 }))
           .sort((a, b) => a.ordem - b.ordem || a.nome.localeCompare(b.nome, 'pt-BR'));
       } catch { return []; }
       return S.deuses;
@@ -561,7 +564,103 @@
       catch (err) { S.tabula = S.tabula || []; toast(msgErro(err)); }
       await carregarDeuses();
       renderFamae();
+      // Miniaturas dos retratos: só para membros, e sem elas a lista funciona igual.
+      if (uid() && ehMembro()) { try { S.minis = await db.minis() || {}; renderFamae(); } catch { S.minis = S.minis || {}; } }
+      else S.minis = {};
     }
+    const DATA_IMG = /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+=*$/;
+    const iniciais = nome => String(nome || '?').trim().split(/\s+/).slice(0, 2).map(p => p[0] || '').join('').toUpperCase() || '?';
+    const rostinho = r => { const m = S.minis?.[r.personagem_id]; return `<span class="on-rosto" aria-hidden="true">${DATA_IMG.test(m || '') ? `<img src="${m}" alt="" width="44" height="44">` : esc(iniciais(r.nome))}</span>`; };
+
+    /* ---------- cartão do personagem (30/12/2026) ---------- */
+    const famaeWin = famaeBody?.closest('.on-famae');
+    let cartaoAberto = null;
+    function fecharCartao() {
+      if (!cartaoAberto) return;
+      const { el, id } = cartaoAberto;
+      cartaoAberto = null;
+      el.remove();
+      famaeBody.inert = false;
+      famaeBody.querySelector(`[data-on="cartao"][data-id="${id}"]`)?.focus({ preventScroll: true });
+    }
+    function htmlCartao(r, d, esperando) {
+      const deus = (S.deuses || []).find(x => x.id === r.divindade);
+      const capa = DATA_IMG.test(d?.capa || '') ? d.capa : window.FichaGuia?.arteGrupo?.(deus?.g) || 'assets/principia/hq/a-legio.webp';
+      const foto = DATA_IMG.test(d?.foto || '') ? d.foto : DATA_IMG.test(S.minis?.[r.personagem_id] || '') ? S.minis[r.personagem_id] : '';
+      const pr = progresso(r.fama, r.titulo);
+      const dado = (k, v) => v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : '';
+      const pan = (PANTEOES.find(x => x[0] === r.panteao) || [, r.panteao])[1];
+      return `<div class="on-cartao-caixa">
+        <button class="on-cartao-x" type="button" data-on="fechar-cartao" aria-label="Fechar">×</button>
+        <div class="on-cartao-capa"><img src="${esc(capa)}" alt=""></div>
+        <div class="on-cartao-topo">
+          <span class="on-cartao-foto">${foto ? `<img src="${foto}" alt="Retrato de ${esc(r.nome)}">` : `<i aria-hidden="true">${esc(iniciais(r.nome))}</i>`}</span>
+          <div class="on-cartao-nome"><h3 id="onCartaoNome">${esc(r.nome)}</h3><span>${badge(r.titulo, r.elegivel_rebento)}</span></div>
+        </div>
+        <dl class="on-cartao-dados">
+          ${dado('Posição', r.posicao + 'º')}
+          ${dado('Fama', sinal(r.fama))}
+          ${dado('Nível', d?.nivel ? esc(d.nivel) : esperando ? '…' : '')}
+          ${dado(r.linhagem === 'legado' ? 'Legado de' : 'Prole de', deus ? esc(deus.nome) : r.divindade ? esc(nomeDeus(r.divindade)) : 'Ainda não reclamado')}
+          ${dado('Coorte', r.coorte ? esc(r.coorte) : 'Sem coorte')}
+          ${r.panteao && r.panteao !== 'romano' ? dado('Panteão', esc(pan)) : ''}
+          ${r.jogador ? dado('Jogador', '@' + esc(r.jogador)) : ''}
+        </dl>
+        <div class="on-cartao-barra"><span class="on-bar"><i style="width:${pr.pct}%"></i></span><small>${esc(pr.txt)}</small></div>
+        ${d?.meu ? `<label class="on-check on-cartao-meu"><input type="checkbox" data-on-retrato="${esc(r.personagem_id)}"${d.mostrar ? ' checked' : ''}> Mostrar retrato, capa e nível para os membros</label>
+          ${d.mostrar && !d.foto ? '<p class="on-hint">O retrato aparece depois que você abrir a ficha deste personagem no Guia.</p>' : ''}` : ''}
+        ${r.divindade ? `<div class="on-actions"><button class="os-btn os-btn--ghost" type="button" data-on="ver-deus" data-id="${esc(r.divindade)}">Ver ${esc(nomeDeus(r.divindade))} no Guia</button></div>` : ''}
+      </div>`;
+    }
+    async function abrirCartao(id) {
+      const r = S.tabula?.find(x => x.personagem_id === id);
+      if (!r || !famaeWin) return;
+      fecharCartao();
+      const el = document.createElement('div');
+      el.className = 'on-cartao';
+      el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'onCartaoNome');
+      el.innerHTML = htmlCartao(r, null, true);
+      famaeWin.append(el);
+      famaeBody.inert = true;
+      const este = cartaoAberto = { el, id };
+      el.querySelector('.on-cartao-x').focus({ preventScroll: true });
+      el.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fecharCartao(); } });
+      el.addEventListener('click', e => {
+        if (e.target === el || e.target.closest('[data-on="fechar-cartao"]')) return fecharCartao();
+        const deus = e.target.closest('[data-on="ver-deus"]')?.dataset.id;
+        if (deus) { fecharCartao(); A.openPage('deuses', deus); }
+      });
+      el.addEventListener('change', async e => {
+        const c = e.target.closest('[data-on-retrato]');
+        if (!c) return;
+        const ligado = c.checked;
+        c.disabled = true;
+        try {
+          await db.mostrarRetrato(id, ligado);
+          if (ligado) window.FichaGuia?.vitrine?.esquecer?.(id); else { delete S.minis?.[id]; renderFamae(); }
+          toast(ligado ? 'O retrato volta a aparecer quando a ficha estiver aberta no Guia.' : 'Retrato, capa e nível escondidos.');
+        } catch (err) { c.checked = !ligado; toast(msgErro(err)); }
+        c.disabled = false;
+        carregarCartao(este, r);
+      });
+      carregarCartao(este, r);
+    }
+    async function carregarCartao(este, r) {
+      let d = null;
+      if (uid() && ehMembro()) { try { d = await db.cartaoTabula(r.personagem_id); } catch {} }
+      if (cartaoAberto !== este) return;
+      const foco = este.el.contains(document.activeElement) ? document.activeElement.matches('[data-on-retrato]') ? '[data-on-retrato]' : '.on-cartao-x' : null;
+      este.el.innerHTML = htmlCartao(r, d);
+      if (foco) este.el.querySelector(foco)?.focus({ preventScroll: true });
+    }
+    // A ficha acabou de publicar um retrato novo.
+    async function tabulaMudou(pid) {
+      if (!S.tabula) return;
+      try { S.minis = await db.minis() || {}; } catch { return; }
+      renderFamae();
+      if (cartaoAberto?.id === pid) carregarCartao(cartaoAberto, S.tabula.find(x => x.personagem_id === pid));
+    }
+
     function renderFamae() {
       if (!famaeBody) return;
       if (!ON) { famaeBody.innerHTML = vazio('A Tabula Famae ainda não está ativa', 'O ranking de fama aparece aqui quando as contas forem ativadas: cada membro cadastra os personagens e lança a fama com o link da mensagem no Discord.'); return; }
@@ -582,7 +681,8 @@
         ${ferramentas}
         ${S.tabula.length ? (linhas.length ? `<ol class="on-rank">${linhas.map(r => `<li class="on-rank-row${r.posicao <= 3 ? ' is-top is-top' + r.posicao : ''}">
             <span class="on-pos">${r.posicao}</span>
-            <span class="on-rank-id"><b>${esc(r.nome)}</b><small>${esc(prole(r))}</small>${r.jogador ? `<small class="on-rank-player">${r.jogador_avatar ? `<img src="${esc(r.jogador_avatar)}" alt="" referrerpolicy="no-referrer">` : ''}@${esc(r.jogador)}</small>` : ''}</span>
+            ${rostinho(r)}
+            <span class="on-rank-id"><button class="on-rank-abrir" type="button" data-on="cartao" data-id="${esc(r.personagem_id)}" aria-haspopup="dialog"><b>${esc(r.nome)}</b></button><small>${esc(prole(r))}</small>${r.jogador ? `<small class="on-rank-player">${r.jogador_avatar ? `<img src="${esc(r.jogador_avatar)}" alt="" referrerpolicy="no-referrer">` : ''}@${esc(r.jogador)}</small>` : ''}</span>
             <span class="on-rank-title">${badge(r.titulo, r.elegivel_rebento)}</span>
             <span class="on-rank-fama"><b>${sinal(r.fama)}</b><small>fama</small></span>
           </li>`).join('')}</ol>` : '<p class="on-muted on-center">Nenhum personagem com esses filtros.</p>')
@@ -598,7 +698,11 @@
       const novo = famaeBody.querySelector(`[data-on-filtro="${el.dataset.onFiltro}"]`);
       if (novo && el.tagName === 'INPUT') { novo.focus(); try { novo.setSelectionRange(pos, pos); } catch {} }
     });
-    famaeBody?.addEventListener('click', e => { if (e.target.closest('[data-on="atualizar"]')) carregarTabula(true); });
+    famaeBody?.addEventListener('click', e => {
+      if (e.target.closest('[data-on="atualizar"]')) return carregarTabula(true);
+      const c = e.target.closest('[data-on="cartao"]');
+      if (c) abrirCartao(c.dataset.id);
+    });
 
     /* ======================================================================
        Janela: Praetorium (Staff)
@@ -788,7 +892,8 @@
     if (fichaHook) P.hooks.ficha = { ...fichaHook, open() { travarFicha(); return fichaHook.open?.(); } };
 
     // Para depuração no console e testes: o estado e as funções de dados.
-    P.online = { ativo: ON, estado: S, db, aplicar, entrar, sair, msgErro, linkFama, ehStaff, ehMestre, ehDono, recarregarMeus: () => (uid() && ehMembro() ? recarregarMeus() : null) };
+    window.addEventListener('duodecima:conta', () => { S.minis = {}; S.tabulaEm = 0; fecharCartao(); if (WM.isOpen('famae')) carregarTabula(true); });
+    P.online = { ativo: ON, estado: S, db, tabulaMudou, aplicar, entrar, sair, msgErro, linkFama, ehStaff, ehMestre, ehDono, recarregarMeus: () => (uid() && ehMembro() ? recarregarMeus() : null) };
     iniciar();
   }
 

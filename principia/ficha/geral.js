@@ -55,7 +55,7 @@
         <button type="button" class="fg-pe is-auto${prof ? ' on' : ''}" title="${fonte}" aria-pressed="${prof}" aria-label="${fonte}: ${esc(nome)}" disabled>P</button>
         <span>Resistência de ${esc(nome)}</span>
         <b>${sinal(M.resistanceBonus(k))}${M.fortuneSuffix()}${M.receivedBonuses().advantage ? ' · vantagem' : ''}</b>
-        <button class="fg-btn fg-btn--sm fg-btn--ghost fg-btn--icon" type="button" data-a="resistir" data-k="${k}" aria-label="Rolar resistência de ${esc(nome)}" style="min-height:26px;width:26px">${ICO.d20}</button>
+        <button class="fg-btn fg-btn--sm fg-btn--ghost fg-btn--icon" type="button" data-a="resistir" data-k="${k}" aria-label="Rolar resistência de ${esc(nome)}">${ICO.d20}</button>
       </div>`;
     }
 
@@ -71,7 +71,7 @@
           <button class="fg-pe is-e${exp ? ' on' : ''}${autoE ? ' is-auto' : ''}" type="button" data-a="pericia-e" data-nome="${esc(sk.name)}" aria-pressed="${exp}" aria-label="Expertise em ${esc(sk.name)}"${prof && !autoE ? '' : ' aria-disabled="true"'}>E</button>
           <button class="fg-btn fg-btn--ghost fg-btn--sm" style="text-align:left;justify-content:flex-start" type="button" data-a="editar-pericia" data-nome="${esc(sk.name)}" aria-label="Editar ${esc(sk.name)}">${esc(sk.name)}</button>
           <b>${sinal(M.skillValue(sk.name))}${M.skillMetaFor(sk.name).bonusDados ? ` <small class="fg-dados-extra">${esc(M.skillMetaFor(sk.name).bonusDados)}</small>` : ''}</b>
-          <button class="fg-btn fg-btn--sm fg-btn--ghost fg-btn--icon" type="button" data-a="pericia-rolar" data-nome="${esc(sk.name)}" aria-label="Rolar ${esc(sk.name)}" style="min-height:26px;width:26px">${ICO.d20}</button>
+          <button class="fg-btn fg-btn--sm fg-btn--ghost fg-btn--icon" type="button" data-a="pericia-rolar" data-nome="${esc(sk.name)}" aria-label="Rolar ${esc(sk.name)}">${ICO.d20}</button>
         </div>`;
       }).join('')}</div>`).join('')}</div>`;
     }

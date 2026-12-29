@@ -826,7 +826,6 @@ html[data-theme="light"] .content .kind-magia,.content .pg-paper .kind-magia{col
   .content .core-tier-grid{grid-template-columns:minmax(0,1fr)}
   .content .duo-gateway-visual{position:relative;top:auto}
   .content .pantheon-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .content .pg-cover--frieze{grid-template-columns:repeat(3,minmax(0,1fr))}
   .content .pg-art-wrap{grid-template-columns:minmax(0,1fr) min(40%,260px)}
   .content .ability-body{padding-left:0;padding-right:0}
   .content .jump-grid,.content .craft-hub{grid-template-columns:minmax(0,1fr)}
@@ -883,3 +882,11 @@ html[data-motion="reduce"] .content details::details-content{transition:none!imp
 .content .cohorts.cohorts--lista>article>b{font-size:clamp(44px,4.4cqi,64px);line-height:.8}
 .content .cohorts.cohorts--lista>article>h3{margin:0;font-size:clamp(26px,2.6cqi,34px);line-height:1}
 .content .cohorts.cohorts--lista>article>p{grid-column:1/-1;margin:14px 0 0;max-width:78ch;font-size:15.5px;line-height:1.7}
+
+/* Capa dos Deuses como friso (30/12/2026): os seis quadros em uma faixa, com o título já na primeira tela.
+   Só no celular ela continua em duas linhas de três. */
+.content .pg-cover--frieze img{height:clamp(150px,30vh,300px);aspect-ratio:auto}
+@container (max-width:560px){
+  .content .pg-cover--frieze{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .content .pg-cover--frieze img{height:auto;aspect-ratio:1}
+}

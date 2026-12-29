@@ -611,3 +611,15 @@ html[data-theme="light"] .im-autor[class*="im-cor-"]{filter:none}
 
 /* Arrastar uma imagem para a conversa */
 .im-thread.is-soltando{outline:2px dashed var(--os-red-hi);outline-offset:-8px}
+
+/* Busca nas conversas (30/12/2026) */
+.im-busca{display:flex;align-items:center;gap:8px;margin:8px 10px 4px;padding:0 11px;height:40px;border-radius:12px;background:var(--os-win-soft);border:1px solid var(--os-win-line);flex:none}
+.im-busca:focus-within{border-color:var(--os-red-hi)}
+.im-busca .os-svg{flex:none;width:17px;height:17px;color:var(--os-win-muted)}
+.im-busca input{all:unset;box-sizing:border-box;flex:1;min-width:0;height:100%;font:500 14px/1 var(--os-font-ui);color:var(--os-win-ink)}
+.im-busca input::placeholder{color:var(--os-win-muted)}
+.im-busca-em{all:unset;box-sizing:border-box;align-self:flex-start;flex:none;max-width:calc(100% - 20px);margin:2px 10px 4px;padding:7px 11px;border-radius:999px;font:600 12px/1.2 var(--os-font-ui);color:var(--os-win-ink);background:var(--os-win-soft);border:1px solid var(--os-win-line);cursor:pointer}
+.im-busca-em:focus-visible{outline:2px solid var(--os-red-hi);outline-offset:2px}
+.im-achado mark{background:rgba(211,17,42,.26);color:inherit;border-radius:3px;padding:0 1px}
+.im-thread-lupa{margin-left:auto;flex:none}
+@media (pointer:coarse){.im-busca input{font-size:16px}}

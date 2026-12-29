@@ -490,3 +490,17 @@ button.ac-opcao:hover{background:color-mix(in srgb, var(--os-red) 14%, transpare
 @media (prefers-reduced-motion:reduce){.ac-opcao i,.ac-pop--reagir button{transition:none}}
 html[data-motion="reduce"] .ac-opcao i,html[data-motion="reduce"] .ac-pop--reagir button{transition:none}
 .ac-rolo,.ac-lado,.ac-nav{scrollbar-width:thin;scrollbar-color:color-mix(in srgb, var(--os-win-ink) 32%, transparent) transparent}
+
+/* Avisos no aparelho (30/12/2026) */
+.ac-avisos{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 16px;border-bottom:1px solid var(--os-win-line)}
+.ac-avisos[hidden]{display:none}
+.ac-avisos span{display:grid;gap:3px;min-width:0}
+.ac-avisos b{font:700 14px/1.2 var(--os-font-ui)}
+.ac-avisos small{font:400 12.5px/1.4 var(--os-font-ui);color:var(--os-win-muted)}
+.ac-chave{all:unset;box-sizing:border-box;flex:none;width:52px;height:40px;display:grid;place-items:center;cursor:pointer}
+.ac-chave i{display:block;width:46px;height:26px;border-radius:999px;background:var(--os-win-soft);border:1px solid var(--os-win-line);position:relative;transition:background .18s}
+.ac-chave i::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--os-win-muted);transition:transform .18s,background .18s}
+.ac-chave[aria-checked="true"] i{background:var(--os-red-hi);border-color:transparent}
+.ac-chave[aria-checked="true"] i::after{transform:translateX(20px);background:#fff}
+.ac-chave:focus-visible{outline:2px solid var(--os-red-hi);border-radius:12px}
+@media (prefers-reduced-motion:reduce){.ac-chave i,.ac-chave i::after{transition:none}}

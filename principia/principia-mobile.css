@@ -36,7 +36,7 @@
 @media (max-width:759px){
   /* Cabeçalho mais baixo: a busca e os apps sobem para a metade de cima da tela. */
   .os-home{gap:14px;padding-top:calc(var(--os-bar-h) + env(safe-area-inset-top) + 14px);padding-bottom:calc(env(safe-area-inset-bottom) + 150px)}
-  .os-home-hero h1{margin:6px 0 4px;font-size:clamp(30px,9.5vw,40px)}
+  .os-home-hero h1{margin:26px 0 4px;font-size:clamp(30px,9.5vw,40px)}
   .os-home-hero p{font-size:12.5px}
   .os-home-hero p b{font-size:13.5px}
   .os-home-search{height:50px;font-size:15px!important}
@@ -137,4 +137,30 @@
   /* Tabularium: a faixa de pastas mostra que continua para o lado. */
   .os-tree{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
   .os-tree button{min-height:40px}
+}
+
+/* ---------- Ficha no celular (30/12/2026): alvos de toque maiores e recursos sempre à mão ---------- */
+@media (max-width:759px){
+  .fg .fg-skill{min-height:44px;gap:6px;padding:0 2px}
+  .fg .fg-skill .fg-pe{width:36px;height:36px;border-radius:9px;font-size:13px}
+  .fg .fg-skill .fg-btn--icon{width:44px;min-height:40px}
+  .fg .fg-skill .fg-btn--icon svg{width:20px;height:20px}
+  .fg .fg-skill [data-a="editar-pericia"]{min-height:40px!important;line-height:1.2}
+  .fg .fg-stepper button{width:36px;height:36px}
+  .fg .fg-check{min-height:40px}
+  .fg .fg-check input{width:20px;height:20px}
+
+  /* Fechado, o painel vira duas linhas baixas: Vida, Energia e Sanidade; embaixo Defesa, DT, desfazer e descanso. */
+  .fg-hud:not(.is-open){display:flex;flex-wrap:wrap;align-items:stretch}
+  .fg-hud:not(.is-open) .fg-stat{flex:1 1 calc(33.3% - 5px);box-sizing:border-box}
+  .fg-hud:not(.is-open) .fg-stat--so{flex:1 0 64px;flex-direction:row;align-items:center;justify-content:center;gap:4px;padding:0 4px;min-height:40px}
+  .fg-hud:not(.is-open) .fg-stat--so .fg-label{letter-spacing:0;font-size:9.5px}
+  .fg-hud:not(.is-open) .fg-stat--so .fg-label svg{display:none}
+  .fg-hud:not(.is-open) .fg-stat--so .fg-stat-num b{font-size:18px}
+  .fg-hud:not(.is-open) .fg-hud-topo{flex:1 0 auto;gap:4px}
+  .fg-hud:not(.is-open) .fg-hist{margin:0}
+  .fg-hud:not(.is-open) .fg-hud-topo .fg-btn{padding:0;width:40px}
+  .fg-hud:not(.is-open) .fg-hud-topo .fg-descansar span{display:none}
+  .fg-hud:not(.is-open) .fg-hud-topo .fg-hud-toggle{width:auto;padding:0 9px}
+  .fg-hud:not(.is-open) .fg-hud-toggle span{display:none}
 }

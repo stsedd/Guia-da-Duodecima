@@ -140,6 +140,7 @@
       contato: false,            // painel do contato / dados do grupo aberto
       reacoes: new Map(),        // id da mensagem → [{ emoji, perfil, nome, minha }] (conversa aberta)
       recebidas: [],             // reações novas que outras pessoas deixaram nas minhas mensagens
+      busca: { termo: '', escopo: null, r: null, erro: '' },   // busca nas conversas (30/12/2026)
       addGrupo: false,           // escolhendo contatos para o grupo aberto
       digitando: {},             // perfil → { nome, ate }
       enviandoFoto: false,
@@ -309,8 +310,11 @@
           ? await rpc('imsg_grupo_mensagens_de', { grupo: id, perfil: M.perfil, antes: antes || null }) || []
           : await rpc('imsg_mensagens_de', { conversa: id, perfil: M.perfil, antes: antes || null }) || [];
         if (M.conversa !== id) return;
-        M.mais = lote.length >= 60;
-        M.msgs = antes ? [...lote, ...M.msgs] : lote;
+        // Atualização de fundo: mantém as mensagens antigas já carregadas, para ninguém perder o lugar na leitura.
+        const velhas = !antes && M.msgsDe === id && lote.length && M.msgs.some(m => m.id === lote[0].id) ? M.msgs.filter(m => m.id < lote[0].id) : [];
+        if (!velhas.length) M.mais = lote.length >= 60;
+        M.msgs = antes ? [...lote, ...M.msgs] : [...velhas, ...lote];
+        M.msgsDe = id;
         await Promise.all([carregarReacoes(id, tipo).catch(() => {}), antes ? null : carregarMsgsFixadas(id, tipo)]);
       } finally { M.carregandoMsgs = false; }
     }
@@ -527,6 +531,7 @@
       const p = perfilAtual();
       const adm = M.modo === 'dono';
       const outros = M.perfis.filter(x => x.id !== M.perfil);
+      const digitava = document.activeElement?.matches?.('[data-im-busca]') && lado.contains(document.activeElement) ? document.activeElement.selectionEnd : null;
       lado.innerHTML = `
         <header class="im-side-head">
           <button class="im-quem" type="button" data-im="menu" aria-expanded="${M.menu}" aria-haspopup="true">
@@ -548,16 +553,84 @@
           <button type="button" role="menuitem" data-im="novo-grupo"><span class="im-menu-ico" aria-hidden="true">${ICONE_GRUPO}</span><span><b>Novo grupo</b><small>com os seus contatos</small></span></button>
         </div>` : ''}
         ${M.erro ? `<p class="on-alert" role="alert">${esc(M.erro)}</p>` : ''}
-        <div class="im-lista" role="list">${adm ? listaAdm() : listaPerfil()}</div>
+        ${adm ? '' : campoBusca()}
+        <div class="im-lista" role="list">${adm ? listaAdm() : listaBusca() ?? listaPerfil()}</div>
         <footer class="im-side-foot">
           ${adm ? '' : `<button class="os-btn os-btn--ghost" type="button" data-im="perfil">${svg('user')}Meu perfil: foto, status e chave</button>`}
           ${adm ? '' : botaoNotificacoes()}
           <a class="im-discord" href="${esc(A.IMESSAGE_DISCORD || '#')}" target="_blank" rel="noopener noreferrer">Canal antigo no Discord ↗</a>
         </footer>`;
+      if (digitava != null) { const i = $('[data-im-busca]', lado); i?.focus({ preventScroll: true }); try { i?.setSelectionRange(digitava, digitava); } catch {} }
+    }
+    /* ---------------------------------------------------------------- busca nas conversas (30/12/2026)
+       Contatos e grupos pelo nome (na hora) e mensagens no banco: só o que este perfil já pode ler. */
+    const semAcento = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const LUPA = '<svg class="os-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>';
+    let buscaT = 0;
+    const alvoDaBusca = (tipo, id) => tipo === 'grupo' ? M.grupos.find(g => g.id === id) : M.conversas.find(c => c.id === id);
+    function campoBusca() {
+      const e = M.busca.escopo, a = e && alvoDaBusca(e.tipo, e.id);
+      return `<div class="im-busca" role="search">${LUPA}<input type="search" data-im-busca value="${esc(M.busca.termo)}" maxlength="80" autocomplete="off" enterkeyhint="search" placeholder="${a ? 'Buscar nesta conversa' : 'Buscar'}" aria-label="${a ? 'Buscar nesta conversa' : 'Buscar contatos e mensagens'}"></div>
+        ${a ? `<button class="im-busca-em" type="button" data-im="busca-geral" title="Buscar em todas as conversas">Em ${esc(e.tipo === 'grupo' ? a.nome : a.outro.nome)} <span aria-hidden="true">×</span><span class="os-vh">, buscar em todas</span></button>` : ''}`;
+    }
+    function limparBusca() { clearTimeout(buscaT); M.busca = { termo: '', escopo: null, r: null, erro: '' }; }
+    // Trecho em volta do termo, sem as marcas de formatação e com o spoiler coberto.
+    function trechoBusca(texto, termo) {
+      const t = semMarcas(texto).replace(/\s+/g, ' ').trim(), n = semAcento(t), i = n.length === t.length ? n.indexOf(semAcento(termo)) : -1;
+      if (i < 0) return esc(t.length > 90 ? t.slice(0, 88) + '…' : t);
+      const de = Math.max(0, i - 28), ate = Math.min(t.length, i + termo.length + 58);
+      return (de ? '…' : '') + esc(t.slice(de, i)) + '<mark>' + esc(t.slice(i, i + termo.length)) + '</mark>' + esc(t.slice(i + termo.length, ate)) + (ate < t.length ? '…' : '');
+    }
+    function listaBusca() {
+      const termo = M.busca.termo.trim(), q = semAcento(termo), e = M.busca.escopo;
+      if (q.length < 2) return e ? '<div class="im-lista-vazia"><p>Digite uma palavra para procurar nesta conversa.</p></div>' : null;
+      const nomes = e ? [] : [...M.conversas.filter(c => semAcento(c.outro.nome).includes(q)).map(itemDm), ...M.grupos.filter(g => semAcento(g.nome).includes(q)).map(itemGrupo)];
+      const r = M.busca.r;
+      const msgs = !r ? '' : r.map(m => {
+        const a = alvoDaBusca(m.tipo, m.alvo);
+        if (!a) return '';
+        const nome = m.tipo === 'grupo' ? a.nome : a.outro.nome, quem = m.minha ? 'Você: ' : m.tipo === 'grupo' ? `${m.autor_nome || 'Alguém'}: ` : '';
+        return `<button class="im-item im-achado" type="button" role="listitem" data-im="achado" data-id="${Number(m.id)}" data-tipo="${m.tipo === 'grupo' ? 'grupo' : 'dm'}" data-alvo="${esc(m.alvo)}">
+            ${m.tipo === 'grupo' ? avatarGrupo(a) : avatar(a.outro)}
+            <span class="im-item-txt"><b>${esc(nome)}</b><small>${esc(quem)}${trechoBusca(m.texto, termo)}</small></span>
+            <span class="im-item-meta"><small>${esc(quando(m.em, true))}</small></span>
+          </button>`;
+      }).join('');
+      return (nomes.length ? `<h4 class="im-lista-sec">Contatos e grupos</h4>${nomes.join('')}` : '')
+        + (msgs ? `<h4 class="im-lista-sec">Mensagens${r.length >= 50 ? ' · as 50 mais recentes' : ''}</h4>${msgs}` : '')
+        + (M.busca.erro ? `<p class="on-alert" role="alert">${esc(M.busca.erro)}</p>` : !r ? '<p class="im-lista-vazia" role="status">Procurando…</p>' : !msgs && !nomes.length ? `<div class="im-lista-vazia" role="status"><p>Nada encontrado para “${esc(termo)}”.</p></div>` : '');
+    }
+    function buscarMsgs() {
+      clearTimeout(buscaT);
+      const b = M.busca, termo = b.termo.trim();
+      b.r = null; b.erro = '';
+      renderLista();
+      if (semAcento(termo).length < 2) return;
+      const perfil = M.perfil;
+      buscaT = setTimeout(async () => {
+        let r = [], erro = '';
+        try { r = await rpc('imsg_buscar', { perfil, termo, conversa: b.escopo?.tipo === 'dm' ? b.escopo.id : null, grupo: b.escopo?.tipo === 'grupo' ? b.escopo.id : null }) || []; }
+        catch (err) { erro = msgErro(err); }
+        if (M.busca !== b || b.termo.trim() !== termo || M.perfil !== perfil) return;
+        b.r = r; b.erro = erro;
+        renderLista();
+      }, 280);
+    }
+    // Abre a conversa e volta no histórico até a mensagem (60 por vez, com limite para não travar).
+    async function abrirAchado(tipo, alvo, id) {
+      if (!(M.conversa === alvo && M.tipo === tipo && M.tela === 'conversa' && M.msgs.length)) await abrir(alvo, tipo);
+      for (let i = 0; i < 40 && M.conversa === alvo && M.mais && !M.msgs.some(m => m.id === id); i++) {
+        const antes = M.msgs[0]?.id;
+        await carregarMsgs(antes);
+        if (M.msgs[0]?.id === antes) break;
+      }
+      if (M.conversa !== alvo) return;
+      renderMsgs();
+      requestAnimationFrame(() => irParaMsg(id, true));
     }
     function renderLista() {
       const l = $('.im-lista', body);
-      if (l) l.innerHTML = M.modo === 'dono' ? listaAdm() : listaPerfil();
+      if (l) l.innerHTML = M.modo === 'dono' ? listaAdm() : listaBusca() ?? listaPerfil();
     }
     const quemDigita = id => {
       if (id !== M.conversa) return [];
@@ -906,6 +979,7 @@
         main.innerHTML = `<div class="im-thread" data-conversa="${esc(c.id)}">
           <header class="im-thread-head">${voltar}
             <button class="im-thread-contato" type="button" data-im="contato" title="${grupo ? 'Ver os dados do grupo' : 'Ver o perfil do contato'}"><span class="im-thread-av"></span><span class="im-thread-quem"><b></b><small></small></span></button>
+            <button class="im-icone im-thread-lupa" type="button" data-im="buscar-aqui" title="Buscar nesta conversa" aria-label="Buscar nesta conversa">${LUPA}</button>
           </header>
           <div class="im-msgs" tabindex="0" aria-label="Mensagens"></div>
           <div class="im-digitando" aria-hidden="true" hidden><span></span><span></span><span></span></div>
@@ -1773,6 +1847,7 @@
       e.target.value = '';
     });
     body.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && e.target.matches?.('[data-im-busca]') && (M.busca.termo || M.busca.escopo)) { e.preventDefault(); e.stopPropagation(); limparBusca(); renderLado(); $('[data-im-busca]', body)?.focus(); return; }
       if (e.target.matches?.('.im-figcria-solta') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); $('input', e.target)?.click(); }
       if (e.key === 'Escape' && $('.im-figcria', body)) { e.preventDefault(); e.stopPropagation(); fecharCriador(); }
     }, true);
@@ -1852,10 +1927,10 @@
       $('b', barra).textContent = `Respondendo a ${orig ? nomeDe(orig) : 'uma mensagem'}`;
       $('span', barra).textContent = trechoDe(orig);
     }
-    function irParaMsg(id) {
+    function irParaMsg(id, direto) {
       const alvo = $(`.im-msgs [data-msg="${Number(id)}"]`, body);
       if (!alvo) { toast('Essa mensagem é mais antiga: use “Carregar mensagens anteriores”.'); return; }
-      alvo.scrollIntoView({ block: 'center', behavior: semMovimento.matches ? 'auto' : 'smooth' });
+      alvo.scrollIntoView({ block: 'center', behavior: direto || semMovimento.matches ? 'auto' : 'smooth' });
       alvo.classList.remove('is-destaque'); void alvo.offsetWidth; alvo.classList.add('is-destaque');
       setTimeout(() => alvo.classList.remove('is-destaque'), 1600);
     }
@@ -2099,11 +2174,20 @@
         if (act === 'cancelar-resp') { if (M.editando) { sairEdicao(); $('#imTexto', body)?.focus(); return; } const c = abertaAtual(); if (c) delete M.respostas[c.id]; renderResp(); $('#imTexto', body)?.focus(); return; }
         if (act === 'editar-msg') return editarMsg(Number(id));
         if (act === 'ir-msg') return irParaMsg(id);
+        if (act === 'achado') return abrirAchado(b.dataset.tipo, b.dataset.alvo, Number(id));
+        if (act === 'busca-geral') { M.busca.escopo = null; renderLado(); $('[data-im-busca]', body)?.focus(); return buscarMsgs(); }
+        if (act === 'buscar-aqui') {
+          limparBusca(); M.busca.escopo = { tipo: M.tipo, id: M.conversa };
+          M.contato = false;
+          if ($('.im-side', body)?.offsetParent == null) M.tela = 'lista';   // celular: a busca fica na tela da lista
+          render(); renderLado();
+          return $('[data-im-busca]', body)?.focus();
+        }
         if (act === 'tema-im') { if (M.perfil && valido(id)) { $$('[data-im="tema-im"]', body).forEach(x => x.setAttribute('aria-checked', String(x.dataset.id === id))); await escolherTema(M.perfil, id); } return; }
         if (act === 'recarregar') { M.erro = null; return recarregarTudo(); }
         if (act === 'menu') { M.menu = !M.menu; M.menuMais = false; return renderLado(); }
         if (act === 'mais-menu') { M.menuMais = !M.menuMais; return renderLado(); }
-        if (act === 'usar') return usarPerfil(id);
+        if (act === 'usar') { limparBusca(); return usarPerfil(id); }
         if (act === 'novo') { M.tela = 'novo'; return render(); }
         if (act === 'novo-grupo') { M.tela = 'novo-grupo'; return render(); }
         if (act === 'modo-dono') {
@@ -2282,6 +2366,7 @@
     });
 
     body.addEventListener('input', e => {
+      if (e.target.matches?.('[data-im-busca]')) { M.busca.termo = e.target.value; if (!e.target.value && M.busca.escopo) { M.busca.r = null; } return buscarMsgs(); }
       if (e.target.id !== 'imTexto') return;
       const c = abertaAtual();
       if (c) M.rascunhos[c.id] = e.target.value;
@@ -2715,7 +2800,7 @@
         PUSH.estado = 'desligado'; renderLado();
       }
     });
-    prepararPush().then(() => { if (WM.isOpen('imessage')) renderLado(); });
+    const prontoPush = prepararPush().then(() => { if (WM.isOpen('imessage')) renderLado(); });
 
     /* ---------------------------------------------------------------- integração */
     let contaDe = undefined;
@@ -2723,6 +2808,7 @@
       const quem = uid() && membro() ? uid() : null;
       if (quem !== contaDe) {
         contaDe = quem;
+        limparBusca();
         Object.assign(M, { carregado: false, perfis: [], livres: [], conversas: [], grupos: [], fixadas: [], silenciadas: [], msgsFixadas: [], conversa: null, tipo: 'dm', msgs: [], tela: 'lista', modo: 'perfil', menu: false, menuMais: false, grupoDet: null });
         M.adm = { conversas: [], grupos: [], conversa: null, tipo: 'dm', msgs: [], mais: false };
         body.innerHTML = '';
@@ -2743,7 +2829,8 @@
       w.onState = aberto => { antes?.(aberto); if (aberto) setTimeout(marcarLida, 400); };
     }
     // aoReceberChamado: o que o tempo real chama ao receber uma mensagem (só treme se for um chamado de verdade numa conversa minha).
-    P.imessage = { estado: M, recarregar: recarregarTudo, aoReceberChamado: talvezTremer };
+    P.imessage = { avisos: { estado: () => PUSH.estado, endpoint: () => PUSH.sub?.endpoint || null, alternar: alternarNotificacoes, pronto: prontoPush },
+      estado: M, recarregar: recarregarTudo, aoReceberChamado: talvezTremer };
   }
 
   if (window.PRINCIPIA && window.PRINCIPIA.api) start();

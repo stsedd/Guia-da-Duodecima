@@ -4,7 +4,7 @@
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 import { cifrar, gerarVapid, enviar, b64url, deB64url } from '../functions/imsg-push/webpush.ts';
-import { tratar, resumo, aviso } from '../functions/imsg-push/logica.ts';
+import { tratar, resumo, aviso, avisoActa } from '../functions/imsg-push/logica.ts';
 const ece = createRequire('/tmp/wp/')('http_ece');
 const ok = (n, c) => { console.log((c ? '✓ ' : '✗ ') + n); if (!c) process.exitCode = 1; };
 
@@ -63,3 +63,24 @@ ok('sem código → 403', (await tratar(req({}, { tipo: 'dm', id: 1 }), { rpc, e
 ok('chaves VAPID geradas e guardadas na 1ª vez', vault.publica && vault.privada && chamadas.includes('imsg_push_guardar_vapid'));
 const res = await (await tratar(req({ 'x-codigo': 'abc' }, { tipo: 'dm', id: 5 }), { rpc, enviar: env })).json();
 ok('envia aos aparelhos e limpa o vencido', res.enviados === 1 && res.vencidas === 1);
+
+// Acta Diurna: resposta, menção, citação e convite (30/12/2026)
+const destActa = { inscricao: 'i1', endpoint: 'https://x.test/a', p256dh: 'p', auth: 'a', perfil: 'pf1', perfil_arroba: 'aurelia', de_nome: 'Cassius', de_arroba: 'cassius', tipo: 'resposta', texto: 'concordo', foto: false, post: 12, em: '2026-12-30T10:00:00Z' };
+const aa = avisoActa(destActa);
+ok('Acta: título, corpo e endereço', aa.titulo === 'Cassius respondeu você' && aa.corpo === 'concordo' && aa.url.endsWith('?acta=p12&perfil=pf1') && aa.acta === 'p12');
+const pedidos = [], enviados = [];
+const rpcA = async (fn, a) => {
+  pedidos.push([fn, a]);
+  if (fn === 'imsg_push_vapid') return { data: vault, error: null };
+  if (fn === 'acta_push_destinos') return { data: [destActa, destActa, { ...destActa, inscricao: 'i2', endpoint: 'https://x.test/velho' }], error: null };
+  if (fn === 'acta_push_convite') return { data: [{ inscricao: 'i3', endpoint: 'https://x.test/c', p256dh: 'p', auth: 'a' }], error: null };
+  return { data: null, error: null };
+};
+const envA = async (insc, corpo) => { enviados.push(corpo); return env(insc); };
+const ra = await (await tratar(req({ 'x-codigo': 'abc' }, { tipo: 'acta', id: 7 }), { rpc: rpcA, enviar: envA })).json();
+ok('Acta: um aviso por aparelho e limpa o vencido', ra.enviados === 1 && ra.vencidas === 1 && enviados.length === 2 && pedidos.some(p => p[0] === 'acta_push_destinos' && p[1].aviso === 7));
+const rc = await (await tratar(req({ 'x-codigo': 'abc' }, { tipo: 'acta-convite', jogador: 'c0000000-0000-4000-8000-000000000001' }), { rpc: rpcA, enviar: envA })).json();
+ok('Acta: convite', rc.enviados === 1 && enviados.at(-1).acta === 'inicio');
+ok('Acta: pedido inválido → 400', (await tratar(req({ 'x-codigo': 'abc' }, { tipo: 'acta', id: 'x' }), { rpc: rpcA, enviar: envA })).status === 400 && (await tratar(req({ 'x-codigo': 'abc' }, { tipo: 'acta-convite', jogador: "'" }), { rpc: rpcA, enviar: envA })).status === 400);
+ok('Acta: sem código → 403', (await tratar(req({}, { tipo: 'acta', id: 7 }), { rpc: rpcA, enviar: envA })).status === 403);
+

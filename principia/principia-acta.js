@@ -450,6 +450,7 @@
       if (X.tela !== 'notif') ir('notif', { notifs: null, notifFiltro: filtro });
       else { X.notifs = null; X.notifFiltro = filtro; render(); }
       const como = X.perfil;
+      conferirAvisos();
       try {
         const r = await rpc('acta_notificacoes_de', { como, filtro: filtro || null });
         if (X.notifFiltro !== filtro || como !== X.perfil) return;
@@ -459,7 +460,39 @@
       } catch (err) { toast(msgErro(err)); X.notifs ||= []; X.notifFim = true; }
       if (X.tela === 'notif') render(); else pintarNav();
     }
+    /* Avisos no aparelho (30/12/2026): a mesma permissão do iMessage, com liga e desliga só da Acta. */
+    let avisosActa = null;   // true/false neste aparelho; null = ainda não sei
+    const AV = () => P.imessage?.avisos;
+    async function conferirAvisos() {
+      const a = AV();
+      if (!a) return;
+      try { await a.pronto; avisosActa = a.estado() === 'ligado' && a.endpoint() ? await rpc('acta_push_estado', { endpoint: a.endpoint() }) : null; } catch { avisosActa = null; }
+      if (X.tela === 'notif' && WM.isOpen('acta')) { const b = $('.ac-avisos', body); if (b) b.outerHTML = avisosHTML(); }
+    }
+    function avisosHTML() {
+      const e = AV()?.estado?.() || 'sem-suporte';
+      if (e === 'carregando') return '<div class="ac-avisos" hidden></div>';
+      const ligado = e === 'ligado' && avisosActa === true;
+      const txt = e === 'sem-suporte' ? 'Este navegador não recebe avisos.' : e === 'ios-instalar' ? 'No iPhone, instale o Principia na Tela de Início para receber avisos.'
+        : e === 'negado' ? 'Os avisos estão bloqueados nas permissões do navegador.' : 'Respostas, menções e convites, mesmo com o site fechado.';
+      return `<div class="ac-avisos"><span><b>Avisos neste aparelho</b><small>${txt}</small></span>${/^(sem-suporte|negado)$/.test(e) ? '' : `<button type="button" class="ac-chave" role="switch" aria-checked="${ligado}" aria-label="Avisos da Acta neste aparelho" data-a="avisos"><i></i></button>`}</div>`;
+    }
+    async function alternarAvisos() {
+      const a = AV();
+      if (!a) return;
+      if (a.estado() !== 'ligado') {
+        await a.alternar();   // pede a permissão (ou explica por que não dá)
+        if (a.estado() !== 'ligado') return conferirAvisos();
+        await rpc('acta_push_ligar', { endpoint: a.endpoint(), ligado: true });
+      } else {
+        const novo = avisosActa !== true;
+        await rpc('acta_push_ligar', { endpoint: a.endpoint(), ligado: novo });
+        toast(novo ? 'Avisos da Acta ligados neste aparelho.' : 'Avisos da Acta desligados. Os do iMessage continuam.');
+      }
+      await conferirAvisos();
+    }
     async function maisNotificacoes() {
+
       try {
         const r = await rpc('acta_notificacoes_de', { como: X.perfil, antes: X.notifs[X.notifs.length - 1]?.id, filtro: X.notifFiltro || null });
         X.notifs = X.notifs.concat(r); X.notifFim = r.length < 40;
@@ -536,25 +569,35 @@
     }
     const maisHTML = fim => fim ? '' : '<button type="button" class="os-btn os-btn--ghost ac-mais-itens" data-a="mais">Carregar mais</button>';
 
-    // Link de um post ou perfil: principia.html?acta=p12 ou ?acta=@livia.
-    let pedido = null;
+    // Link de um post ou perfil: principia.html?acta=p12 ou ?acta=@livia. Os avisos no aparelho mandam também
+    // o perfil avisado (&perfil=…); o do convite manda ?acta=inicio.
+    let pedido = null, pedidoPerfil = null;
     try {
       const q = new URLSearchParams(location.search);
       pedido = q.get('acta') || sessionStorage.getItem('acta_pedido');
       if (q.has('acta')) {
         sessionStorage.setItem('acta_pedido', pedido);   // sobrevive à ida e volta do login
-        q.delete('acta');
+        pedidoPerfil = q.get('perfil');
+        q.delete('acta'); q.delete('perfil');
         history.replaceState(history.state, '', location.pathname + (q.size ? `?${q}` : '') + location.hash);
       }
     } catch {}
     async function abrirPedido() {
-      if (!pedido || !eu()) return;
-      const v = pedido; pedido = null;
+      if (!pedido || (!eu() && pedido !== 'inicio')) return;
+      const v = pedido, de = pedidoPerfil; pedido = pedidoPerfil = null;
       try { sessionStorage.removeItem('acta_pedido'); } catch {}
-      if (!/^(p\d{1,15}|@[A-Za-z0-9.]{2,16})$/.test(v)) return;
+      if (!/^(p\d{1,15}|@[A-Za-z0-9.]{2,16}|inicio)$/.test(v)) return;
       await A.openUtil('acta', null);
+      if (v === 'inicio') return;
+      if (de && de !== X.perfil && X.perfis.some(p => p.id === de)) { X.perfil = de; gravarLocal(CHAVE_PERFIL, de); X.itens = []; X.descobrir = null; }
       if (v[0] === '@') abrirPerfil(v.slice(1)); else abrirFio(Number(v.slice(1)));
     }
+    navigator.serviceWorker?.addEventListener('message', async e => {
+      if (e.data?.tipo !== 'acta-abrir') return;
+      pedido = String(e.data.acta || ''); pedidoPerfil = e.data.perfil || null;
+      if (!X.acesso?.pode) await conferirAcesso();   // convite recém-chegado com o site aberto
+      if (X.acesso?.pode && (!X.carregado || !eu())) recarregarTudo(); else abrirPedido();
+    });
     async function copiarLink(v) {
       const url = `${location.origin}${location.pathname}?acta=${v}`;
       try { await navigator.clipboard.writeText(url); toast('Link copiado.'); }
@@ -856,7 +899,7 @@
       return [...g.values()];
     }
     function notifHTML() {
-      const filtro = `<div class="ac-abas" role="tablist">${[['', 'Todas'], ['mencoes', 'Menções e respostas']].map(([k, n]) => `<button type="button" role="tab" class="ac-aba${X.notifFiltro === k ? ' is-on' : ''}" aria-selected="${X.notifFiltro === k}" data-a="filtro-notif" data-v="${k}">${n}</button>`).join('')}</div>`;
+      const filtro = `<div class="ac-abas" role="tablist">${[['', 'Todas'], ['mencoes', 'Menções e respostas']].map(([k, n]) => `<button type="button" role="tab" class="ac-aba${X.notifFiltro === k ? ' is-on' : ''}" aria-selected="${X.notifFiltro === k}" data-a="filtro-notif" data-v="${k}">${n}</button>`).join('')}</div>${avisosHTML()}`;
       if (!X.notifs) return filtro + girando;
       const FRASE = { curtida: ['reagiu ao seu post', 'reagiram ao seu post'], repost: ['repostou seu post', 'repostaram seu post'], seguidor: ['começou a seguir você', 'começaram a seguir você'], resposta: ['respondeu seu post'], mencao: ['mencionou você'], citacao: ['citou seu post'] };
       const ICONE = { curtida: 'curtir', resposta: 'responder', repost: 'repost', seguidor: 'perfis', mencao: 'arroba', citacao: 'citar' };
@@ -1277,6 +1320,7 @@
       'aba-busca': el => { X.buscaAba = el.dataset.v; X.semAuto = false; render(); buscar(); },
       notif: () => doMenu(() => abrirNotificacoes(), false),
       'filtro-notif': el => abrirNotificacoes(el.dataset.v),
+      avisos: () => alternarAvisos().catch(err => toast(msgErro(err))),
       salvos: () => doMenu(() => abrirSalvos(), X.tela === 'salvos'),
       'meu-perfil': () => doMenu(() => abrirPerfil(X.perfil), X.tela === 'perfil' && X.alvo?.id === X.perfil),
       async 'meus-seguidores'() { await abrirPerfil(X.perfil); if (X.alvo?.id === X.perfil) abrirLigados('seguidores'); },

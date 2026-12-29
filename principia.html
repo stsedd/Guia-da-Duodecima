@@ -37,6 +37,9 @@
       if(sessionStorage.getItem('principia_booted')==='1') boot='short';
       var wall=localStorage.getItem('principia_wall');
       if(wall) d.dataset.wall=wall;
+      else{ /* papel de parede padrão: começa a baixar já, antes dos scripts */
+        var pre=document.createElement('link');pre.rel='preload';pre.as='image';pre.href='assets/principia/wallpaper-spqr.webp';document.head.appendChild(pre);
+      }
       var motion=localStorage.getItem('principia_motion');
       if(motion==='reduce'||(!motion&&window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)) d.dataset.motion='reduce';
     }catch(_){}
@@ -532,6 +535,7 @@
 <script src="principia/magias-cartas.js?v=c8a3048b"></script>
 <script src="principia/guia-textos.js?v=f273afe5"></script>
 <script src="principia/principia-estrutura.js?v=d26433b1"></script>
+<script src="principia/principia-busca.js?v=0"></script>
 <script src="app-v24.js?v=e7ae6483"></script>
 <script src="guide-visual-v253.js?v=fc20b195"></script>
 
@@ -591,6 +595,7 @@
 <script src="principia/ficha/macros.js?v=963f5387"></script>
 <script src="principia/ficha/situacao.js?v=2ba6b560"></script>
 <script src="principia/ficha/cura.js?v=93f5a6a7"></script>
+<script src="principia/ficha/vitrine.js?v=0"></script>
 <script src="principia/ficha/laboratorio.js?v=06184109"></script>
 <script src="principia/ficha/poderes.js?v=0931417f"></script>
 <script src="principia/ficha/arsenal.js?v=71ea0a03"></script>
