@@ -19,7 +19,6 @@
     const NEUTRO = 'linear-gradient(145deg,#5a4a4e,#231a1d 50%,#4a3c40)';
     const ARTE = { arma: 'a-minerios', armadura: 'a-minerios', escudo: 'a-minerios', municao: 'a-minerios', 'arma-corpo': 'a-minerios', 'arma-distancia': 'a-minerios', consumivel: 'a-magia', 'item-magico': 'a-magia', outro: 'a-legio' };
     const arte = (tipo, img) => (img ? { src: img, propria: true } : { src: FG.HQ + (ARTE[tipo] || 'a-legio') + '.webp', propria: false });
-    const pips = (atual, max) => (max == null ? '<span>Inquebrável</span>' : Array.from({ length: Math.max(0, max) }, (_, i) => `<i class="${i < atual ? 'on' : ''}"></i>`).join(''));
 
     function cartaArma(c, w, i) {
       const { M } = c;
@@ -32,7 +31,6 @@
           <span class="fg-icard-body"><b>${esc(w.name || 'Arma')}</b><small>${esc(M.weaponType(w.type)?.name || '')} · ${esc(FG.attrsLista.find(a => a[0] === w.attr)?.[2] || '')}${w.isHeritage ? ' · herança' : ''}</small></span>
           <span class="fg-icard-foot">
             <span class="fg-icard-stats"><span><small>ATAQUE</small><b>${sinal(M.weaponAttack(w))}${M.fortuneSuffix()}</b></span><span><small>DANO</small><b>${esc(M.weaponDamageFormula(w))}</b></span></span>
-            <span class="fg-icard-res">RESIST. ${pips(w.resistanceCurrent, M.materialResistance(w))}</span>
           </span>
         </span>
       </button>`;
@@ -61,7 +59,6 @@
           <span class="fg-icard-body"><b>${esc(it.name || (tipo === 'armadura' ? 'Armadura' : 'Escudo'))}</b><small>${tipo === 'armadura' ? esc(M.armorType(it.type)?.name || '') : (it.masterTalent ? 'Mestre de Escudos' : 'Escudo padrão')}${it.isHeritage ? ' · herança' : ''}</small></span>
           <span class="fg-icard-foot">
             <span class="fg-icard-stats"><span><small>DEFESA</small><b>${sinal(def)}</b></span><span><small>${k2[0]}</small><b>${esc(k2[1])}</b></span></span>
-            <span class="fg-icard-res">RESIST. ${pips(it.resistanceCurrent, M.materialResistance(it))}</span>
           </span>
         </span>
       </button>`;
@@ -230,7 +227,6 @@
     const opcoes = (lista, atual) => lista.map(([v, n]) => `<option value="${esc(v)}"${String(atual) === String(v) ? ' selected' : ''}>${esc(n)}</option>`).join('');
     const campoImagem = (rotulo, url, acao, extra) => `<div class="fg-imgpick">${url ? `<img src="${FG.src(url)}" alt="">` : ''}<label class="fg-btn fg-btn--sm" style="cursor:pointer">${rotulo}<input type="file" accept="image/*,.heic,.heif" data-a="${acao}" ${extra} hidden></label>${url ? `<button class="fg-btn fg-btn--sm" type="button" data-a="${acao}-enquadrar" ${extra}>Enquadrar</button><button class="fg-btn fg-btn--sm fg-btn--ghost" type="button" data-a="${acao}-tirar" ${extra}>Tirar imagem</button>` : ''}</div>`;
     const cabeca = (img, tags) => `<div class="fg-drawer-head"><img src="${FG.src(img.src)}" alt=""${img.propria ? ' class="is-own"' : ''}><button class="fg-btn fg-btn--sm fg-btn--icon" type="button" data-a="fechar-gaveta" aria-label="Fechar">${ICO.close}</button><span class="fg-drawer-tags">${tags}</span></div>`;
-    const resistencia = (atual, max, alvo) => max == null ? '<p class="fg-muted">Material inquebrável.</p>' : `<div class="fg-row"><div class="fg-row-main"><b>Resistência</b><small>Perde 1 a cada golpe que a regra mandar; reparos na forja devolvem.</small></div><div class="fg-stepper"><button type="button" data-a="resistencia" data-alvo="${alvo}" data-d="-1" aria-label="Menos resistência">−</button><b>${atual}</b><button type="button" data-a="resistencia" data-alvo="${alvo}" data-d="1" aria-label="Mais resistência">+</button><small class="fg-muted">/ ${max}</small></div></div>`;
     const regraMaterial = (c, matId) => { const m = c.M.material(matId); const t = m?.targeting?.ruleText || m?.ruleText || ''; return t ? `<p class="fg-note"><b>${esc(m.name)}:</b> ${esc(t)}</p>` : ''; };
 
     FG.gavetas.arma = (c, d) => {
@@ -253,10 +249,8 @@
             <label class="fg-field"><span>${novo ? 'Ajuste fixo' : 'Bônus extra'} de dano</span><input type="number" step="1" data-a="campo" data-tipo="int" data-calc data-path="${p}.damageExtra" value="${w.damageExtra || 0}"></label>
             <label class="fg-check"><input type="checkbox" data-a="campo" data-calc data-path="${p}.equipped"${w.equipped ? ' checked' : ''}> Equipada</label>
             <label class="fg-check"><input type="checkbox" data-a="campo" data-render data-path="${p}.isHeritage"${w.isHeritage ? ' checked' : ''}> Herança</label>
-            <label class="fg-check fg-wide"><input type="checkbox" data-a="campo" data-calc data-path="${p}.madeByVulcano"${w.madeByVulcano ? ' checked' : ''}> Forjada por prole de Vulcano (+2 resistência)</label>
           </div>
           ${FG.linhasBonus(w, 'arma', w.id)}
-          ${resistencia(w.resistanceCurrent, M.materialResistance(w), 'arma:' + w.id)}
           ${regraMaterial(c, w.material)}
           <label class="fg-field"><span>Descrição</span><textarea data-a="campo" data-vivo data-path="${p}.notes" rows="3">${esc(w.notes || '')}</textarea></label>
           ${campoImagem('Imagem da arma', w.imageUrl, 'img-item', `data-alvo="arma" data-id="${esc(w.id)}"`)}
@@ -279,10 +273,8 @@
             <label class="fg-check"><input type="checkbox" data-a="campo" data-calc data-path="${p}.equipped"${it.equipped ? ' checked' : ''}> Equipad${tipo === 'armadura' ? 'a' : 'o'}</label>
             <label class="fg-check"><input type="checkbox" data-a="campo" data-render data-path="${p}.isHeritage"${it.isHeritage ? ' checked' : ''}> Herança</label>
             ${tipo === 'escudo' ? `<label class="fg-check fg-wide"><input type="checkbox" data-a="campo" data-calc data-path="shield.masterTalent"${it.masterTalent ? ' checked' : ''}> Mestre de Escudos</label>` : ''}
-            <label class="fg-check fg-wide"><input type="checkbox" data-a="campo" data-calc data-path="${p}.madeByVulcano"${it.madeByVulcano ? ' checked' : ''}> Feit${tipo === 'armadura' ? 'a' : 'o'} por prole de Vulcano (+2 resistência)</label>
           </div>
           ${FG.linhasBonus(it, tipo)}
-          ${resistencia(it.resistanceCurrent, M.materialResistance(it), tipo)}
           ${regraMaterial(c, it.material)}
           <label class="fg-field"><span>Descrição</span><textarea data-a="campo" data-vivo data-path="${p}.notes" rows="3">${esc(it.notes || '')}</textarea></label>
           ${campoImagem('Imagem', it.imageUrl, 'img-item', `data-alvo="${tipo}"`)}
@@ -384,16 +376,6 @@
       const max = M.materialResistance(it);
       it.resistanceCurrent = max == null ? 0 : max;
       M.syncCurrentCaps(); FG.salvar(); FG.render();
-    };
-    acoes.resistencia = el => {
-      const M = S.M;
-      const [alvo, id] = el.dataset.alvo.split(':');
-      const it = alvoItem(alvo, id);
-      if (!it) return;
-      const max = M.materialResistance(it);
-      if (max == null) return;
-      it.resistanceCurrent = FG.clamp((Number(it.resistanceCurrent) || 0) + Number(el.dataset.d), 0, max);
-      FG.salvar(); FG.render();
     };
     /* Enquadrador nos itens (29/12/2026): a pessoa arrasta e aproxima a imagem na moldura do cartão, tanto
        ao enviar uma nova quanto numa que já está no item. A moldura copia a proporção do cartão na tela. */

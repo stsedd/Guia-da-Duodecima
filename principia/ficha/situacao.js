@@ -119,10 +119,12 @@
       // O jogador pode ter escrito o Duelista à mão antes de ele contar sozinho.
       const duelo = d.partes.find(p => p.nome === 'Duelista');
       const dica = duelo && Number(w.damageExtra) === duelo.valor ? `<p class="fg-note">O Duelista (${sinal(duelo.valor)}) já entra sozinho. Se o ajuste fixo de dano era ele, zere o campo.</p>` : '';
+      const metal = M.materialDano(w);
+      const dicaMetal = metal && Number(w.damageExtra) >= metal ? `<p class="fg-note">${esc(M.material(w.material).name)} (${sinal(metal)}) já entra sozinho no ataque e no dano. Se o ajuste fixo repete esse bônus, zere o campo.</p>` : '';
       return `<div class="fg-box fg-conta-arma">
           <div><span class="fg-label">Ataque</span><div class="fg-anton">${sinal(M.weaponAttack(w))}${M.fortuneSuffix()}</div><ul>${at.map(p => linha(p.nome, sinal(p.valor))).join('')}${va.dados.map(x => linha(x.nome, comSinal(x.valor))).join('')}${va.vantagem.map(n => linha(n, 'vantagem')).join('')}${margem < 20 ? linha('Crítico', margem + '–20') : ''}</ul></div>
           <div><span class="fg-label">Dano</span><div class="fg-anton">${esc(M.weaponDamageFormula(w))}</div><ul>${d.partes.map(p => linha(p.nome, sinal(p.valor))).join('')}${d.dados.map(x => linha(x.nome, comSinal(x.valor))).join('')}${d.dobra ? linha(d.dobra.nome, 'dobra o próximo golpe') : ''}${d.fora.map(f => linha(f.nome, 'fora: ' + f.porque, true)).join('')}</ul></div>
-        </div>${dica}`;
+        </div>${dica}${dicaMetal}`;
     };
 
     /* ------------------------------------------------------------ linhas de bônus do item */

@@ -269,7 +269,7 @@
     const forja = root.querySelector('#forja');
     if (!forja || forja.dataset.pgForja) return;
     forja.dataset.pgForja = '1';
-    // Saem os blocos que o documento-mestre substitui; materiais, quebra e reparos continuam.
+    // Saem os blocos que o documento-mestre substitui; os materiais continuam.
     const replaced = /^(Forja dos semidivinos|Teste de fabricação|Simples|Mediana|Complexa|Armor Toughness \(AT\))$/;
     [...forja.querySelectorAll('article, .paper-card, .table-wrap')].forEach(el => {
       const h = el.querySelector(':scope > h3')?.textContent.trim() || '';
@@ -279,7 +279,7 @@
     const intro = document.createElement('div');
     intro.innerHTML = `
 <article class="paper-card feature"><h3>Entre as cavernas e a forja</h3>
-<p>No mundo dos semideuses, a escolha do material de uma arma ou equipamento pode ser a diferença entre voltar coberto de glória ou virar uma nota de rodapé muito triste em algum relatório da Legião. Cada minério tem propriedades próprias, que afetam o poder, a durabilidade e as habilidades de uma peça: alguns são comuns, outros raros, outros tão divinos que deveriam vir com aviso legal.</p>
+<p>No mundo dos semideuses, a escolha do material de uma arma ou equipamento pode ser a diferença entre voltar coberto de glória ou virar uma nota de rodapé muito triste em algum relatório da Legião. Cada minério tem propriedades próprias, que afetam o poder e as habilidades de uma peça: alguns são comuns, outros raros, outros tão divinos que deveriam vir com aviso legal.</p>
 <p>Os ferreiros do Acampamento sabem manusear desde os materiais mais simples até os mais raros e sagrados – o que não os obriga a aceitar qualquer pedido absurdo escrito em três linhas e uma esperança. A forja é uma arte e, como toda arte, cobra caro.</p></article>
 <h3 class="subheading">Mineração</h3>
 <div class="grid two">
@@ -314,10 +314,6 @@
     const head = forja.querySelector(':scope > .section-head');
     const anchor = head || forja.firstChild;
     [...intro.childNodes].reverse().forEach(n => anchor ? anchor.after(n) : forja.prepend(n));
-    // Quebra e reparos vêm antes da lista de materiais.
-    const quebra = [...forja.querySelectorAll('article, .paper-card')].find(a => /Quebra, Resistência/.test(a.querySelector('h3')?.textContent || ''));
-    const matHead = [...forja.querySelectorAll('h3.subheading')].find(h => h.textContent.trim() === 'Materiais');
-    if (quebra && matHead) matHead.before(quebra);
     // A antiga "Forja & Materiais" era uma segunda versão da mesma regra: o que só existia nela vem para cá.
     const canon = root.querySelector('#forja-canonica');
     if (canon) {

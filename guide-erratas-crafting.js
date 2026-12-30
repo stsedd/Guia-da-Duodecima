@@ -1,4 +1,4 @@
-/* Erratas do Crafting · 15/12/2026
+/* Erratas do Crafting · 15/12/2026 e 30/12/2026
    As erratas ficam numa seção própria, logo depois do índice do Crafting, e valem para todos os sistemas
    de produção (Forja, Runas, Alquimia e o que vier depois), por cima do texto de cada um. O texto de cada
    sistema não é editado: quem lê a Forja continua vendo o teste original, e a errata diz o que muda. */
@@ -10,6 +10,13 @@
     + '<div class="section-head"><div><small>CRAFTING · ERRATAS</small><h2>Erratas</h2></div><span>VALE PARA TUDO</span></div>'
     + '<article class="paper-card feature">'
     + '<p>As erratas abaixo valem para <strong>todos os sistemas de produção</strong> desta aba e passam por cima do que estiver escrito em cada um deles.</p>'
+    + '</article>'
+    + '<article class="paper-card craft-errata">'
+    + '<span class="label">30/12/2026</span>'
+    + '<h3>Armas, armaduras e escudos não têm mais resistência</h3>'
+    + '<p>A <strong>resistência contra quebra</strong> saiu do sistema: ela dava muito trabalho para calcular e pouco retorno na mesa. Nenhuma peça perde pontos com um 1 natural ou um crítico sofrido, nem quebra por desgaste, e o reparo automático de 20 denários no fim da missão deixa de existir.</p>'
+    + '<p>Com isso, o <strong>+2 de resistência</strong> das obras de uma prole de Vulcano também sai. O que o material dá continua igual: bônus de ataque e dano nas armas, AT nas armaduras.</p>'
+    + '<p class="micro">Resistências do personagem (Força, Fé e as demais) não mudam: a errata fala só dos equipamentos.</p>'
     + '</article>'
     + '<article class="paper-card craft-errata">'
     + '<span class="label">15/12/2026</span>'
@@ -31,5 +38,5 @@
   }
   window.GUIA_SEARCH = [...(window.GUIA_SEARCH || []).filter(x => !(x.page === 'crafting' && x.anchor === 'erratas-crafting')),
     { page: 'crafting', anchor: 'erratas-crafting', deity: null, title: 'Erratas do Crafting',
-      text: 'Errata Ofício bônus de proficiência BP rolagens de produção forja runas alquimia laboratório boticário não é teste de Ofício expertise não dobra' }];
+      text: 'Errata armas armaduras escudos sem resistência contra quebra durabilidade reparo Vulcano. Ofício bônus de proficiência BP rolagens de produção forja runas alquimia laboratório boticário não é teste de Ofício expertise não dobra' }];
 })();

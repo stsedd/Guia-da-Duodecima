@@ -268,9 +268,6 @@ html[data-theme="light"] .os-ficha{--fg-accent:#b10e24;--fg-gold:#a77a1e;--fg-ok
 .fg-icard-stats span{display:flex;flex-direction:column;gap:3px;padding:7px 9px;border-radius:8px;background:var(--fg-cd-caixa,rgba(255,255,255,.06))}
 .fg-icard-stats small{font:700 9px/1 Inter,sans-serif;letter-spacing:.14em;color:var(--fg-card-muted,#a99a9d)}
 .fg-icard-stats b{font:400 20px/1 Anton,Impact,sans-serif}
-.fg-icard-res{display:flex;align-items:center;gap:5px;font:700 9px/1 Inter,sans-serif;letter-spacing:.14em;color:#a99a9d}
-.fg-icard-res i{width:13px;height:13px;border-radius:3px;background:rgba(255,255,255,.12)}
-.fg-icard-res i.on{background:#e8c26a}
 .fg-icard.is-off{filter:grayscale(.8);opacity:.6}
 .fg-icard--stack::before,.fg-icard--stack::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:16px;background:var(--metal);opacity:.35;transform:translate(7px,7px) rotate(2deg)}
 .fg-icard--stack::after{transform:translate(14px,12px) rotate(4deg);opacity:.18}
@@ -959,7 +956,6 @@ html[data-motion="reduce"] .os-ficha .fg-name,html[data-fg-efeitos="off"] .os-fi
 .os-ficha[data-fg-cartas="claro"] .fg-card:hover{box-shadow:0 26px 50px rgba(40,25,10,.3),inset 0 0 0 1px var(--fg-cd-borda)}
 .os-ficha[data-fg-cartas="claro"] .fg-card,.os-ficha[data-fg-cartas="claro"] .fg-icard{box-shadow:0 12px 26px rgba(40,25,10,.18),inset 0 0 0 1px var(--fg-cd-borda)}
 .os-ficha[data-fg-cartas="claro"] .fg-icard-tag{background:var(--fg-cd-2);color:var(--fg-card-ink)}
-.os-ficha[data-fg-cartas="claro"] .fg-icard-res i{background:rgba(0,0,0,.12)}
 .os-ficha[data-fg-cartas="claro"] .fg-card-vaga-mais{border-color:rgba(0,0,0,.35);color:var(--fg-card-ink)}
 
 /* Criação de personagem (20/12/2026): selo de acesso da prole, Linhagem em destaque, talento inicial e

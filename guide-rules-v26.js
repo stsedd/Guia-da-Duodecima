@@ -152,8 +152,8 @@
         ${card('Mediana','<p><strong>DT 12+</strong> · Bronze Celestial e Uro.<br>Armas/Escudos: 3 etapas, 30 min.<br>Armaduras/Próteses: 3 etapas, 2 h.<br>Limite: 2 falhas.</p>')}
         ${card('Complexa','<p><strong>DT 18+</strong> · Ouro Imperial.<br>Armas: 5 etapas, 2 h.<br>Não produz armaduras ou escudos.<br>Limite: 3 falhas.</p>')}
       </div>
-      ${bronze?card('Bronze Celestial',`<p>${esc(bronze.targeting?.ruleText||'Não causa dano a mortais.')}</p><p><strong>Bônus de ataque +${bronze.attack}</strong> · Resistência ${bronze.resistance} · Blueprint mediana.</p>`):''}
-      ${gold?card('Ouro Imperial',`<p>${esc(gold.description||'Metal divino romano.')}</p><p><strong>Bônus de ataque +${gold.attack}</strong> · Inquebrável · Blueprint complexa.</p><p>${esc(gold.forgingRisk?.ruleText||'Ao rolar 8 ou menos no d20 bruto durante a forja, role 1d100 para a consequência. 1 natural conta como duas falhas.')}</p>`,'feature'):''}
+      ${bronze?card('Bronze Celestial',`<p>${esc(bronze.targeting?.ruleText||'Não causa dano a mortais.')}</p><p><strong>+${bronze.attack} no ataque e no dano</strong> · Blueprint mediana.</p>`):''}
+      ${gold?card('Ouro Imperial',`<p>${esc(gold.description||'Metal divino romano.')}</p><p><strong>+${gold.attack} no ataque e no dano</strong> · Blueprint complexa.</p><p>${esc(gold.forgingRisk?.ruleText||'Ao rolar 8 ou menos no d20 bruto durante a forja, role 1d100 para a consequência. 1 natural conta como duas falhas.')}</p>`,'feature'):''}
     `));
     saveRoot('crafting',root);
   }

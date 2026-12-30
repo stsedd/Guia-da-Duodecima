@@ -87,13 +87,13 @@
 
     /* ------------------------------------------------------------ rolagem de d20 */
     // tipo: ataque | defesa | iniciativa | pericia | resistencia | d20
-    FG.rolarD20 = ({ label, tipo, base, fortune = 0, advantage = false, arma = null, extras = [], fonte = tipo, pericia = '' }) => {
+    FG.rolarD20 = ({ label, tipo, base, fortune = 0, advantage = false, arma = null, extras = [], fonte = tipo, pericia = '', comoArma = null, hab = '' }) => {
       const M = FG.S.M;
       if (!M) return;
       const rb = M.receivedBonuses();
       const efeitos = (Number(rb.d20) || 0) - (Number(rb.d20Origem) || 0);
       // Bônus por origem: a parte fixa já veio somada na base e aqui só ganha nome; os dados rolam agora.
-      const w = arma ? (M.state.weapons || []).find(x => x.id === arma.id) || null : null;
+      const w = arma ? (M.state.weapons || []).find(x => x.id === arma.id) || null : comoArma;
       const origens = [...(fonte === 'd20' ? [] : [M.bonusDe(fonte, { arma: w, pericia })]), M.bonusDe('d20', { arma: w })];
       const fixos = origens.flatMap(o => o.partes), rolam = origens.flatMap(o => o.dados), vant = origens.flatMap(o => o.vantagem);
       if (vant.length) advantage = true;
@@ -143,7 +143,7 @@
       const card = {
         tipo, partes, total, critico, falha, margem,
         termos: [{ sinal: 1, qtd: 1, faces: 20, dados: [valorDado] }], mod: total - valorDado,
-        ...(arma ? { arma } : {}), ...(alvoAtual() ? { alvo: alvoAtual() } : {})
+        ...(arma ? { arma } : {}), ...(hab ? { hab } : {}), ...(alvoAtual() ? { alvo: alvoAtual() } : {})
       };
       M.state.lastRoll = { label, die: valorDado, modifier: total - valorDado, total, extra, ...(advantage ? { advantageDice: [primeiro, segundo] } : {}), card };
       const gastos = consumir(M, usados) + gastarBotoes(M, origens.flatMap(o => o.chaves));
@@ -176,6 +176,8 @@
       }
       const attr = M.effectiveAttr(w.attr || 'for');
       if (attr) partes.push({ rotulo: M.attrAbbr?.(w.attr || 'for') || 'atributo', valor: attr });
+      const metal = M.materialDano(w);
+      if (metal) partes.push({ rotulo: M.material(w.material).name, valor: metal });
       if (Number(w.damageExtra)) partes.push({ rotulo: porOrigem(M) ? 'ajuste da arma' : 'bônus da arma', valor: Number(w.damageExtra) });
       const origem = M.bonusDe('dano', { arma: w });
       let nDados = arma.dados.length;
@@ -265,7 +267,7 @@
       const partes = c.partes.map((p, i) => `<span class="fg-conta-p${p.d20 ? ' is-d20' : ''}"${p.titulo || p.nota ? ` title="${esc(p.titulo || p.nota)}"` : ''}>${i ? (p.valor < 0 ? '− ' : '+ ') : ''}<b>${i ? Math.abs(p.valor) : p.valor}</b> ${esc(p.rotulo)}${p.dados ? ` <small>${esc(p.dados)}</small>` : ''}</span>`).join('');
       const marca = c.critico ? '<span class="fg-tag fg-tag--red">Crítico</span>' : c.falha ? '<span class="fg-tag">1 natural</span>' : '';
       const dano = c.tipo === 'ataque' && c.arma && (FG.S.M.state.weapons || []).some(w => w.id === c.arma.id)
-        ? `<button class="fg-btn fg-btn--sm" type="button" data-a="rolar" data-r="dano:${esc(c.arma.id)}">Rolar dano${c.critico ? ' (crítico)' : ''}</button>` : '';
+        ? `<button class="fg-btn fg-btn--sm" type="button" data-a="rolar" data-r="dano:${esc(c.arma.id)}">Rolar dano${c.critico ? ' (crítico)' : ''}</button>` : FG.danoBotao?.(c) || '';
       return `<div class="fg-last-roll fg-conta" role="status"><b>${r.total}</b><div class="fg-conta-corpo">
           <span class="fg-label">${esc(r.label)}${c.alvo?.nome ? ` → ${esc(c.alvo.nome)}` : ''} ${marca}</span>
           <div class="fg-conta-linha">${partes}</div>

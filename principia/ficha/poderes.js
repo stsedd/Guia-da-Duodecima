@@ -206,6 +206,7 @@
           ${M.hasSheetCasting() ? `<details class="fg-box"><summary class="fg-label">DT desta habilidade · ${dtBencao ? `${dtBencao.dc} (bênção)` : M.castDT(key)}</summary><div class="fg-form">
             <label class="fg-field"><span>Bônus específico da DT</span><input type="number" step="1" data-a="campo" data-tipo="int" data-calc data-path="abilityDtAdjustments.${esc(key)}.bonus" value="${Number(s.abilityDtAdjustments?.[key]?.bonus)||0}"></label>
             <label class="fg-field"><span>Fonte do bônus</span><input data-a="campo" data-path="abilityDtAdjustments.${esc(key)}.source" value="${esc(s.abilityDtAdjustments?.[key]?.source||'')}" placeholder="Herança ou habilidade"></label></div></details>` : ''}
+          ${a._tipo === 'ativa' && !lock ? FG.danoCaixa?.(M, key) || '' : ''}
           ${FG.curaCaixa?.(M, a, est, key) || ''}
           ${blocos(M, a, est)}
           ${caixaAutomatos(M, a)}
@@ -277,7 +278,7 @@
       M.syncCurrentCaps();
       FG.salvar(); FG.render();
     };
-    acoes.usar = el => S.M.useAbility(el.dataset.key, Number(el.dataset.custo) || 0);
+    acoes.usar = el => { if (S.M.useAbility(el.dataset.key, Number(el.dataset.custo) || 0)) FG.aoConjurar?.(el.dataset.key); };
     // Contubernium: manda a carta (texto da estaca atual, em texto puro) para a mesa.
     // Lista para o Contubernium escolher (a mão primeiro), sem as bloqueadas pelo nível.
     FG.cartasDaFicha = () => {
