@@ -743,7 +743,7 @@
       const titulo = { linha: 'Início', fio: 'Post', perfil: X.alvo ? X.alvo.nome : 'Perfil', meus: 'Meus perfis', editar: X.editar?.id ? 'Editar perfil' : 'Novo perfil', notif: 'Notificações', busca: 'Buscar', adm: 'Painel dos Donos',
                        salvos: 'Salvos', compor: X.citar ? 'Citar post' : 'Novo post', ligados: X.ligados ? `${X.ligados.lista === 'seguindo' ? 'Seguidos por' : 'Seguidores de'} @${X.ligados.de.arroba}` : '' }[X.tela] || '';
       return `<header class="ac-topo">
-        ${X.pilha.length ? `<button type="button" class="ac-topo-btn" data-a="voltar" aria-label="Voltar" title="Voltar">${ic('voltar')}</button>` : ''}
+        ${X.pilha.length ? `<button type="button" class="ac-topo-btn" data-a="voltar" aria-label="Voltar" title="Voltar">${ic('voltar')}</button>` : `<button type="button" class="ac-topo-btn ac-topo-fechar" data-a="fechar-janela" aria-label="Fechar a Acta Diurna" title="Fechar">${ic('x')}</button>`}
         <b class="ac-topo-titulo">${esc(titulo)}</b><span class="ac-topo-esp"></span>${euHTML()}
       </header>`;
     }
@@ -768,7 +768,7 @@
       const p = eu();
       const aba = (k, n) => `<button type="button" role="tab" class="ac-aba${X.aba === k ? ' is-on' : ''}" aria-selected="${X.aba === k}" data-a="aba" data-v="${k}">${n}</button>`;
       return `<div class="ac-abas" role="tablist">${aba('todos', 'Todos')}${aba('seguindo', 'Seguindo')}</div>
-        ${p?.oficial ? `<p class="ac-aviso-oficial">${ic('oficial')} Você está postando como a conta oficial <b>@${esc(p.arroba)}</b>.</p>` : ''}
+        ${p?.oficial ? `<p class="ac-aviso-oficial">${ic('oficial')}<span>Você está postando como a conta oficial <b>@${esc(p.arroba)}</b>.</span></p>` : ''}
         ${comporHTML('post', p?.oficial ? 'Escreva o comunicado oficial…' : 'O que está acontecendo em Roma?')}
         <button type="button" class="ac-novos" data-a="novos"${X.novos ? '' : ' hidden'}>${txtNovos(X.novos)}</button>
         <div class="ac-feed">${X.itens.length ? itensHTML(X.itens) : X.carregando ? girando : `<div class="ac-vazio">${X.aba === 'seguindo' ? 'Siga alguns perfis para ver os posts deles aqui. Toque num @ ou use a busca.' : 'Nenhum post ainda. Que tal o primeiro?'}</div>`}</div>
@@ -1375,6 +1375,7 @@
       'reagir-menu'(el) { const b = body.querySelector(`.ac-post[data-post="${el.dataset.id}"] [data-a="curtir"]`); if (b) abrirReacoes(b, true); },
       reagir: el => { const p = acharPost(el.dataset.id); reagir(el.dataset.id, p?.minha_reacao === el.dataset.v ? null : el.dataset.v); },
       'copiar-link': el => copiarLink(el.dataset.v),
+      'fechar-janela': () => win.querySelector('[data-win-action="close"]')?.click(),
       citar: el => { const p = acharPost(el.dataset.id); if (p) { ir('compor', { citar: { id: p.id, autor: p.autor, texto: p.texto, em: p.em, fotos: p.fotos } }); focarCompor(`c${p.id}`); } },
       'foto-perfil': el => trocarFotoPerfil(el.dataset.uso, el.dataset.id),
       // Com foto (ou capa) já posta, abre o menu Trocar / Tirar; sem, vai direto escolher a imagem.

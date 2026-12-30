@@ -18,6 +18,7 @@ html:not(.on-acta) [data-app="acta"]{display:none!important}
 /* ---------- Topo ---------- */
 .ac-topo{position:relative;z-index:5;display:flex;align-items:center;gap:4px;padding:8px 10px;border-bottom:1px solid var(--os-win-line);background:var(--os-win-chrome, var(--os-win-bg))}
 .ac-topo-esp{flex:1}
+.ac-topo .ac-topo-fechar{display:none}
 .ac-topo-titulo{font:700 16px/1.2 var(--os-font-ui);margin-left:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ac-topo-btn{position:relative;width:38px;height:38px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer}
 .ac-topo-btn:hover{background:var(--os-win-soft)}
@@ -284,15 +285,15 @@ html:not(.on-acta) [data-app="acta"]{display:none!important}
   .ac-acao{min-height:40px;padding:8px 10px}
   .ac-aba{padding:15px 8px}
   .ac-compor-foto{width:42px;height:42px}
-  .ac-rolo{padding-bottom:env(safe-area-inset-bottom)}
+  .ac-rolo{padding-bottom:var(--sab)}
   /* Menus viram folhas que sobem de baixo, com o fundo escurecido */
   .ac:has(.ac-pop)::after{content:"";position:absolute;inset:0;z-index:25;background:rgba(0,0,0,.42);animation:ac-veu .2s ease both}
   .ac:has(.ac-pop--trocar) .ac-topo{z-index:40}
-  .ac-pop--trocar,.ac-pop--menu{position:fixed;left:8px!important;right:8px;top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom));min-width:0;max-width:none;max-height:70vh;overflow:auto;padding:8px;border-radius:22px;z-index:41;animation:ac-folha .32s cubic-bezier(.22,1,.36,1) both}
+  .ac-pop--trocar,.ac-pop--menu{position:fixed;left:8px!important;right:8px;top:auto!important;bottom:calc(8px + var(--sab));min-width:0;max-width:none;max-height:70vh;overflow:auto;padding:8px;border-radius:22px;z-index:41;animation:ac-folha .32s cubic-bezier(.22,1,.36,1) both}
   .ac-pop button{min-height:48px;font-size:16px}
   .ac-pop-eu{min-height:60px}
   /* Diálogos e enquadrador respeitam a barra de baixo do iPhone */
-  .enq-caixa{padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+  .enq-caixa{padding-bottom:calc(18px + var(--sab))}
   .enq-acoes .os-btn{flex:1;height:46px}
   .enq-btn{width:42px;height:42px}
   .enq-zoom{height:32px}
@@ -467,12 +468,12 @@ button.ac-opcao:hover{background:color-mix(in srgb, var(--os-red) 14%, transpare
 .ac-visor-seta.is-antes{left:14px}
 .ac-visor-seta.is-depois{right:14px;transform:scaleX(-1)}
 .ac-visor-conta{position:absolute;top:24px;left:20px;color:#fff;font:600 14px/1 var(--os-font-ui,Inter,sans-serif)}
-.ac-visor-post{position:absolute;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%)}
+.ac-visor-post{position:absolute;left:50%;bottom:calc(16px + var(--sab));transform:translateX(-50%)}
 
 @media (max-width:759px){
   /* Menu fixo embaixo, como nos apps: Início, Buscar, Postar, Notificações, Perfil. */
   .ac-corpo:not(.is-so){flex-direction:column-reverse}
-  .ac-nav{flex-direction:row;justify-content:space-around;align-items:center;gap:0;width:100%;padding:4px 6px calc(4px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--os-win-line);background:var(--os-win-chrome, var(--os-win-bg));overflow:visible}
+  .ac-nav{flex-direction:row;justify-content:space-around;align-items:center;gap:0;width:100%;padding:4px 6px calc(4px + var(--sab));border-right:0;border-top:1px solid var(--os-win-line);background:var(--os-win-chrome, var(--os-win-bg));overflow:visible}
   .ac-nav-item{order:1;flex:1;min-height:48px;padding:0;border-radius:14px}
   .ac-nav--notif,.ac-nav--meu-perfil{order:3}
   .ac-nav--salvos,.ac-nav--adm{display:none}
@@ -483,7 +484,7 @@ button.ac-opcao:hover{background:color-mix(in srgb, var(--os-red) 14%, transpare
   .ac-compor-foto{width:40px;height:40px}
   .ac-ramos{margin-left:12px}
   .ac-citando{padding-left:14px}
-  .ac-visor-seta{width:44px;height:44px;top:auto;bottom:calc(16px + env(safe-area-inset-bottom));margin:0}
+  .ac-visor-seta{width:44px;height:44px;top:auto;bottom:calc(16px + var(--sab));margin:0}
   .ac-link,.ac-ver-seq{min-height:40px}
 }
 @media (max-width:560px){.ac-acoes{max-width:none}}

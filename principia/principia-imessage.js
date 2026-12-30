@@ -1029,6 +1029,8 @@
       ta.placeholder = grupo
         ? (!c.ativo ? 'Você não participa mais deste grupo.' : !p?.ativo ? 'Personagem excluído: só leitura.' : `Mensagem como ${p.nome}`)
         : c.bloqueada ? (c.bloqueei ? 'Você bloqueou esta conversa.' : 'Não é possível enviar mensagens nesta conversa.') : !p?.ativo ? 'Personagem excluído: só leitura.' : `Mensagem como ${p.nome}`;
+      // No celular o campo é estreito: "Mensagem como Fulano" quebrava em duas linhas e saía cortado.
+      if (!travado && matchMedia('(max-width:759px)').matches) { ta.setAttribute('aria-label', ta.placeholder); ta.placeholder = 'Mensagem'; }
       renderMsgs();
       renderResp();
     }

@@ -35,7 +35,7 @@
 /* ---------- Fase 3 · tela inicial ---------- */
 @media (max-width:759px){
   /* Cabeçalho mais baixo: a busca e os apps sobem para a metade de cima da tela. */
-  .os-home{gap:14px;padding-top:calc(var(--os-bar-h) + env(safe-area-inset-top) + 14px);padding-bottom:calc(env(safe-area-inset-bottom) + 150px)}
+  .os-home{gap:14px;padding-top:calc(var(--os-bar-h) + var(--sat) + 14px);padding-bottom:calc(var(--sab) + 150px)}
   .os-home-hero h1{margin:26px 0 4px;font-size:clamp(30px,9.5vw,40px)}
   .os-home-hero p{font-size:12.5px}
   .os-home-hero p b{font-size:13.5px}
@@ -132,7 +132,7 @@
 /* ---------- Fase 5 · teclado e apps secundários ---------- */
 @media (max-width:759px){
   /* Teclado aberto: a janela ocupa só a parte visível, e o campo de digitação fica acima do teclado. */
-  html.teclado-aberto .os-win.is-open{height:var(--vv-h,100%)!important;top:var(--vv-top,0px)!important}
+  html.teclado-aberto .os-win.is-open{height:calc(var(--vv-h,100%) + var(--vv-resto,0px) + var(--falta))!important;top:var(--vv-top,0px)!important;padding-bottom:calc(var(--vv-resto,0px) + var(--falta))!important;--sab:0px}
   html.teclado-aberto .os-dock{display:none}
   /* Tabularium: a faixa de pastas mostra que continua para o lado. */
   .os-tree{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
@@ -163,4 +163,52 @@
   .fg-hud:not(.is-open) .fg-hud-topo .fg-descansar span{display:none}
   .fg-hud:not(.is-open) .fg-hud-topo .fg-hud-toggle{width:auto;padding:0 9px}
   .fg-hud:not(.is-open) .fg-hud-toggle span{display:none}
+}
+
+/* ---------- iPhone e Android (30/12/2026): sem espaço perdido em cima e embaixo ---------- */
+@media (max-width:759px){
+  /* Fundos até o fim da tela do iPhone; os botões continuam na parte garantida. */
+  .os-wall,.os-home,.os-spot,.enq,.im-foto-tela{bottom:calc(-1 * var(--falta))}
+  .os-home,.os-spot,.enq,.im-foto-tela{--sab:max(env(safe-area-inset-bottom,0px),var(--falta))}
+
+  /* Conta: abaixo da barra do topo e com altura boa para o dedo. */
+  .on-chip{z-index:21;height:38px}
+
+  /* Tela inicial: nada encolhe para caber (a busca virava um risco embaixo da data). */
+  .os-home>*{flex:none}
+  /* Alvos de toque. */
+  .os-bar-logo,#themeToggle,.os-clock,.os-bar .os-weather{height:30px}
+  .os-util .os-wbtn--close,.os-util .os-ficha-guia{height:44px}
+  .nt-cor{width:36px;height:36px}
+  .nt-acao{min-height:40px}
+  .im-side-foot{padding-bottom:calc(8px + var(--sab))}
+  .im-side-foot .os-btn{height:40px}
+  .im-side-foot .im-discord{padding:10px 4px}
+
+  /* iMessage: na conversa, o contato sobe para o topo da tela (a seta volta para a lista, onde fica o Fechar). */
+  .im-win:has(.im:not([data-tela="lista"]) .im-thread) .os-titlebar{display:none}
+  .im-win .im:not([data-tela="lista"]) :is(.im-thread-head,.im-contato-head){padding-top:calc(6px + var(--sat));padding-bottom:6px;min-height:0}
+  .im-win .im-voltar{width:44px;height:44px;margin-left:-8px}
+  .im-win .im-thread-head{gap:4px}
+  .im-win .im-compor{padding:8px 10px calc(8px + var(--sab))}
+  .im-win .im-compor textarea:focus{outline:none}
+
+  /* Acta: título, Fechar e perfil numa linha só. */
+  .ac-win:has(.ac-topo-fechar,.ac-topo) .os-titlebar{display:none}
+  .ac-win .ac-topo{padding-top:calc(6px + var(--sat))}
+  .ac-win .ac-topo .ac-topo-fechar{display:grid}
+
+  /* Arquivo do Guia: as abas ficam abaixo do relógio, e a barra logo depois, sem repetir a margem. */
+  .os-reader .os-reader-tabs:not([hidden]){box-sizing:content-box;padding-top:var(--sat)}
+  .os-reader .os-reader-tabs:not([hidden])~.os-toolbar{height:56px;padding-top:0}
+  /* Títulos grandes em duas linhas: as letras se encostavam e entravam na imagem da capa. */
+  .os-reader .content :is(h1,h2){line-height:1.08!important}
+  .os-reader .content :is(.rules-opening,.crafting-opening,.about-opening,.gods-opening,.magic-opening-copy)>h1{margin-top:6px!important}
+
+  /* Gaveta da ficha: começa abaixo da barra da janela, sem entrar no relógio. */
+  .fg-layer{top:calc(52px + var(--sat));bottom:var(--falta)}
+  .fg-amb{top:calc(52px + var(--sat))}
+
+  .im-foto-x{top:calc(14px + var(--sat))!important}
+  .ac-visor-conta{top:calc(24px + var(--sat))}
 }

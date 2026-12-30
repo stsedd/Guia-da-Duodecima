@@ -26,6 +26,17 @@
      digitação e o botão de enviar ficarem acima do teclado. No desktop nada muda. */
   if (window.visualViewport) {
     const vv = window.visualViewport;
+    /* App instalado no iPhone (30/12/2026): a página fica mais curta que a tela, e sobrava uma faixa vazia embaixo.
+       --falta guarda essa diferença, para os fundos chegarem até o fim da tela. */
+    const medirFalta = () => {
+      const raiz = document.documentElement;
+      if (raiz.classList.contains('teclado-aberto')) return;
+      const f = navigator.standalone === true && mqMobile.matches && innerWidth < innerHeight ? Math.max(screen.width, screen.height) - raiz.clientHeight : 0;
+      raiz.style.setProperty('--falta', (f > 10 && f <= 80 ? f : 0) + 'px');
+    };
+    medirFalta();
+    addEventListener('resize', medirFalta);
+    addEventListener('pageshow', medirFalta);
     let ultimo = '';
     // No iPhone (Safari e navegador do Discord) o innerHeight acompanha a parte visível, então a referência é a
     // altura do layout, que não muda com o teclado (11/12/2026: a primeira versão comparava com innerHeight e
@@ -39,13 +50,20 @@
       const abriu = teclado && !ultimo;
       ultimo = val;
       const raiz = document.documentElement;
+      // Medido antes de encolher: quem estava no fim da conversa continua no fim.
+      const msgs = document.querySelector('.os-win.is-open .im-msgs');
+      const noFim = msgs && msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 240;
       raiz.classList.toggle('teclado-aberto', teclado);
-      if (teclado) { raiz.style.setProperty('--vv-h', vv.height + 'px'); raiz.style.setProperty('--vv-top', vv.offsetTop + 'px'); }
-      else { raiz.style.removeProperty('--vv-h'); raiz.style.removeProperty('--vv-top'); }
+      if (teclado) {
+        raiz.style.setProperty('--vv-h', vv.height + 'px'); raiz.style.setProperty('--vv-top', vv.offsetTop + 'px');
+        // O fundo da janela continua por trás do teclado, em vez de aparecer a tela inicial.
+        raiz.style.setProperty('--vv-resto', Math.max(0, Math.round(base - vv.offsetTop - vv.height)) + 'px');
+      } else { for (const v of ['--vv-h', '--vv-top', '--vv-resto']) raiz.style.removeProperty(v); }
+      if (!teclado) { medirFalta(); if (noFim) msgs.scrollTop = msgs.scrollHeight; }
+      if (noFim) msgs.scrollTop = msgs.scrollHeight;
       if (abriu) requestAnimationFrame(() => {
         // Conversa: o fim da conversa e o campo de digitação ficam à vista acima do teclado.
-        const msgs = document.querySelector('.os-win.is-open .im-msgs');
-        if (msgs && msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 240) msgs.scrollTop = msgs.scrollHeight;
+        if (noFim) msgs.scrollTop = msgs.scrollHeight;
         document.activeElement?.scrollIntoView?.({ block: 'nearest' });
       });
     };

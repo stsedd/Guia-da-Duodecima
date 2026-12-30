@@ -232,8 +232,8 @@ html[data-theme="light"] .on-badge--odiado{background:#3a2f33}
 
 /* ---------- Celular ---------- */
 @media (max-width:759px){
-  .on-chip{left:auto;right:14px;bottom:auto;top:calc(var(--os-bar-h) + env(safe-area-inset-top) + 14px);height:32px;background:rgba(0,0,0,.32)}
-  .on-chip{top:calc(var(--os-bar-h) + env(safe-area-inset-top) + 8px)}
+  .on-chip{left:auto;right:14px;bottom:auto;top:calc(var(--os-bar-h) + var(--sat) + 14px);height:32px;background:rgba(0,0,0,.32)}
+  .on-chip{top:calc(var(--os-bar-h) + var(--sat) + 8px)}
   html:has(.os-win.is-open) .on-chip{display:none}
   /* O título da tela inicial começa abaixo do botão da conta. */
   .os-home-hero small{max-width:calc(100% - 150px)}
