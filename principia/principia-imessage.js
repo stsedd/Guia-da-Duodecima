@@ -272,8 +272,19 @@
     const nItens = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
     /* ---------------------------------------------------------------- selo */
+    // Conversa silenciada não entra no número vermelho (app, ícone e aba) nem no ponto de "outro perfil" (30/12/2026).
+    // Dentro da lista, a contagem dela continua.
+    const avisosDe = p => Math.max(0, (p.nao_lidas || 0) - (p.nao_lidas_mudas || 0));
+    function contarPerfil() {
+      const p = perfilAtual();
+      if (!p) return;
+      p.nao_lidas = p.nao_lidas_mudas = 0;
+      const soma = (tipo, c) => { const n = c.bloqueei ? 0 : c.nao_lidas || 0; p.nao_lidas += n; if (ehSilenciada(tipo, c.id)) p.nao_lidas_mudas += n; };
+      M.conversas.forEach(c => soma('dm', c));
+      M.grupos.forEach(g => soma('grupo', g));
+    }
     function atualizarSelo() {
-      const total = M.perfis.reduce((s, p) => s + (p.nao_lidas || 0), 0) + M.recebidas.length;
+      const total = M.perfis.reduce((s, p) => s + avisosDe(p), 0) + M.recebidas.filter(x => !x.muda).length;
       A.badge?.('imessage', total);
       const t = $('#imWinSub', win);
       if (t) t.textContent = total ? `${nItens(total, 'mensagem não lida', 'mensagens não lidas')}` : 'Mensagens entre personagens';
@@ -304,8 +315,7 @@
       M.grupos = grupos || [];
       M.fixadas = Array.isArray(fixadas) ? fixadas : [];
       if (!M.figsMinhas) carregarMinhas().catch(() => {});
-      const p = perfilAtual();
-      if (p) p.nao_lidas = M.conversas.reduce((s, c) => s + (c.bloqueei ? 0 : c.nao_lidas || 0), 0) + M.grupos.reduce((s, g) => s + (g.nao_lidas || 0), 0);
+      contarPerfil();
       atualizarSelo();
     }
     async function carregarMsgs(antes) {
@@ -351,7 +361,7 @@
       const antes = new Set(M.recebidas.map(x => x.id));
       M.recebidas = r.filter(x => x.id > (v[chaveReac(x)] || 0));
       if (avisar) {
-        const nova = M.recebidas.filter(x => !antes.has(x.id)).pop();
+        const nova = M.recebidas.filter(x => !antes.has(x.id) && !x.muda).pop();
         if (nova) toast(`${nova.quem} reagiu ${nova.emoji} à sua mensagem`);
       }
       atualizarSelo();
@@ -498,7 +508,10 @@
       if (ultima.id <= marcando) return;
       marcando = ultima.id;
       const p = perfilAtual();
-      if (p) p.nao_lidas = Math.max(0, (p.nao_lidas || 0) - c.nao_lidas);
+      if (p) {
+        p.nao_lidas = Math.max(0, (p.nao_lidas || 0) - c.nao_lidas);
+        if (ehSilenciada(M.tipo, c.id)) p.nao_lidas_mudas = Math.max(0, (p.nao_lidas_mudas || 0) - c.nao_lidas);
+      }
       c.nao_lidas = 0;
       atualizarSelo();
       renderLista();
@@ -546,13 +559,13 @@
             ${adm ? '<span class="im-av im-av--dono" aria-hidden="true">' + svg('shield') + '</span>' : avatar(p)}
             <span class="im-quem-txt"><b>${adm ? 'Todas as conversas' : esc(p?.nome || '')}</b><small>${adm ? 'Visão dos Donos · só leitura' : esc(p?.recado || p?.personagem || '')}</small></span>
             <svg class="os-svg im-quem-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
-            ${!adm && outros.some(x => x.nao_lidas) ? '<i class="im-ponto" title="Há mensagens em outro perfil"></i>' : ''}
+            ${!adm && outros.some(avisosDe) ? '<i class="im-ponto" title="Há mensagens em outro perfil"></i>' : ''}
           </button>
           ${adm ? '' : `<button class="im-icone" type="button" data-im="perfil" title="Editar meu perfil: foto e status" aria-label="Editar meu perfil: foto e status"><svg class="os-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button>`}
           ${adm ? '' : `<button class="im-icone" type="button" data-im="mais-menu" title="Novo contato ou grupo" aria-label="Novo contato ou grupo" aria-expanded="${M.menuMais}" aria-haspopup="true"><svg class="os-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>`}
         </header>
         ${M.menu ? `<div class="im-menu" role="menu">
-          ${M.perfis.map(x => `<button type="button" role="menuitemradio" aria-checked="${!adm && x.id === M.perfil}" data-im="usar" data-id="${esc(x.id)}">${avatar(x)}<span><b>${esc(x.nome)}</b><small>${esc(x.personagem)}${x.ativo ? '' : ' · excluído'}</small></span>${x.nao_lidas ? `<em class="im-n">${x.nao_lidas > 99 ? '99+' : x.nao_lidas}</em>` : ''}</button>`).join('')}
+          ${M.perfis.map(x => `<button type="button" role="menuitemradio" aria-checked="${!adm && x.id === M.perfil}" data-im="usar" data-id="${esc(x.id)}">${avatar(x)}<span><b>${esc(x.nome)}</b><small>${esc(x.personagem)}${x.ativo ? '' : ' · excluído'}</small></span>${avisosDe(x) ? `<em class="im-n">${avisosDe(x) > 99 ? '99+' : avisosDe(x)}</em>` : ''}</button>`).join('')}
           ${M.livres.length ? '<button type="button" role="menuitem" data-im="novo" class="im-menu-acao"><svg class="os-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Criar perfil para outro personagem</button>' : ''}
           ${dono() ? `<button type="button" role="menuitemradio" aria-checked="${adm}" data-im="modo-dono" class="im-menu-acao">${svg('shield')}Todas as conversas (Dono)</button>` : ''}
         </div>` : ''}
@@ -663,7 +676,7 @@
           <span class="im-item-meta"><small>${ehSilenciada('grupo', g.id) ? ICONE_MUDO : ''}${fixadaEm('grupo', g.id) ? ICONE_PIN : ''}${esc(quando(g.ultima?.em || g.ultima_em, true))}</small>${reacNova(g.id)}${g.nao_lidas ? `<em class="im-n">${g.nao_lidas > 99 ? '99+' : g.nao_lidas}</em>` : ''}</span>
         </button>`;
     }
-    /* Silenciar (14/12/2026): por perfil e conversa. Silenciada não notifica o aparelho nem treme com
+    /* Silenciar (14/12/2026): por perfil e conversa; o grupo vale para a conta toda (30/12/2026). Silenciada não notifica o aparelho nem treme com
        "chamar atenção"; o contador de não lidas continua. */
     const silCache = new Map();   // perfil → { em, l }
     const ehSilenciada = (tipo, id, l = M.silenciadas) => !!l?.some(s => (tipo === 'grupo' ? s.grupo : s.conversa) === id);
@@ -687,8 +700,9 @@
       try {
         const r = await rpc('imsg_silenciar', { perfil: M.perfil, conversa: tipo === 'grupo' ? null : id, grupo: tipo === 'grupo' ? id : null, silenciar });
         if (Array.isArray(r)) M.silenciadas = r;
-        silCache.set(M.perfil, { em: Date.now(), l: M.silenciadas });
-        toast(silenciar ? 'Conversa silenciada: sem notificações e sem tremer a tela.' : 'Som e notificações de volta nesta conversa.');
+        silCache.clear();   // o grupo silenciado vale para todos os personagens da conta
+        toast(silenciar ? (tipo === 'grupo' ? 'Grupo silenciado para todos os seus personagens: sem notificações e sem tremer a tela.' : 'Conversa silenciada: sem notificações e sem tremer a tela.') : 'Som e notificações de volta nesta conversa.');
+        carregarMeus().then(() => { contarPerfil(); atualizarSelo(); if (WM.isOpen('imessage')) renderLado(); return carregarRecebidas(false); }).catch(() => {});
       } catch (err) { M.silenciadas = antes; toast(msgErro(err)); }
       renderLista(); renderContato($('.im-main', body));
     }
