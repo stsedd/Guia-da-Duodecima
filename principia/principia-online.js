@@ -34,6 +34,27 @@
   const ANDROID = /Android/i.test(navigator.userAgent);
   const CELULAR = ANDROID || /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
+  /* Links do iMessage e da Acta (30/12/2026). Recebe o texto JÁ escapado e devolve com os endereços clicáveis:
+     http(s)://…, www.… e domínios comuns sem http (youtube.com/…, discord.gg/…). Só http e https viram link.
+     `guardar` troca o link por uma marca, para as formatações seguintes não mexerem dentro do endereço. */
+  const RE_LINK = /(^|[^\p{L}\p{N}@.\/&#-])((?:https?:\/\/|www\.)[^\s<>*|\u0000]+|(?:[a-z0-9-]+\.)+(?:(?:com|com\.br|net|org|gg|be|io|me|tv|app)\/[^\s<>*|\u0000]*|(?:com|com\.br|net|org)(?![\p{L}\p{N}_@.-]*[\p{L}\p{N}_@])))/giu;
+  window.PrincipiaLinks = function (escapado, guardar = h => h) {
+    return String(escapado || '').replace(RE_LINK, (tudo, antes, achado) => {
+      let u = achado.replace(/&(?:quot|#39|lt|gt);[\s\S]*$/, '');
+      // Pontuação do fim da frase fica fora; parêntese só sai se não tiver par (links da Wikipédia têm).
+      for (;;) {
+        const f = u.slice(-1), marca = antes === f && (f === '_' || f === '~');
+        if (/[.,;:!?…]/.test(f) && !/&amp;$/.test(u)) u = u.slice(0, -1);
+        else if (marca || (f === '~' && u.endsWith('~~'))) u = u.replace(f === '~' ? /~+$/ : /_+$/, '');
+        else if ((f === ')' && u.split('(').length < u.split(')').length) || (f === ']' && u.split('[').length < u.split(']').length)) u = u.slice(0, -1);
+        else break;
+      }
+      const href = /^https?:\/\//i.test(u) ? u : 'https://' + u;
+      try { if (!/^https?:$/.test(new URL(href.replace(/&amp;/g, '&')).protocol)) return tudo; } catch { return tudo; }
+      return antes + guardar(`<a class="p-link" href="${href}" target="_blank" rel="noopener noreferrer nofollow" draggable="false">${u}</a>`) + achado.slice(u.length);
+    });
+  };
+
   function start() {
     const P = window.PRINCIPIA;
     const A = P && P.api;

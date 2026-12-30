@@ -138,11 +138,12 @@
     const numero = n => (n >= 10000 ? `${(n / 1000).toFixed(0)} mil` : n >= 1000 ? `${(n / 1000).toFixed(1).replace('.', ',')} mil` : String(n || 0));
     // Texto do post: quebra de linha, @menções (abrem o perfil), #hashtags e links.
     function texto(t) {
-      return esc(t || '')
-        .replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]])/g, '<a href="$1" target="_blank" rel="noopener noreferrer nofollow">$1</a>')
+      const links = [];
+      return window.PrincipiaLinks(esc(t || ''), h => `\u0000${links.push(h) - 1}\u0000`)
         .replace(/(^|[^\w/.@])@([A-Za-z0-9]+(?:\.[A-Za-z0-9]+)*)/g, (tudo, antes, a) => a.length >= 2 && a.length <= 16 ? `${antes}<button type="button" class="ac-mencao" data-a="perfil" data-arroba="${a}">@${a}</button>` : tudo)
         .replace(/(^|[^\w&])#([\p{L}\p{N}_]{2,40})/gu, '$1<button type="button" class="ac-tag" data-a="tag" data-tag="$2">#$2</button>')
-        .replace(/\n/g, '<br>');
+        .replace(/\n/g, '<br>')
+        .replace(/\u0000(\d+)\u0000/g, (_, i) => links[i]);
     }
     const nomeOficial = p => p?.oficial ? `<span class="ac-oficial" title="Conta oficial">${ic('oficial')}</span>` : '';
 
@@ -623,7 +624,7 @@
       if (c.oculto) return '<div class="ac-cita ac-cita--oculta">O post citado não está disponível.</div>';
       return `<div class="ac-cita" data-a="abrir-post" data-post="${c.id}" role="link" tabindex="0" aria-label="Post citado de @${esc(c.autor.arroba)}">
         <div class="ac-cita-cab">${avatar(c.autor, 'ac-av--pp')}<b>${esc(c.autor.nome)}</b>${nomeOficial(c.autor)}<span>@${esc(c.autor.arroba)} · ${esc(quando(c.em))}</span></div>
-        ${c.texto ? `<div class="ac-texto">${esc(c.texto).replace(/\n/g, '<br>')}</div>` : ''}${fotosHTML(c.fotos)}</div>`;
+        ${c.texto ? `<div class="ac-texto">${window.PrincipiaLinks(esc(c.texto)).replace(/\n/g, '<br>')}</div>` : ''}${fotosHTML(c.fotos)}</div>`;
     }
     function falta(iso) {
       const m = Math.max(1, Math.ceil((new Date(iso) - Date.now()) / 60000));

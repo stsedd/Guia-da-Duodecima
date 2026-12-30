@@ -203,6 +203,7 @@
       let s = esc(txt);
       s = s.replace(/```(?:[a-z0-9]+\n)?([\s\S]+?)```/gi, (_, c) => guardar(`<code class="im-code im-code--bloco">${c.replace(/^\n+|\n+$/g, '')}</code>`));
       s = s.replace(/`([^`\n]+)`/g, (_, c) => guardar(`<code class="im-code">${c}</code>`));
+      s = window.PrincipiaLinks(s, guardar);
       s = s.replace(/\|\|([\s\S]+?)\|\|/g, '<span class="im-spoiler" role="button" tabindex="0" aria-label="Spoiler: toque para ver">$1</span>');
       s = s.replace(/\*\*\*(?=\S)([\s\S]*?\S)\*\*\*/g, '<b><i>$1</i></b>');
       s = s.replace(/\*\*(?=\S)([\s\S]*?\S)\*\*/g, '<b>$1</b>');
@@ -1071,7 +1072,7 @@
         <div class="im-contato-corpo">
           ${avatar(c.outro, 'im-av--xg')}
           <h3>${esc(c.outro.nome)}</h3>
-          ${c.outro.recado ? `<p class="im-contato-recado">“${esc(c.outro.recado)}”</p>` : ''}
+          ${c.outro.recado ? `<p class="im-contato-recado">“${window.PrincipiaLinks(esc(c.outro.recado))}”</p>` : ''}
           ${desde ? `<p class="im-contato-desde">Nas suas conversas desde ${esc(desde)}</p>` : ''}
           <div class="im-contato-botoes">${botaoFixar('dm', c.id)}${botaoSilenciar('dm', c.id)}</div>
           ${c.bloqueada && !c.bloqueei ? '<p class="im-contato-desde">Esta conversa está bloqueada.</p>' : `<button class="os-btn${c.bloqueei ? '' : ' on-btn-danger'}" type="button" data-im="bloquear">${c.bloqueei ? 'Desbloquear' : `Bloquear ${esc(c.outro.nome)}`}</button>`}
@@ -2631,7 +2632,7 @@
       const item = M.modo === 'perfil' && e.target.closest?.('.im-lista .im-item[data-im="abrir"], .im-lista .im-item[data-im="abrir-grupo"]');
       const bolha = item ? null : e.target.closest?.('.im-bolha');
       const msg = bolha ? bolha.closest('.im-msg[data-msg]') : null;
-      if (!item && (!msg || e.target.closest('a, button, .im-spoiler:not(.is-visto)'))) return;
+      if (!item && (!msg || e.target.closest('button, .im-spoiler:not(.is-visto)'))) return;
       if (msg && !msg.querySelector('[data-im="reagir"], [data-im="responder"], [data-im="apagar"]')) return;
       const x = e.clientX, y = e.clientY;
       segurar = { x, y, t: setTimeout(() => {
@@ -2691,6 +2692,7 @@
     // Spoiler: toque (ou Enter/Espaço) revela.
     const revelar = ev => {
       const sp = ev.target.closest?.('.im-spoiler');
+      if (sp?.classList.contains('is-visto') && ev.target.closest('a')) return;   // link num spoiler já aberto
       if (!sp || (ev.type === 'keydown' && ev.key !== 'Enter' && ev.key !== ' ')) return;
       ev.preventDefault(); ev.stopPropagation();
       sp.classList.add('is-visto'); sp.removeAttribute('role'); sp.removeAttribute('tabindex'); sp.removeAttribute('aria-label');

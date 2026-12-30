@@ -124,7 +124,7 @@ html:not(.on-acta) [data-app="acta"]{display:none!important}
 .ac-respondendo button,.ac-mencao{color:var(--os-red-hi, var(--os-red))}
 .ac-mencao:hover{text-decoration:underline}
 .ac-texto{margin-top:3px;font-size:15px;line-height:1.45;white-space:normal;overflow-wrap:anywhere}
-.ac-texto a{color:var(--os-red-hi, var(--os-red))}
+.ac-texto a,.ac-perfil-bio a{color:var(--os-red-hi, var(--os-red));text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
 .ac-tag{color:var(--os-red-hi, var(--os-red))}
 .ac-quando-grande{margin-top:12px;padding-bottom:10px;border-bottom:1px solid var(--os-win-line);color:var(--os-win-muted);font-size:14px}
 .ac-selo-apagado{margin-left:6px;padding:2px 7px;border-radius:999px;background:color-mix(in srgb, var(--os-red) 18%, transparent);color:var(--os-red-hi, var(--os-red));font:700 10px/1.4 var(--os-font-ui);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
