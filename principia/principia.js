@@ -55,11 +55,12 @@
       const noFim = msgs && msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 240;
       raiz.classList.toggle('teclado-aberto', teclado);
       if (teclado) {
-        raiz.style.setProperty('--vv-h', vv.height + 'px'); raiz.style.setProperty('--vv-top', vv.offsetTop + 'px');
-        // O fundo da janela continua por trás do teclado, em vez de aparecer a tela inicial.
-        raiz.style.setProperty('--vv-resto', Math.max(0, Math.round(base - vv.offsetTop - vv.height)) + 'px');
-      } else { for (const v of ['--vv-h', '--vv-top', '--vv-resto']) raiz.style.removeProperty(v); }
-      if (!teclado) { medirFalta(); if (noFim) msgs.scrollTop = msgs.scrollHeight; }
+        // O fundo da janela continua por trás do teclado (--vv-resto), em vez de aparecer a tela inicial.
+        // Nas janelas, e não na raiz: na raiz cada aviso do teclado recalculava a página inteira (30/12/2026).
+        const v = { '--vv-h': vv.height + 'px', '--vv-top': vv.offsetTop + 'px', '--vv-resto': Math.max(0, Math.round(base - vv.offsetTop - vv.height)) + 'px' };
+        for (const w of document.querySelectorAll('.os-win')) for (const k in v) w.style.setProperty(k, v[k]);
+      } else for (const w of document.querySelectorAll('.os-win')) for (const k of ['--vv-h', '--vv-top', '--vv-resto']) w.style.removeProperty(k);
+      if (!teclado) medirFalta();
       if (noFim) msgs.scrollTop = msgs.scrollHeight;
       if (abriu) requestAnimationFrame(() => {
         // Conversa: o fim da conversa e o campo de digitação ficam à vista acima do teclado.
@@ -67,10 +68,15 @@
         document.activeElement?.scrollIntoView?.({ block: 'nearest' });
       });
     };
-    vv.addEventListener('resize', ajustar);
-    vv.addEventListener('scroll', ajustar);
-    document.addEventListener('focusin', () => setTimeout(ajustar, 60));
-    document.addEventListener('focusout', () => setTimeout(ajustar, 120));
+    // Enquanto o teclado sobe chegam vários avisos por quadro: um ajuste por quadro basta.
+    // O relógio garante o ajuste mesmo se o navegador segurar os quadros durante a animação do teclado.
+    let quadro = 0, relogio = 0;
+    const fazer = () => { cancelAnimationFrame(quadro); clearTimeout(relogio); quadro = relogio = 0; ajustar(); };
+    const noQuadro = () => { if (!relogio) { quadro = requestAnimationFrame(fazer); relogio = setTimeout(fazer, 40); } };
+    vv.addEventListener('resize', noQuadro);
+    vv.addEventListener('scroll', noQuadro);
+    document.addEventListener('focusin', () => setTimeout(noQuadro, 60));
+    document.addEventListener('focusout', () => setTimeout(noQuadro, 120));
   }
   const bootCelular = () => matchMedia('(max-width: 759px), (pointer: coarse) and (max-width: 1024px)').matches;
   const reduced = () => html.dataset.motion === 'reduce';
@@ -439,6 +445,11 @@
       return Object.values(wins).filter(w => w.open).sort((a, b) => (+b.el.style.zIndex || 0) - (+a.el.style.zIndex || 0))[0] || null;
     }
 
+    /* No celular a janela cobre a tela toda: parada, a tela inicial atrás dela não precisa ser desenhada
+       (30/12/2026). Volta antes de qualquer animação de fechar. */
+    const cobrir = sim => html.classList.toggle('janela-cobre', !!sim && isMobile() && !!topmost());
+    mqMobile.addEventListener('change', () => cobrir(true));
+
     async function open(id, opts = {}) {
       const w = wins[id];
       if (!w) return;
@@ -452,7 +463,8 @@
       w.el.removeAttribute('aria-hidden');
       front(id);
       w.onState?.(true);
-      if (wasOpen || wasMinimized || reduced()) return;
+      if (wasOpen || wasMinimized || reduced()) { cobrir(true); return; }
+      cobrir(false);
       const to = w.el.getBoundingClientRect();
       const from = rectOf(opts.from);
       const radius = getComputedStyle(w.el).borderRadius;
@@ -471,11 +483,13 @@
         duration = 320;
       }
       await settle(w.el.animate(frames, { duration, easing: 'cubic-bezier(.2,.9,.22,1)' }), duration);
+      if (w.open) cobrir(true);
     }
 
     async function close(id, opts = {}) {
       const w = wins[id];
       if (!w || !w.open) return;
+      cobrir(false);
       w.open = false;
       w.minimized = false;
       w.onState?.(false);
@@ -507,6 +521,7 @@
       w.el.setAttribute('aria-hidden', 'true');
       const t = topmost();
       if (t) front(t.id);
+      cobrir(true);
     }
 
     function minimize(id) {
@@ -520,6 +535,7 @@
       w.onState?.(false);
       const t = topmost();
       if (t) front(t.id);
+      cobrir(true);
     }
 
     function toggleMax(id) {

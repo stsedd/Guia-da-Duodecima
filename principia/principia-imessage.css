@@ -119,14 +119,15 @@
 .im-voltar{all:unset;box-sizing:border-box;display:none;width:34px;height:34px;flex:none;place-items:center;border-radius:10px;cursor:pointer;color:var(--os-win-ink)}
 .im-voltar:hover{background:var(--os-win-soft)}
 .im-voltar .os-svg{width:22px;height:22px}
-.im-msgs{flex:1;min-height:0;overflow:auto;padding:14px 16px 8px;display:flex;flex-direction:column;gap:2px;outline:none}
-.im-mais,.im-comeco{text-align:center;margin:6px 0 10px}
+.im-msgs{flex:1;min-height:0;overflow:auto;padding:14px 16px 8px;outline:none}
+/* Balões em bloco, com as mesmas distâncias de antes: um balão novo não refaz a medida de todos (30/12/2026). */
+.im-mais,.im-comeco{text-align:center;margin:6px 0 12px}
 .im-comeco{color:var(--os-win-muted);font-size:13px}
-.im-dia{display:flex;justify-content:center;margin:12px 0 8px}
+.im-dia{display:flex;justify-content:center;margin:0 0 10px;padding-top:12px}
 .im-dia span{padding:3px 10px;border-radius:999px;background:var(--os-win-soft);color:var(--os-win-muted);font:600 11px/1.4 var(--os-font-ui);text-transform:capitalize}
-.im-msg{display:grid;justify-items:start;max-width:min(78%,560px);margin-bottom:8px}
-.im-msg.is-seguida{margin-bottom:2px}
-.im-msg.is-minha{align-self:flex-end;justify-items:end}
+.im-msg{display:grid;justify-items:start;max-width:min(78%,560px);margin-bottom:10px}
+.im-msg.is-seguida{margin-bottom:4px}
+.im-msg.is-minha{width:fit-content;margin-left:auto;justify-items:end}
 .im-bolha{touch-action:manipulation;padding:8px 12px;border-radius:18px;background:var(--os-win-soft);border:1px solid var(--os-win-line);color:var(--os-win-ink);font-size:14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
 .im-msg.is-minha .im-bolha{background:linear-gradient(180deg,#c8172c,#a50009);border-color:transparent;color:#fff}
 .im-msg:not(.is-minha):not(.is-seguida) .im-bolha{border-bottom-left-radius:6px}
@@ -282,7 +283,7 @@ label.im-foto-edit:focus-within{outline:2px solid var(--os-focus);outline-offset
 .im-add-grupo{justify-items:stretch;text-align:left}
 
 /* Conversa em grupo: avisos, nome e foto de quem fala */
-.im-aviso{display:flex;justify-content:center;margin:6px 0 10px}
+.im-aviso{display:flex;justify-content:center;margin:0 0 12px;padding-top:6px}
 .im-aviso span{max-width:85%;padding:4px 12px;border-radius:10px;background:rgba(201,164,92,.12);border:1px solid rgba(201,164,92,.22);color:var(--os-win-muted);font-size:11.5px;line-height:1.4;text-align:center}
 .im-msg{display:flex;align-items:flex-end;gap:8px}
 .im-msg-col{display:grid;justify-items:start;min-width:0}
@@ -626,3 +627,6 @@ html[data-theme="light"] .im-autor[class*="im-cor-"]{filter:none}
 .im-achado mark{background:rgba(211,17,42,.26);color:inherit;border-radius:3px;padding:0 1px}
 .im-thread-lupa{margin-left:auto;flex:none}
 @media (pointer:coarse){.im-busca input{font-size:16px}}
+
+/* Balão que ainda está saindo: o tique só aparece quando o servidor confirma. */
+.im-msg.is-pendente .im-tiques{visibility:hidden}

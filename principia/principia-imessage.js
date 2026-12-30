@@ -174,16 +174,22 @@
       return 'enviada';
     }
     const tiques = estado => `<span class="im-tiques is-${estado}" title="${{ enviada: 'Enviada', entregue: 'Entregue', lida: 'Visualizada' }[estado]}">${estado === 'enviada' ? TIQUE : TIQUES}</span>`;
+    // Formatadores prontos: toLocale* monta um novo a cada chamada, e a conversa chama centenas de vezes.
+    const fmt = o => new Intl.DateTimeFormat('pt-BR', o);
+    const F_HORA = fmt({ hour: '2-digit', minute: '2-digit' }), F_SEM = fmt({ weekday: 'long' }), F_SEMC = fmt({ weekday: 'short' }),
+      F_DM = fmt({ day: '2-digit', month: '2-digit' }), F_DMA = fmt({ day: '2-digit', month: '2-digit', year: '2-digit' }), F_ROT = fmt({ weekday: 'long', day: 'numeric', month: 'long' });
+    // Só mexe na tela se o conteúdo mudou.
+    const porHtml = (el, html) => { if (!el || el.__h === html) return false; el.innerHTML = html; el.__h = html; return true; };
     function quando(iso, curto) {
       const d = new Date(iso);
       if (isNaN(d)) return '';
       const hoje = new Date();
       const dias = Math.floor((new Date(hoje.toDateString()) - new Date(d.toDateString())) / 864e5);
-      const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      const hora = F_HORA.format(d);
       if (dias === 0) return hora;
       if (dias === 1) return curto ? 'ontem' : 'ontem, ' + hora;
-      if (dias < 7) return d.toLocaleDateString('pt-BR', { weekday: curto ? 'short' : 'long' }).replace('.', '') + (curto ? '' : ', ' + hora);
-      return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: dias > 300 ? '2-digit' : undefined }) + (curto ? '' : ', ' + hora);
+      if (dias < 7) return (curto ? F_SEMC : F_SEM).format(d).replace('.', '') + (curto ? '' : ', ' + hora);
+      return (dias > 300 ? F_DMA : F_DM).format(d) + (curto ? '' : ', ' + hora);
     }
     const hora = iso => quando(iso).split(', ').pop();
     const dia = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toDateString(); };
@@ -192,7 +198,7 @@
       const dias = Math.floor((new Date(new Date().toDateString()) - new Date(d.toDateString())) / 864e5);
       if (dias === 0) return 'Hoje';
       if (dias === 1) return 'Ontem';
-      return d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+      return F_ROT.format(d);
     }
     /* Formatação como no Discord: ***negrito e itálico***, **negrito**, *itálico* ou _itálico_,
        __sublinhado__, ~~riscado~~, ||spoiler||, `código` e ```bloco```.
@@ -316,6 +322,7 @@
         if (!velhas.length) M.mais = lote.length >= 60;
         M.msgs = antes ? [...lote, ...M.msgs] : [...velhas, ...lote];
         M.msgsDe = id;
+        if (!antes && pendentes.length) lote.forEach(m => { if (m.minha) chegouPendente(m, id); });
         await Promise.all([carregarReacoes(id, tipo).catch(() => {}), antes ? null : carregarMsgsFixadas(id, tipo)]);
       } finally { M.carregandoMsgs = false; }
     }
@@ -533,7 +540,7 @@
       const adm = M.modo === 'dono';
       const outros = M.perfis.filter(x => x.id !== M.perfil);
       const digitava = document.activeElement?.matches?.('[data-im-busca]') && lado.contains(document.activeElement) ? document.activeElement.selectionEnd : null;
-      lado.innerHTML = `
+      const novo = porHtml(lado, `
         <header class="im-side-head">
           <button class="im-quem" type="button" data-im="menu" aria-expanded="${M.menu}" aria-haspopup="true">
             ${adm ? '<span class="im-av im-av--dono" aria-hidden="true">' + svg('shield') + '</span>' : avatar(p)}
@@ -555,13 +562,15 @@
         </div>` : ''}
         ${M.erro ? `<p class="on-alert" role="alert">${esc(M.erro)}</p>` : ''}
         ${adm ? '' : campoBusca()}
-        <div class="im-lista" role="list">${adm ? listaAdm() : listaBusca() ?? listaPerfil()}</div>
+        <div class="im-lista" role="list"></div>
         <footer class="im-side-foot">
           ${adm ? '' : `<button class="os-btn os-btn--ghost" type="button" data-im="perfil">${svg('user')}Meu perfil: foto, status e chave</button>`}
           ${adm ? '' : botaoNotificacoes()}
           <a class="im-discord" href="${esc(A.IMESSAGE_DISCORD || '#')}" target="_blank" rel="noopener noreferrer">Canal antigo no Discord ↗</a>
-        </footer>`;
-      if (digitava != null) { const i = $('[data-im-busca]', lado); i?.focus({ preventScroll: true }); try { i?.setSelectionRange(digitava, digitava); } catch {} }
+        </footer>`);
+      renderLista();
+      if (!novo) { const i = $('[data-im-busca]', lado); if (i && i.value !== M.busca.termo) i.value = M.busca.termo; }
+      else if (digitava != null) { const i = $('[data-im-busca]', lado); i?.focus({ preventScroll: true }); try { i?.setSelectionRange(digitava, digitava); } catch {} }
     }
     /* ---------------------------------------------------------------- busca nas conversas (30/12/2026)
        Contatos e grupos pelo nome (na hora) e mensagens no banco: só o que este perfil já pode ler. */
@@ -631,7 +640,7 @@
     }
     function renderLista() {
       const l = $('.im-lista', body);
-      if (l) l.innerHTML = M.modo === 'dono' ? listaAdm() : listaBusca() ?? listaPerfil();
+      if (l) porHtml(l, M.modo === 'dono' ? listaAdm() : listaBusca() ?? listaPerfil());
     }
     const quemDigita = id => {
       if (id !== M.conversa) return [];
@@ -708,7 +717,7 @@
       const t = e ? (e.tipo === 'chamar' ? 'Chamou a atenção' : 'Figurinha') : (semMarcas(semResposta(x.texto)).replace(/\s+/g, ' ').trim() || (x.foto ? '📷 Foto' : ''));
       f.dataset.id = x.msg;
       f.title = 'Ir para a mensagem fixada';
-      f.innerHTML = `${ICONE_PIN}<span><b>${l.length > 1 ? `Mensagem fixada ${faixaIdx + 1} de ${l.length}` : 'Mensagem fixada'}</b><small>${esc((M.tipo === 'grupo' ? (x.minha ? 'Você' : x.autor_nome || '?') + ': ' : '') + t)}</small></span>`;
+      porHtml(f, `${ICONE_PIN}<span><b>${l.length > 1 ? `Mensagem fixada ${faixaIdx + 1} de ${l.length}` : 'Mensagem fixada'}</b><small>${esc((M.tipo === 'grupo' ? (x.minha ? 'Você' : x.autor_nome || '?') + ': ' : '') + t)}</small></span>`);
     }
     const msgFixada = id => (M.msgsFixadas || []).some(x => x.msg === id);
     async function fixarMsg(id, fixar) {
@@ -922,8 +931,9 @@
       </div>`;
     }
 
+    // Devolve um HTML por balão (ou aviso), para trocar na tela só os que mudaram.
     function bolhas(msgs, autorNome) {
-      let html = '';
+      const partes = [];
       let diaAnt = '';
       const grupo = M.tipo === 'grupo' && !autorNome;
       const vistos = !autorNome;
@@ -932,13 +942,13 @@
       const ultimaMinha = vistos ? [...msgs].reverse().find(m => m.minha && !m.apagada && m.tipo !== 'sistema') : null;
       msgs.forEach((m, i) => {
         const d = dia(m.em);
-        if (d !== diaAnt) { html += `<div class="im-dia"><span>${esc(rotuloDia(m.em))}</span></div>`; diaAnt = d; }
-        if (m.tipo === 'sistema') { html += `<div class="im-aviso"><span>${esc(m.texto)}</span></div>`; return; }
+        if (d !== diaAnt) { partes.push(`<div class="im-dia"><span>${esc(rotuloDia(m.em))}</span></div>`); diaAnt = d; }
+        if (m.tipo === 'sistema') { partes.push(`<div class="im-aviso"><span>${esc(m.texto)}</span></div>`); return; }
         const esp = m.apagada ? null : especial(m.texto);
         if (esp?.tipo === 'chamar') {
           const quem = m.minha ? 'Você' : autorNome ? autorNome(m) : grupo ? (m.autor_nome || 'Alguém') : (abertaAtual()?.outro?.nome || 'Seu contato');
           const frase = m.minha ? 'chamou a atenção' : autorNome ? 'chamou a atenção' : grupo ? 'chamou a atenção do grupo' : 'está chamando sua atenção!';
-          html += `<div class="im-aviso im-aviso--chamar" data-msg="${m.id}"><span>${ICONE_SINO}<b>${esc(quem)}</b> ${frase} <small>${esc(hora(m.em))}</small></span></div>`;
+          partes.push(`<div class="im-aviso im-aviso--chamar" data-msg="${m.id}"><span>${ICONE_SINO}<b>${esc(quem)}</b> ${frase} <small>${esc(hora(m.em))}</small></span></div>`);
           return;
         }
         const prox = msgs[i + 1];
@@ -957,18 +967,20 @@
           }
         }
         const quemLeu = ehUltima && grupo && lg ? lg.outros.filter(o => (o.lida_ate || 0) >= m.id).map(o => o.nome).join(', ') : '';
+        const pend = !!m.pendente;   // acabou de ser enviada e o servidor ainda não respondeu
+        if (pend) legenda = ehUltima ? 'Enviando…' : '';
         const nomeAutor = autorNome ? autorNome(m) : grupo && !m.minha && !continua ? (m.autor_nome || 'perfil excluído') : '';
-        html += `<div class="im-msg${m.minha ? ' is-minha' : ''}${m.apagada ? ' is-apagada' : ''}${esp?.tipo === 'fig' || esp?.tipo === 'figp' ? ' is-fig' : ''}${!esp && !m.apagada && soEmojis(m.texto) ? ' is-emoji' : ''}${mesmoLado && !ehUltima ? ' is-seguida' : ''}${grupo && !m.minha ? ' is-grupo' : ''}" data-msg="${m.id}">
+        partes.push(`<div class="im-msg${pend ? ' is-pendente' : ''}${m.minha ? ' is-minha' : ''}${m.apagada ? ' is-apagada' : ''}${esp?.tipo === 'fig' || esp?.tipo === 'figp' ? ' is-fig' : ''}${!esp && !m.apagada && soEmojis(m.texto) ? ' is-emoji' : ''}${mesmoLado && !ehUltima ? ' is-seguida' : ''}${grupo && !m.minha ? ' is-grupo' : ''}"${pend ? '' : ` data-msg="${m.id}"`}>
           ${grupo && !m.minha ? `<span class="im-msg-av">${mesmoLado ? '' : avatar({ nome: m.autor_nome, cor: m.autor_cor, foto: m.autor_foto })}</span>` : ''}
           <div class="im-msg-col">
             ${nomeAutor ? `<small class="im-autor${grupo ? ' im-cor-' + esc(m.autor_cor || 'cinza') : ''}">${esc(nomeAutor)}</small>` : ''}
             <div class="im-bolha${m.anexo && (!m.apagada || autorNome) ? ' tem-anexo' : ''}">${m.anexo && (!m.apagada || autorNome) ? fotoAnexo(m.anexo) : ''}${m.apagada ? '' : citacao(m.texto, msgs, autorNome)}${m.apagada && !autorNome ? '<i>Mensagem apagada</i>' : m.anexo && !semResposta(m.texto).trim() ? '' : esp?.tipo === 'figp' ? `<img class="im-fig im-figp" data-figp="${esp.id}" alt="Figurinha" width="128" height="128" decoding="async">` : esp?.tipo === 'fig' ? `<img class="im-fig" src="${semMovimento.matches ? figParada(esp.id) : figAnimada(esp.id)}" alt="Figurinha: ${esc(esp.nome)}" title="${esc(esp.nome)}" width="128" height="128" loading="lazy" decoding="async">` : formatar(semResposta(m.texto))}${m.apagada && autorNome ? ' <em class="im-tag">apagada</em>' : ''}${estado ? `<span class="im-bolha-meta">${m.editada && !m.apagada ? '<i class="im-editada">editada</i>' : ''}${esc(hora(m.em))}${tiques(estado)}</span>` : ''}</div>
             ${!autorNome && !m.apagada ? chipsReacao(m.id) : ''}
-            <span class="im-hora">${legenda ? `<b class="im-visto is-${estado}"${quemLeu ? ` title="Visualizada por: ${esc(quemLeu)}"` : ''}>${esc(legenda)}</b>` : estado ? '' : (m.editada && !m.apagada ? '<i class="im-editada">editada</i> ' : '') + esc(quando(m.em))}${!m.apagada && !autorNome && podeReagir() ? `<button type="button" class="im-apagar im-reagir" data-im="reagir" data-id="${m.id}" title="Reagir (ou segure o balão, no celular)">Reagir</button>` : ''}${!m.apagada && !autorNome ? `<button type="button" class="im-apagar im-responder" data-im="responder" data-id="${m.id}" title="Responder a esta mensagem (ou clique duas vezes no balão)">Responder</button>` : ''}${esp?.tipo === 'figp' && !autorNome && !figSalva(esp.id) ? `<button type="button" class="im-apagar" data-im="figp-salvar" data-fig="${esp.id}" title="Guardar nas suas figurinhas">Salvar figurinha</button>` : ''}${m.minha && !m.apagada && !autorNome ? `<button type="button" class="im-apagar" data-im="apagar" data-id="${m.id}" title="Apagar para todos">Apagar</button>` : ''}</span>
+            <span class="im-hora">${legenda ? `<b class="im-visto is-${estado}"${quemLeu ? ` title="Visualizada por: ${esc(quemLeu)}"` : ''}>${esc(legenda)}</b>` : estado ? '' : (m.editada && !m.apagada ? '<i class="im-editada">editada</i> ' : '') + esc(quando(m.em))}${!pend && !m.apagada && !autorNome && podeReagir() ? `<button type="button" class="im-apagar im-reagir" data-im="reagir" data-id="${m.id}" title="Reagir (ou segure o balão, no celular)">Reagir</button>` : ''}${!pend && !m.apagada && !autorNome ? `<button type="button" class="im-apagar im-responder" data-im="responder" data-id="${m.id}" title="Responder a esta mensagem (ou clique duas vezes no balão)">Responder</button>` : ''}${!pend && esp?.tipo === 'figp' && !autorNome && !figSalva(esp.id) ? `<button type="button" class="im-apagar" data-im="figp-salvar" data-fig="${esp.id}" title="Guardar nas suas figurinhas">Salvar figurinha</button>` : ''}${!pend && m.minha && !m.apagada && !autorNome ? `<button type="button" class="im-apagar" data-im="apagar" data-id="${m.id}" title="Apagar para todos">Apagar</button>` : ''}</span>
           </div>
-        </div>`;
+        </div>`);
       });
-      return html;
+      return partes;
     }
 
     function renderThread(main) {
@@ -1013,7 +1025,7 @@
         ta.value = M.rascunhos[c.id] || '';
         crescer(ta);
       }
-      $('.im-thread-av', main).innerHTML = grupo ? avatarGrupo(c) : avatar(c.outro);
+      porHtml($('.im-thread-av', main), grupo ? avatarGrupo(c) : avatar(c.outro));
       $('.im-thread-quem b', main).textContent = grupo ? c.nome : c.outro.nome;
       renderStatus();
       renderContato(main);
@@ -1052,7 +1064,7 @@
         }
         st.classList.toggle('is-digitando', ativo);
       }
-      if (bolha) {
+      if (bolha && bolha.hidden === ativo) {
         const box = $('.im-msgs', body);
         const noFim = box && box.scrollHeight - box.scrollTop - box.clientHeight < 60;
         bolha.hidden = !ativo;
@@ -1239,17 +1251,41 @@
 
     /* Troca só os balões que mudaram. Antes a lista inteira era refeita a cada mensagem nova ou
        aviso de leitura: um clique em "Responder" no meio disso caía num botão que já não existia. */
-    function aplicarHtml(box, html) {
-      const t = document.createElement('template');
-      t.innerHTML = html;
-      const novos = [...t.content.childNodes];
-      const velhos = [...box.childNodes];
-      novos.forEach((n, i) => {
-        const v = velhos[i];
-        if (v && v.nodeType === n.nodeType && (n.nodeType === 1 ? v.outerHTML === n.outerHTML : v.textContent === n.textContent)) return;
-        if (v) box.replaceChild(n, v); else box.appendChild(n);
+    // O endereço assinado da foto muda a cada poucos minutos: não conta como mudança (30/12/2026), senão a
+    // foto era recriada e piscava a cada mensagem. Compara o texto de cada balão, sem ler a tela de volta.
+    const semEndereco = h => h.includes('data-anexo=') ? h.replace(/(<img alt="Foto" data-anexo="[^"]*") src="[^"]*"/g, '$1') : h;
+    function aplicarHtml(box, partes) {
+      const chaves = partes.map(semEndereco), velhos = [...box.childNodes];
+      let ini = 0, fv = velhos.length, fn = chaves.length;
+      while (ini < fv && ini < fn && velhos[ini].__h === chaves[ini]) ini++;
+      while (fv > ini && fn > ini && velhos[fv - 1].__h === chaves[fn - 1]) { fv--; fn--; }
+      const sobra = new Map(), porMsg = new Map(), fim = velhos[fv] || null;
+      // Balão que mudou (perdeu o "Enviada", ganhou reação) fica com a mesma imagem já aberta, sem piscar.
+      const herdarImgs = n => {
+        const v = n.dataset.msg && porMsg.get(n.dataset.msg);
+        if (v) n.querySelectorAll('.im-bolha img').forEach(im => {
+          const x = [...v.querySelectorAll('.im-bolha img')].find(y => y.getAttribute('src') && y.dataset.anexo === im.dataset.anexo && y.dataset.figp === im.dataset.figp
+            && (im.dataset.anexo || im.dataset.figp || y.getAttribute('src') === im.getAttribute('src')));
+          if (x) im.replaceWith(x);
+        });
+      };
+      for (const v of velhos.slice(ini, fv)) {
+        if (v.dataset?.msg) porMsg.set(v.dataset.msg, v);
+        if (v.__h && !sobra.has(v.__h)) sobra.set(v.__h, v); else v.remove();
+      }
+      const usar = chaves.slice(ini, fn).map((k, i) => {
+        const v = sobra.get(k);
+        if (v) { sobra.delete(k); return v; }
+        const t = document.createElement('template');
+        t.innerHTML = partes[ini + i];
+        const n = t.content.firstElementChild;
+        n.__h = k;
+        herdarImgs(n);
+        return n;
       });
-      for (let j = velhos.length - 1; j >= novos.length; j--) velhos[j].remove();
+      sobra.forEach(v => v.remove());
+      let ponto = ini ? velhos[ini - 1].nextSibling : box.firstChild;
+      for (const n of usar) { if (n === ponto) ponto = ponto.nextSibling; else box.insertBefore(n, ponto || fim); }
     }
     function renderMsgs(rolarPara) {
       const box = $('.im-msgs', body);
@@ -1261,6 +1297,7 @@
       const mais = adm ? M.adm.mais : M.mais;
       let nomes = null;
       let lista = msgs;
+      if (!adm && pendentes.length) lista = [...msgs, ...pendentes.filter(p => p.conversa === M.conversa && p.perfil === M.perfil)];
       if (adm) {
         const c = admAtual();
         if (M.adm.tipo === 'grupo') {
@@ -1275,8 +1312,8 @@
           lista = msgs.map(m => ({ ...m, minha: m.autor === direita }));
         }
       }
-      aplicarHtml(box, (mais ? '<div class="im-mais"><button class="os-btn os-btn--ghost" type="button" data-im="mais">Carregar mensagens anteriores</button></div>' : '')
-        + (lista.length ? bolhas(lista, nomes) : `<p class="im-comeco">${M.carregandoMsgs ? 'Carregando…' : 'Nenhuma mensagem ainda.'}</p>`));
+      aplicarHtml(box, [...(mais ? ['<div class="im-mais"><button class="os-btn os-btn--ghost" type="button" data-im="mais">Carregar mensagens anteriores</button></div>'] : []),
+        ...(lista.length ? bolhas(lista, nomes) : [`<p class="im-comeco">${M.carregandoMsgs ? 'Carregando…' : 'Nenhuma mensagem ainda.'}</p>`])]);
       if (rolarPara === 'topo-mantido') box.scrollTop = box.scrollHeight - alturaAntes;
       else if (rolarPara === 'fim' || noFim) box.scrollTop = box.scrollHeight;
       carregarFotos();
@@ -1298,11 +1335,18 @@
     }
 
     function crescer(ta) {
-      ta.style.height = 'auto';
-      ta.style.height = Math.min(ta.scrollHeight, 160) + 'px';
-      ta.style.overflowY = ta.scrollHeight > 160 ? 'auto' : 'hidden';
+      const n = ta.value.length, quebras = ta.value.split('\n').length, a = ta.__alt;
+      // Letra a mais na mesma linha não muda a altura: sem isto, cada tecla refazia a conversa inteira.
+      const igual = a && ta.style.height && ta.clientWidth === a.larg && (a.linha || (n >= a.n && quebras >= a.quebras)) && ta.scrollHeight === a.rola;
+      if (!igual) {
+        ta.style.height = 'auto';
+        const alt = ta.scrollHeight;
+        ta.style.height = Math.min(alt, 160) + 'px';
+        ta.style.overflowY = alt > 160 ? 'auto' : 'hidden';
+        ta.__alt = { larg: ta.clientWidth, rola: ta.scrollHeight, linha: !n };
+      }
+      Object.assign(ta.__alt, { n, quebras });
       const cont = ta.parentElement.querySelector('.im-cont');
-      const n = ta.value.length;
       if (cont) cont.textContent = n > LIMITE - 200 ? `${n}/${LIMITE}` : '';
     }
 
@@ -1333,26 +1377,42 @@
     const abrirConversa = id => abrir(id, 'dm');
     const abrirGrupo = id => abrir(id, 'grupo');
     // Manda um texto na conversa aberta (mensagem, figurinha ou chamado). Devolve true se foi.
+    // O balão aparece na hora, como "Enviando…", e vira a mensagem de verdade quando o servidor responde
+    // (30/12/2026). Várias seguidas vão em fila, na ordem em que foram escritas.
+    const pendentes = [];
+    let filaEnvio = Promise.resolve(), nPend = 0;
+    // A mensagem de verdade chegou (tempo real ou recarga) antes da resposta do envio: tira o balão provisório.
+    function chegouPendente(m, conversa) {
+      const i = pendentes.findIndex(p => p.conversa === conversa && p.texto === m.texto && m.id > p.depois);
+      if (i >= 0) pendentes.splice(i, 1);
+    }
     async function mandar(texto, form) {
       const c = abertaAtual();
       if (!texto || !c || M.enviando) return false;
-      M.enviando = true;
-      form?.classList.add('is-enviando');
-      let ok = false;
-      try {
-        const m = M.tipo === 'grupo'
-          ? await rpc('imsg_grupo_enviar', { grupo: c.id, perfil: M.perfil, texto })
-          : await rpc('imsg_enviar', { conversa: c.id, perfil: M.perfil, texto });
-        if (m && !M.msgs.some(x => x.id === m.id)) M.msgs.push(m);
-        c.ultima = m;
-        c.ultima_em = m.em;
-        renderMsgs('fim');
-        renderLista();
-        ok = true;
-      } catch (err) { toast(msgErro(err)); }
-      M.enviando = false;
-      form?.classList.remove('is-enviando');
-      return ok;
+      const grupo = M.tipo === 'grupo', perfil = M.perfil;
+      const p = { id: 'p' + (++nPend), conversa: c.id, perfil, pendente: true, minha: true, autor: perfil, texto, em: new Date().toISOString(), depois: M.msgs.at(-1)?.id || 0 };
+      const naHora = texto !== COD_CHAMAR;
+      if (naHora) { pendentes.push(p); renderMsgs('fim'); } else { M.enviando = true; form?.classList.add('is-enviando'); }
+      const tirar = () => { const i = pendentes.indexOf(p); if (i >= 0) pendentes.splice(i, 1); };
+      const vez = filaEnvio.then(async () => {
+        try {
+          const m = grupo
+            ? await rpc('imsg_grupo_enviar', { grupo: c.id, perfil, texto })
+            : await rpc('imsg_enviar', { conversa: c.id, perfil, texto });
+          tirar();
+          const aqui = M.modo === 'perfil' && M.conversa === c.id && M.perfil === perfil;
+          if (m && aqui && !M.msgs.some(x => x.id === m.id)) M.msgs.push(m);
+          const conv = alvoDaBusca(grupo ? 'grupo' : 'dm', c.id) || c;
+          conv.ultima = m;
+          conv.ultima_em = m.em;
+          if (aqui) renderMsgs(naHora ? undefined : 'fim');
+          renderLista();
+          return true;
+        } catch (err) { tirar(); if (naHora && M.conversa === c.id) renderMsgs(); toast(msgErro(err)); return false; }
+        finally { if (!naHora) { M.enviando = false; form?.classList.remove('is-enviando'); } }
+      });
+      filaEnvio = vez;
+      return vez;
     }
     async function enviar(form) {
       const ta = $('#imTexto', form);
@@ -1373,16 +1433,31 @@
         if (!toque.matches) ta.focus();
         return;
       }
-      if (!texto || !c) return;
-      if (await mandar(texto, form)) {
-        ta.value = '';
-        delete M.rascunhos[c.id];
-        delete M.respostas[c.id];
-        renderResp();
-        crescer(ta);
-        avisarDigitando(false);
-      }
+      if (!texto || !c || M.enviando) return;
+      const escrito = ta.value;
+      ta.value = '';
+      delete M.rascunhos[c.id];
+      delete M.respostas[c.id];
+      renderResp();
+      crescer(ta);
+      const indo = mandar(texto, form);
+      avisarDigitando(false);
       if (!toque.matches) ta.focus();
+      if (!await indo) devolverTexto(c.id, escrito, resp);
+    }
+    // Não foi: o texto volta para o campo, antes do que a pessoa já tiver escrito depois.
+    let devolvido = { id: null, texto: '' };
+    function devolverTexto(id, escrito, resp) {
+      const ta = M.conversa === id && !M.editando ? $('#imTexto', body) : null;
+      const agora = ta ? ta.value : M.editando?.conversa === id ? M.rascunhoAntes || '' : M.rascunhos[id] || '';
+      const antes = devolvido.id === id && devolvido.texto && agora.startsWith(devolvido.texto) ? devolvido.texto : '';
+      const volta = antes ? antes + '\n' + escrito : escrito;
+      const resto = agora.slice(antes.length).replace(/^\n/, '');
+      const v = resto ? volta + '\n' + resto : volta;
+      devolvido = { id, texto: volta };
+      if (M.editando?.conversa === id) M.rascunhoAntes = v; else M.rascunhos[id] = v;
+      if (resp && !M.respostas[id]) M.respostas[id] = resp;
+      if (ta) { ta.value = v; crescer(ta); renderResp(); }
     }
 
     /* ---------------------------------------------------------------- fotos nas conversas
@@ -1521,6 +1596,7 @@
       if (M.enviando) return false;
       M.enviando = true;
       form?.classList.add('is-enviando');
+      await filaEnvio;
       let ok = false;
       const montar = () => {
         const f = new FormData();
@@ -1578,6 +1654,8 @@
     function carregarFotos() {
       clearTimeout(fotosTimer);
       fotosTimer = setTimeout(async () => {
+        // Endereço que já temos (balão refeito): põe direto, sem pedir de novo.
+        for (const img of body.querySelectorAll('img[data-anexo]:not([src])')) { const f = fotosUrl.get(img.dataset.anexo); if (f && f.ate > Date.now() + 15000) img.src = f.url; }
         const imgs = [...body.querySelectorAll('img[data-anexo]')].filter(i => !i.getAttribute('src') || i.dataset.vencida);
         const ids = [...new Set(imgs.map(i => i.dataset.anexo))].filter(id => !fotosPedindo.has(id)).slice(0, 50);
         if (!ids.length) return;
@@ -2417,9 +2495,11 @@
     body.addEventListener('scroll', e => {
       if (e.target.classList?.contains('im-msgs')) {
         const box = e.target;
-        if (box.scrollHeight - box.scrollTop - box.clientHeight < 40) marcarLida();
+        if (abertaAtual()?.nao_lidas > 0 && box.scrollHeight - box.scrollTop - box.clientHeight < 40) marcarLida();
       }
-    }, true);
+    }, { capture: true, passive: true });
+    // Tocar em enviar não tira o foco do campo: o teclado do celular fica onde está, em vez de descer e subir.
+    body.addEventListener('mousedown', e => { if (toque.matches && e.target.closest?.('.im-enviar') && document.activeElement?.id === 'imTexto') e.preventDefault(); });
 
     /* ---------------------------------------------------------------- tempo real */
     let canal = null;
@@ -2443,7 +2523,7 @@
           ...(m.anexo_id && !m.apagada_em ? { anexo: antesDm?.anexo || { id: m.anexo_id } } : {}) };
         const i = M.msgs.findIndex(x => x.id === m.id);
         if (i >= 0) M.msgs[i] = local;
-        else if (ev.eventType === 'INSERT') M.msgs.push(local);
+        else if (ev.eventType === 'INSERT') { M.msgs.push(local); if (minha) chegouPendente(local, m.conversa_id); }
         const c = conversaAtual();
         if (c && ev.eventType === 'INSERT') { c.ultima = local; if (!minha) { c.nao_lidas = (c.nao_lidas || 0) + 1; M.digitando = {}; } }
         if (WM.isOpen('imessage')) { renderMsgs(); renderStatus(); marcarLida(); }
@@ -2462,7 +2542,7 @@
           ...(m.anexo_id && !m.apagada_em ? { anexo: antes?.anexo || { id: m.anexo_id } } : {}) };
         const i = M.msgs.findIndex(x => x.id === m.id);
         if (i >= 0) M.msgs[i] = local;
-        else if (ev.eventType === 'INSERT') M.msgs.push(local);
+        else if (ev.eventType === 'INSERT') { M.msgs.push(local); if (minha) chegouPendente(local, m.grupo_id); }
         const g = grupoAtual();
         if (g && ev.eventType === 'INSERT') {
           g.ultima = local;

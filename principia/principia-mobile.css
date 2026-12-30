@@ -132,7 +132,11 @@
 /* ---------- Fase 5 · teclado e apps secundários ---------- */
 @media (max-width:759px){
   /* Teclado aberto: a janela ocupa só a parte visível, e o campo de digitação fica acima do teclado. */
-  html.teclado-aberto .os-win.is-open{height:calc(var(--vv-h,100%) + var(--vv-resto,0px) + var(--falta))!important;top:var(--vv-top,0px)!important;padding-bottom:calc(var(--vv-resto,0px) + var(--falta))!important;--sab:0px}
+  html.teclado-aberto .os-win.is-open{height:calc(var(--vv-h,100%) + var(--vv-resto,0px) + var(--falta))!important;top:var(--vv-top,0px)!important;padding-bottom:calc(var(--vv-resto,0px) + var(--falta))!important}
+  /* Sem a faixa de baixo do iPhone. No iMessage e na Acta, só em quem usa a medida, para não refazer cada balão e cada post. */
+  html.teclado-aberto .os-win.is-open:not(.im-win):not(.ac-win),
+  html.teclado-aberto .os-win.is-open :is(.im-compor,.im-side-foot,.ac-nav,.ac-pop,.ac-visor-post,.ac-visor-seta){--sab:0px}
+  html.teclado-aberto .ac-win .ac-rolo{padding-bottom:0}
   html.teclado-aberto .os-dock{display:none}
   /* Tabularium: a faixa de pastas mostra que continua para o lado. */
   .os-tree{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
@@ -211,4 +215,22 @@
 
   .im-foto-x{top:calc(14px + var(--sat))!important}
   .ac-visor-conta{top:calc(24px + var(--sat))}
+}
+
+/* ---------- Fluidez no celular (30/12/2026): mesmo visual, menos trabalho por quadro ---------- */
+@property --vv-h{syntax:"*";inherits:false}
+@property --vv-top{syntax:"*";inherits:false}
+@property --vv-resto{syntax:"*";inherits:false}
+@media (max-width:759px){
+  /* Janela fechada fica guardada, mas não é medida nem recalculada. */
+  .os-win:not(.is-open){content-visibility:hidden}
+  /* A janela aberta cobre a tela inteira: o papel de parede e a tela inicial não são desenhados atrás dela. */
+  html.janela-cobre :is(.os-wall,.os-home,.os-dock){visibility:hidden}
+  /* A conversa é medida à parte: subir o teclado ou crescer o campo não refaz o resto da janela. */
+  .im-msgs{contain:strict}
+  /* Menus com fundo já quase opaco: sem o desfoque, que era recalculado a cada quadro da animação. */
+  .os-ctx,.os-dropdown,.ac-pop,.guide-toast{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  html:not([data-absoluto]) :is(.os-ctx,.os-dropdown){background:linear-gradient(var(--os-menu-bg),var(--os-menu-bg)),var(--os-win-bg)}
+  html:not([data-absoluto]) .ac-pop{background:linear-gradient(var(--os-menu-bg),var(--os-menu-bg)),var(--os-win-bg)}
+  html:not([data-absoluto]) .guide-toast{background:linear-gradient(var(--os-menu-bg),var(--os-menu-bg)),var(--os-win-bg)!important}
 }
