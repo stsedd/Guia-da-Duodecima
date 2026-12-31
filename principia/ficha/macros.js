@@ -56,7 +56,9 @@
       return { valor, dados, texto: rot.join(' ').replace(/^\+/, '') };
     }
     const valeEm = (m, tipo) => m.ativa && Array.isArray(m.onde) && (m.onde.includes(tipo) || (tipo !== 'dano' && tipo !== 'critico' && D20.has(tipo) && m.onde.includes('d20')));
-    const macrosDe = (M, tipo) => lista(M).filter(m => valeEm(m, tipo) && termosDe(m.valor));
+    // Modificador escrito à mão para uma habilidade autoral que a ficha já soma na Defesa (mesmo nome): não conta de novo.
+    const jaNaFicha = (M, m, tipo) => tipo === 'defesa' && (M.authoredDefense?.() || []).some(x => M.nomeLimpo(x.nome) === M.nomeLimpo(m.nome));
+    const macrosDe = (M, tipo) => lista(M).filter(m => valeEm(m, tipo) && termosDe(m.valor) && !jaNaFicha(M, m, tipo));
     // Margem de crítico: 20, menos 1 por Campeão, menos os modificadores de margem.
     // Com os bônus por origem, "1" e "−1" querem dizer a mesma coisa: um número a menos para o crítico sair.
     const porOrigem = M => !!window.FichaBonus?.ativo(M.state);
@@ -95,7 +97,7 @@
       // Bônus por origem: a parte fixa já veio somada na base e aqui só ganha nome; os dados rolam agora.
       const w = arma ? (M.state.weapons || []).find(x => x.id === arma.id) || null : comoArma;
       const origens = [...(fonte === 'd20' ? [] : [M.bonusDe(fonte, { arma: w, pericia })]), M.bonusDe('d20', { arma: w })];
-      const fixos = origens.flatMap(o => o.partes), rolam = origens.flatMap(o => o.dados), vant = origens.flatMap(o => o.vantagem);
+      const fixos = [...origens.flatMap(o => o.partes), ...(fonte === 'defesa' ? M.authoredDefense?.() || [] : [])], rolam = origens.flatMap(o => o.dados), vant = origens.flatMap(o => o.vantagem);
       if (vant.length) advantage = true;
       const usados = macrosDe(M, tipo);
       const primeiro = dado(20), segundo = advantage ? dado(20) : null;
@@ -286,7 +288,7 @@
         const t = m.ativa && termosDe(m.valor);
         if (!t) continue;
         for (const o of abreOnde(m.onde)) {
-          if (o === 'critico') continue;
+          if (o === 'critico' || jaNaFicha(M, m, o)) continue;
           const s = soma[o] || (soma[o] = { num: 0, dados: [] });
           // DT é um número fixo: só os números entram (dados não valem para DT).
           for (const x of t) if (x.num !== undefined) s.num += x.sinal * x.num; else if (o !== 'dt') s.dados.push(`${x.sinal < 0 ? '−' : '+'}${x.qtd}d${x.faces}`);
@@ -315,7 +317,7 @@
             <button class="fg-macro-corpo" type="button" data-a="macro-ligar" data-id="${esc(m.id)}" role="switch" aria-checked="${m.ativa ? 'true' : 'false'}" aria-label="${esc(m.nome || 'Modificador')}: ${m.ativa ? 'ligado' : 'desligado'}">
               <span class="fg-macro-topo"><i class="fg-macro-sw" aria-hidden="true"></i><b>${esc(m.nome || 'Modificador')}</b></span>
               <span class="fg-macro-v">${esc(m.valor || '?')}</span>
-              <span class="fg-macro-tags">${onde.length ? onde.map(o => `<em>${esc(o)}</em>`).join('') : '<em class="is-vazio">em nenhum lugar</em>'}${m.modo === 'uma' ? '<em class="is-uma">uma vez</em>' : ''}${ok ? '' : '<em class="is-erro">valor inválido</em>'}</span>
+              <span class="fg-macro-tags">${onde.length ? onde.map(o => `<em>${esc(o)}</em>`).join('') : '<em class="is-vazio">em nenhum lugar</em>'}${m.modo === 'uma' ? '<em class="is-uma">uma vez</em>' : ''}${(m.onde || []).includes('defesa') && jaNaFicha(M, m, 'defesa') ? '<em>a ficha já soma na Defesa</em>' : ''}${ok ? '' : '<em class="is-erro">valor inválido</em>'}</span>
             </button>
             <button class="fg-macro-edit" type="button" data-a="macro-editar" data-id="${esc(m.id)}" aria-label="Editar ${esc(m.nome || 'modificador')}" title="Editar">${FG.ICO?.edit || '✎'}</button>
           </div>`;

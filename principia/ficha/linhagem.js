@@ -218,7 +218,7 @@
     // Como o baralho fica com as trocas: passivas e as cinco primeiras vagas de ativas.
     function resumo(M) {
       const set = M.effectiveAbilitySet();
-      const ativas = (set?.actives || []).slice(0, regras().vagas);
+      const ativas = (set?.actives || []).filter(a => !a.authored).slice(0, regras().vagas);
       const origem = a => a.legacyFrom ? ` <small>${esc(FG.godDe(a.legacyFrom)?.name || '')}</small>` : '';
       return `<div class="fg-leg-resumo" aria-label="Como fica o baralho">
         <div><span class="fg-label">Passivas</span><ol>${(set?.passives || []).map(a => `<li${a.legacyFrom ? ' class="is-leg"' : ''}><em>${esc(a.name)}${origem(a)}</em></li>`).join('')}</ol></div>

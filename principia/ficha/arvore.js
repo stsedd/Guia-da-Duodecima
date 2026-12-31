@@ -352,6 +352,13 @@
         ${ids.map(id => `<button class="fg-pill" type="button" data-a="arv-trilha" data-v="${esc(id)}" aria-pressed="${u.trilha === id}" style="${cor(k, id)}"><i aria-hidden="true"></i>${esc(nomeTrilha(k, id))}</button>`).join('')}
       </div>`;
     }
+    // Habilidade autoral (nível 50 ou 100): aparece no lugar dela, fixa. Tocar abre a carta; não há o que trocar.
+    const autorais = (M, T, tipo) => (T.lado === 'principal' ? M.authoredAbilities?.() || [] : []).filter(a => a.type === tipo);
+    const autoralHtml = (M, a) => `<button class="fg-arvp-casa fg-arvp-casa--autoral is-on" type="button" data-a="habilidade" data-key="${esc(M.abilityKey(a))}" style="--t:var(--fg-cd-ouro,#d9b45a)">
+        <span class="fg-arvp-h"><b>${a.slot ? 'H' + a.slot : 'P'}</b><small>nv ${esc(a.level)}</small></span>
+        <span class="fg-arvp-casa-txt"><b>${esc(a.name)}</b><small><i aria-hidden="true"></i>${['Autoral', a.slot ? `${a.cost} de Energia` : 'Passiva', 'fixa'].join(' · ')}</small></span>
+        <span class="fg-arvp-seta" aria-hidden="true">${SETA}</span>
+      </button>`;
     const trilhasDe = (k, lista) => k.domains.map(t => t.id).filter(id => lista.some(a => a.domain === id));
 
     function casaHtml(k, arv, h, u, nivel, troca) {
@@ -440,22 +447,24 @@
         }).join('');
         conteudo = `<div class="fg-arvp-pas">
           <div class="fg-arvp-pas-cab"><p class="fg-muted">Toque para pôr ou tirar. ${nP >= lim ? `<b>Limite de ${lim} atingido:</b> tire uma para trocar.` : `Faltam ${lim - nP} de ${lim}.`} Algumas pedem outra habilidade antes ou só abrem num nível.</p>${pilulas(k, trilhasDe(k, todas), u)}</div>
+          ${autorais(M, T, 'passive').map(a => autoralHtml(M, a)).join('')}
           ${direto(M) && T.lado === 'principal' ? `<b class="fg-label fg-arvp-origem-tit"><span class="fg-arvp-origem">${esc(k.name)}</span> passivas do seu kit</b>` : ''}
           ${grupos || '<p class="fg-empty-line">Nenhuma passiva nesta trilha.</p>'}
           ${direto(M) && T.lado === 'principal' ? grupoLegadoP(M, k, arv) : ''}
         </div>`;
       } else {
-        const casas = [];
+        const casas = [], minhas = autorais(M, T, 'active');
         for (let h = 1; h <= T.max; h++) {
           casas.push(casaHtml(k, arv, h, u, nivel, trocas?.ativas.get(h)));
           if (u.h === h) casas.push(seletor(k, arv, h, u, nivel));
+          for (const a of minhas) if (Number(a.slot) === h) casas.push(autoralHtml(M, a));
         }
         if (extras.length) casas.push(`<div class="fg-arvp-extra"><span class="fg-label">Todo filho tem</span>${extras.map(a => `<b>${esc(a.name)}</b>`).join('')}</div>`);
         if (u.h == null) {
           const completo = proximo(M, 0) == null;
           casas.push(`<div class="fg-arvp-esc fg-arvp-esc--vazio"><span class="fg-kicker">Árvore de ${esc(k.name)}</span><h3 class="fg-arvp-esc-tit">${completo ? `Tudo escolhido até o H${lib}` : 'Escolha um espaço'}</h3><p class="fg-muted">${completo ? (lib < T.max ? 'Os próximos espaços abrem quando o personagem sobe de nível. Toque num espaço para planejar ou trocar.' : 'Toque num espaço para trocar a escolha.') : 'Toque num espaço para ver o que cabe nele.'}</p></div>`);
         }
-        conteudo = `<div class="fg-arvp-grade" style="--arv-linhas:${T.max + (extras.length ? 1 : 0)}">${casas.join('')}</div>`;
+        conteudo = `<div class="fg-arvp-grade" style="--arv-linhas:${T.max + minhas.length + (extras.length ? 1 : 0)}">${casas.join('')}</div>`;
       }
 
       const pas = T.comp

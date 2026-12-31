@@ -65,7 +65,7 @@
         ${lock ? `<span class="fg-card-lock">${ICO.lock}NV ${a.level}</span>` : ''}
         ${M.abilityInDeck(a) ? `<span class="fg-card-star" title="Na mão">${ICO.star}</span>` : ''}
         <span class="fg-card-body"><b>${esc(a.name)}</b><small>${esc(resumoCarta(M, a))}</small></span>
-        ${a.legacyFrom ? `<span class="fg-card-src">Legado · ${esc(FG.godDe(a.legacyFrom)?.name || '')}</span>` : ''}
+        ${a.authored ? '<span class="fg-card-bencao" title="Habilidade criada para este personagem">Autoral</span>' : ''}${a.legacyFrom ? `<span class="fg-card-src">Legado · ${esc(FG.godDe(a.legacyFrom)?.name || '')}</span>` : ''}
         ${FG.bencao?.daHabilidade?.(M, a)?.length ? '<span class="fg-card-bencao" title="Alterada pela bênção de Rebento">Bênção</span>' : ''}
         <span class="fg-card-tiers" aria-hidden="true">${faixas}</span>
       </button>`;
@@ -187,13 +187,13 @@
       const naMao = M.abilityInDeck(a);
       // Bênção de Rebento com DT fixa (Charme Infalível): a DT da habilidade passa a ser a da bênção.
       const dtBencao = FG.bencao?.daHabilidade?.(M, a)?.find(e => e.type === 'abilityDc') || null;
-      const meta = a._tipo === 'ativa' ? `Nível ${a.level} · ${Number(a.cost) || 0} EN` : (a.tiers || (a.coreBlocks || []).some(b => b.type === 'tiers') ? 'Evolui com estacas' : 'Efeito fixo');
+      const meta = a.authored && a._tipo === 'ativa' ? [`H${a.slot}`, `${a.cost} EN`, a.action].filter(Boolean).join(' · ') : a._tipo === 'ativa' ? `Nível ${a.level} · ${Number(a.cost) || 0} EN` : (a.tiers || (a.coreBlocks || []).some(b => b.type === 'tiers') ? 'Evolui com estacas' : 'Efeito fixo');
       const slugs = window.PRINCIPIA?.api?.deitySlugs?.();
-      const slug = slugs?.get?.(a.sourceGodId || s.godId);
+      const slug = a.authored ? null : slugs?.get?.(a.sourceGodId || s.godId);
       return `<div class="fg-drawer-head" style="--fg-tint:${a._tipo === 'ativa' ? TINTA_ATIVA : TINTA_PASSIVA}">
           <img src="${FG.src(img.src)}" alt=""${img.propria ? ' class="is-own"' : ''}>
           <button class="fg-btn fg-btn--sm fg-btn--icon" type="button" data-a="fechar-gaveta" aria-label="Fechar">${ICO.close}</button>
-          <span class="fg-drawer-tags"><span class="fg-tag ${a._tipo === 'ativa' ? 'fg-tag--red' : 'fg-tag--gold'}">${a._tipo === 'ativa' ? 'Ativa' : 'Passiva'}</span><span class="fg-tag">${esc(meta)}</span>${a.legacyFrom ? `<span class="fg-tag">Legado · ${esc(FG.godDe(a.legacyFrom)?.name || '')}</span>` : ''}${lock ? `<span class="fg-tag">Bloqueada até o nível ${a.level}</span>` : ''}</span>
+          <span class="fg-drawer-tags"><span class="fg-tag ${a._tipo === 'ativa' ? 'fg-tag--red' : 'fg-tag--gold'}">${a._tipo === 'ativa' ? 'Ativa' : 'Passiva'}</span><span class="fg-tag">${esc(meta)}</span>${a.authored ? `<span class="fg-tag">Autoral · nível ${a.milestone}</span>` : ''}${a.legacyFrom ? `<span class="fg-tag">Legado · ${esc(FG.godDe(a.legacyFrom)?.name || '')}</span>` : ''}${lock ? `<span class="fg-tag">Bloqueada até o nível ${a.level}</span>` : ''}</span>
         </div>
         <div class="fg-drawer-body">
           <h3>${esc(a.name)}</h3>
@@ -326,7 +326,7 @@
       const img = arte(M, a);
       return {
         titulo: a.name,
-        subtitulo: [a._tipo === 'ativa' ? 'Ativa' : 'Passiva', FG.godDe(a.sourceGodId || M.state.godId)?.name, temEstacas ? `${est} estacas` : ''].filter(Boolean).join(' · '),
+        subtitulo: [a._tipo === 'ativa' ? 'Ativa' : 'Passiva', a.authored ? 'Habilidade autoral' : FG.godDe(a.sourceGodId || M.state.godId)?.name, temEstacas ? `${est} estacas` : ''].filter(Boolean).join(' · '),
         texto: [...new Set(linhas)].join('\n'),
         custo: a._tipo === 'ativa' ? `${Number(a.cost) || 0} EN` : '',
         // Arte da carta, inclusive a que o jogador pôs (a Mesa reduz a imagem antes de mandar).
