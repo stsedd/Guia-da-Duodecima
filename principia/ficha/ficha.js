@@ -164,6 +164,8 @@
     const blobs = new Map();
     FG.src = url => {
       const u = String(url || '');
+      // Imagem da conta que ainda está baixando (consulta): espaço vazio até ela chegar.
+      if (u.startsWith('duo-img:')) return 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
       if (!u.startsWith('data:') || u.length < 4096) return esc(u);
       let b = blobs.get(u);
       if (!b) {
@@ -268,8 +270,9 @@
     /* ---------------------------------------------------------------- motor por personagem */
     function criarMotor(data) {
       // Sem as regras do Core não dá para montar a ficha (antes isso estourava com "reading 'abilities'").
-      if (!S.dados) throw new Error('As regras da ficha ainda não carregaram' + (S.erroDados ? ` (${S.erroDados})` : '') + '. Verifique a conexão e tente de novo.');
-      const dadosP = window.FichaDados.prepararParaPersonagem(S.dados, data);
+      const regrasD = S.dados || regras;
+      if (!regrasD) throw new Error('As regras da ficha ainda não carregaram' + (S.erroDados ? ` (${S.erroDados})` : '') + '. Verifique a conexão e tente de novo.');
+      const dadosP = window.FichaDados.prepararParaPersonagem(regrasD, data);
       // Salvar e redesenhar vão para a janela que tem este motor (com várias fichas abertas).
       let M = null;
       M = window.FichaMotor(dadosP, {
@@ -302,6 +305,16 @@
     FG.normalizar = data => JSON.parse(JSON.stringify(criarMotor(validarJson(data)).M.state));
 
     /* ---------------------------------------------------------------- carregar e abrir */
+    // Só as regras do Core, sem a lista de fichas deste aparelho: é o que a consulta (Praetorium, Mesa) precisa.
+    // S.dados continua vazio até a carga inteira, porque a sincronização com a conta depende da lista pronta.
+    let regras = null;
+    async function garantirRegras() {
+      if (S.dados || regras) return S.dados || regras;
+      try { regras = await window.FichaDados.carregar(); }
+      catch { await new Promise(r => setTimeout(r, 800)); regras = await window.FichaDados.carregar(); }
+      return regras;
+    }
+    FG.garantirRegras = garantirRegras;
     // Uma carga só: quem chegar durante a carga espera a mesma promessa.
     let cargaDados = null;
     function garantirDados() {
@@ -356,6 +369,8 @@
       if (ativa.timer && S.rec && !S.rec.temporaria && S.rec.id !== id) salvarAgora();
       const x = criarMotor(rec.data);
       S.atual = id; S.rec = rec; S.M = x.M; S.D = x.D; S.drawer = null; S.criando = null; S.prev = {};
+      // Uma ficha de verdade entrou na janela da consulta (cópia de teste, JSON importado): ela volta a ser editável.
+      if (S.consulta) { S.consulta = null; ativa.consulta = null; const sub = win.querySelector('.os-win-title small'); if (sub) sub.textContent = 'Minhas Fichas · outra janela'; }
       ativa.chaveTemp = null;
       if (ativa.principal) store.set('guia_ficha_atual', id);
       if (!S.versaoSessao.has(id)) { S.versaoSessao.add(id); guardarVersao(rec, 'Ao abrir'); }
@@ -396,6 +411,47 @@
         render();
       });
       await focar(j);
+      return j;
+    };
+
+    /* Consulta de uma ficha da conta (Praetorium e Mesa). A janela abre na hora; as regras e a ficha chegam
+       juntas, o texto aparece primeiro e as imagens entram depois. Sempre numa janela própria: a principal
+       fica para as fichas de quem está consultando. */
+    FG.consultar = async ({ pid, nome, rotulo }) => {
+      const chave = 'conta:' + pid;
+      let j = janelas.find(k => k.chaveTemp === chave);
+      if (!j) {
+        j = novaJanela();
+        if (!j) return null;
+        j.chaveTemp = chave;
+        const sub = j.win.querySelector('.os-win-title small');
+        if (sub) sub.textContent = 'Consulta';
+      }
+      if (j.consultando) { await focar(j); return j; }
+      const pedido = j.consultando = {};
+      const nela = fn => { if (janelas.includes(j) && (j.consultando === pedido || j.consulta === pedido)) naJanela(j, fn); };
+      nela(() => { if (!S.consulta) S.aba = 'geral'; S.consulta = { pid, nome, rotulo, em: S.consulta?.em || '', erro: '', carregando: true }; render(); });
+      focar(j);
+      try {
+        const [, f] = await Promise.all([garantirRegras(), FG.nuvem.lerParaConsulta(pid)]);
+        nela(() => {
+          const x = criarMotor(validarJson(f.dados));
+          S.rec = { id: 'temporaria', nome: x.M.state.name || nome || 'Ficha', temporaria: true, rotulo: rotulo || 'só leitura', data: x.M.state };
+          S.atual = null; S.M = x.M; S.D = x.D; S.drawer = null; S.criando = null; S.prev = {};
+          Object.assign(S.consulta, { em: f.em, carregando: false });
+          render();
+        });
+        j.consulta = pedido;
+        f.imagens((tem, fim) => nela(() => { FG.nuvem.porImagens(S.M.state, tem, fim); render(); }))
+          .catch(e => console.warn('[Ficha] imagens da consulta', e));
+      } catch (e) {
+        console.error('[Ficha] consulta', e);
+        nela(() => {
+          Object.assign(S.consulta, { carregando: false, erro: S.M ? '' : (e?.message || String(e)) });
+          if (S.M) toast('Não consegui atualizar esta ficha: ' + (e?.message || e));
+          render();
+        });
+      } finally { if (j.consultando === pedido) j.consultando = null; }
       return j;
     };
 
@@ -469,6 +525,8 @@
     // Conflito com a conta: a ficha está sendo salva (ou tem gravação na fila) em alguma janela?
     FG.salvandoFicha = rec => janelas.some(j => { const e = estadoDe(j); return e?.rec === rec && (e.salvando || !!j.timer); });
     async function adicionarFicha(data, origem, opcoes = {}) {
+      // Vindo de uma consulta, a lista deste aparelho pode não ter sido lida ainda.
+      if (!S.dados) { const j = ativa; await garantirDados(); ativar(j); }
       const x = criarMotor(validarJson(data));
       const rec = { id: uid('ficha'), nome: x.M.state.name || 'Personagem sem nome', atualizadoEm: new Date().toISOString(), origem, data: JSON.parse(JSON.stringify(x.M.state)) };
       if (opcoes.nuvem) rec.nuvem = opcoes.nuvem;
@@ -648,7 +706,8 @@
     function aplicarAcento() {
       const a = acentoDe(S.M?.state);
       // Tema da ficha (fundo, destaque, metal e ambiente): principia/ficha/tema.js.
-      if (window.FichaTema) { FichaTema.aplicar(win, S.M?.state, a); return; }
+      // Na consulta, sem partículas: as cores do dono ficam, a janela abre mais leve e fica mais fácil de ler.
+      if (window.FichaTema) { const s = S.M?.state; FichaTema.aplicar(win, S.consulta && s ? { ...s, appearance: { ...s.appearance, guiaTema: { ...s.appearance?.guiaTema, ambiente: 'nenhum' } } } : s, a); return; }
       /* Vermelho da Legião = padrão: sai do estilo inline e segue a cor do tema do Guia (ficha.css + principia-tema.js). */
       if (a.id === 'legio') { win.style.removeProperty('--fg-accent'); win.style.removeProperty('--fg-accent-ink'); return; }
       const dia = document.documentElement.dataset.theme === 'light';
@@ -656,7 +715,29 @@
       win.style.setProperty('--fg-accent-ink', a.ink);
     }
 
+    // Barra da consulta: de quem é a ficha, quando foi salva e só o que serve para olhar.
+    function topoConsulta() {
+      const c = S.consulta;
+      const em = c.em ? new Date(c.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+      return `<div class="fg-top fg-top--consulta">
+        <div class="fg-consulta-id"><b>Só leitura · nada é salvo</b><small>${esc([c.rotulo ? 'Ficha ' + c.rotulo : '', em ? 'salva em ' + em : ''].filter(Boolean).join(' · '))}</small></div>
+        <span class="fg-spacer"></span>
+        <button class="fg-btn fg-btn--sm" type="button" data-a="consulta-atualizar"${c.carregando ? ' disabled' : ''}>${c.carregando ? 'Carregando…' : 'Atualizar'}</button>
+        ${S.M ? `<div class="fg-menu">
+          <button class="fg-btn fg-btn--sm fg-btn--icon" type="button" data-a="menu" aria-label="Mais opções" aria-expanded="${S.menu}">${ICO.more}</button>
+          <div class="fg-menu-list" role="menu"${S.menu ? '' : ' hidden'}>
+            <button class="fg-btn" type="button" role="menuitem" data-a="exportar">Exportar JSON</button>
+            <button class="fg-btn" type="button" role="menuitem" data-a="cartao">Cartão para compartilhar</button>
+            <button class="fg-btn" type="button" role="menuitem" data-a="aparencia">Tema da ficha</button>
+            ${FG.labMenu?.() || ''}
+            <button class="fg-btn" type="button" role="menuitem" data-a="janelas">Outra janela</button>
+            <button class="fg-btn" type="button" role="menuitem" data-a="guia-ao-lado">Abrir o Guia ao lado</button>
+          </div>
+        </div>` : ''}
+      </div>`;
+    }
     function topo() {
+      if (S.consulta) return topoConsulta();
       const opts = lista().map(r => `<option value="${esc(r.id)}"${r.id === S.atual ? ' selected' : ''}>${esc(r.nome)}${r.id !== S.atual && janelaCom(r.id) ? ' · em outra janela' : ''}</option>`).join('');
       const nuvem = !!FG.nuvem?.ativa?.();
       return `<div class="fg-top">
@@ -727,7 +808,7 @@
       // "Outro / acima disso" é só a opção da lista: o cargo de verdade é o que foi escrito em "Outro cargo".
       const cargoProprio = (rank?.id === 'outro' || s.roma?.religioRank === 'outro') ? String(s.roma?.customRank || '').trim() : '';
       // Nível muda o tempo todo no servidor: fica à mão, com − / + e campo para digitar.
-      const nivel = `<span class="fg-nivel" role="group" aria-label="Nível do personagem">
+      const nivel = S.consulta ? `<span class="fg-chip">Nível ${s.level}</span>` : `<span class="fg-nivel" role="group" aria-label="Nível do personagem">
           <button type="button" data-a="nivel" data-d="-1" aria-label="Diminuir nível">−</button>
           <label>Nível <input type="number" inputmode="numeric" min="1" max="100" step="1" data-a="nivel-campo" value="${s.level}" aria-label="Nível"></label>
           <button type="button" data-a="nivel" data-d="1" aria-label="Aumentar nível">+</button>
@@ -751,7 +832,7 @@
           ${S.rec?.temporaria ? '' : `<div class="fg-hero-tools"><button class="fg-btn fg-btn--sm" type="button" data-a="aparencia">${ICO_TEMA}Tema</button><button class="fg-btn fg-btn--sm" type="button" data-a="imagens">${ICO.edit}Capa e retrato</button></div>`}
         </div>
         <div class="fg-hero-in">
-          <div class="fg-portrait">${S.rec?.temporaria ? retrato : `<label class="fg-portrait-troca" title="${h.portraitUrl ? 'Trocar o retrato' : 'Pôr um retrato'}">${retrato}<span class="fg-portrait-cam" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span class="fg-vh">${h.portraitUrl ? 'Trocar o retrato' : 'Pôr um retrato'}</span><input type="file" accept="image/*,.heic,.heif" data-a="img-historia" data-campo="portraitUrl" hidden></label>`}<button class="fg-lvl" type="button" data-a="nivel-foco" title="Mudar o nível" aria-label="Nível ${s.level}: mudar">${s.level}</button></div>
+          <div class="fg-portrait">${S.rec?.temporaria ? retrato : `<label class="fg-portrait-troca" title="${h.portraitUrl ? 'Trocar o retrato' : 'Pôr um retrato'}">${retrato}<span class="fg-portrait-cam" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span class="fg-vh">${h.portraitUrl ? 'Trocar o retrato' : 'Pôr um retrato'}</span><input type="file" accept="image/*,.heic,.heif" data-a="img-historia" data-campo="portraitUrl" hidden></label>`}${S.consulta ? `<span class="fg-lvl" aria-hidden="true">${s.level}</span>` : `<button class="fg-lvl" type="button" data-a="nivel-foco" title="Mudar o nível" aria-label="Nível ${s.level}: mudar">${s.level}</button>`}</div>
           <div class="fg-id">
             <span class="fg-kicker">${esc(kicker)}</span>
             <h1 class="fg-name">${esc(s.name || 'Sem nome')}</h1>
@@ -764,7 +845,7 @@
 
     function stat(kind, rotulo, icone, valor, max, nota, notaCls, barra, ajuste) {
       const fx = S.fx[kind] || '';
-      return `<div class="fg-stat ${fx}${ajuste ? '' : ' fg-stat--so'}" data-stat="${kind}"${['hp', 'en', 'san'].includes(kind) ? ' data-a="stat-toque"' : ''}>
+      return `<div class="fg-stat ${fx}${ajuste ? '' : ' fg-stat--so'}" data-stat="${kind}"${ajuste && ['hp', 'en', 'san'].includes(kind) ? ' data-a="stat-toque"' : ''}>
         <div class="fg-stat-top"><span class="fg-label" style="display:inline-flex;align-items:center;gap:6px">${icone}${esc(rotulo)}</span>${ajuste && !['hp','en','san'].includes(kind) ? '<span class="fg-label" aria-hidden="true" style="opacity:.6">±</span>' : ''}</div>
         <div class="fg-stat-num"><b>${valor}</b>${max != null ? `<small>/ ${max}</small>` : ''}</div>
         ${barra || ''}
@@ -772,7 +853,7 @@
         ${ajuste || ''}
       </div>`;
     }
-    const ajusteBtns = alvo => `<div class="fg-stat-editor">
+    const ajusteBtns = alvo => S.consulta ? '' : `<div class="fg-stat-editor">
       <input type="text" inputmode="text" enterkeyhint="done" data-a="ajuste-campo" data-tecla data-alvo="${alvo}" placeholder="−7 / +3" aria-label="Variação de ${({hp:'vida',en:'energia',san:'sanidade'})[alvo]}">
       <button type="button" class="fg-edit-stat" data-a="aplicar-recurso" aria-label="Aplicar ajuste">✓</button>
     </div>`;
@@ -797,11 +878,13 @@
         const max = M.resourceMaxFor(r), v = M.resourceValue(r), key = M.resourceKey(r);
         const pips = max > 0 && max <= 16 ? `<div class="fg-pips" aria-label="${v} de ${max}">${Array.from({ length: max }, (_, i) => `<i class="${i < v ? 'on' : ''}"></i>`).join('')}</div>` : `<div class="fg-bar fg-bar--en"><i style="width:${pct(v, max)}"></i></div>`;
         partes.push(stat('rec-' + key, r.name, '', v, max, r.reset?.text ? 'Zera: ' + r.reset.text : '', '', pips,
-          `<div class="fg-stat-adj"><button type="button" data-a="recurso" data-key="${esc(key)}" data-d="-1" aria-label="Menos 1 de ${esc(r.name)}">−1</button><button type="button" data-a="recurso" data-key="${esc(key)}" data-d="1" aria-label="Mais 1 de ${esc(r.name)}">+1</button></div>`));
+          S.consulta ? '' : `<div class="fg-stat-adj"><button type="button" data-a="recurso" data-key="${esc(key)}" data-d="-1" aria-label="Menos 1 de ${esc(r.name)}">−1</button><button type="button" data-a="recurso" data-key="${esc(key)}" data-d="1" aria-label="Mais 1 de ${esc(r.name)}">+1</button></div>`));
       }
       partes.push(stat('def', 'Defesa', ICO.shield, sinal(M.defenseBonus()), null, `RD ${M.damageReduction()}${M.physicalReduction() ? ` (físico ${M.damageReduction() + M.physicalReduction()})` : ''} · rolar 1d20 ${sinal(M.defenseBonus())}`, '', ''));
       partes.push(stat('dt', M.hasSheetCasting() ? 'DT' : 'Iniciativa', ICO.target, M.hasSheetCasting() ? M.castDT() : sinal(M.initiativeBonus()), null,
         M.hasSheetCasting() ? `Conjuração 1d20 ${sinal(M.castAttack())}${M.fortuneSuffix()}` : 'Sem conjuração', '', ''));
+      // Consulta: todos os recursos sempre à vista, sem botões de ajuste.
+      if (S.consulta) return `<div class="fg-hud is-open" aria-label="Recursos da ficha">${partes.join('')}</div>`;
       return `<div class="fg-hud${S.hudAberto ? ' is-open' : ''}" aria-label="Recursos da ficha"><div class="fg-hud-topo">${S.rec?.temporaria ? '' : `<span class="fg-hist"><button type="button" class="fg-btn fg-btn--sm fg-btn--icon" data-a="desfazer" title="Desfazer a última mudança (Ctrl+Z)" aria-label="Desfazer a última mudança"${ativa.hist?.voltar.length ? '' : ' disabled'}>${ICO.voltar}</button><button type="button" class="fg-btn fg-btn--sm fg-btn--icon" data-a="refazer" title="Refazer (Ctrl+Y)" aria-label="Refazer"${ativa.hist?.refazer.length ? '' : ' disabled'}>${ICO.refazer}</button></span>`}<button type="button" class="fg-btn fg-btn--sm fg-descansar" data-a="descansar" title="Descanso curto ou longo" aria-label="Descansar">${ICO_LUA}<span>Descansar</span></button><button type="button" class="fg-btn fg-btn--sm fg-hud-toggle" data-a="hud-alternar" aria-expanded="${S.hudAberto}">${S.hudAberto ? '▴ Recolher recursos' : celularFicha() ? '▾ Ajustar<span> recursos</span>' : '▾ Mostrar recursos'}</button></div>${S.hudAberto || celularFicha() ? partes.join('') : ''}</div>`;
     }
     const ICO_TEMA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.9 1.8-1.9 0-.5-.2-.9-.5-1.3-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.4-4-7.8-9-7.8z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7.3" r="1.2"/><circle cx="15" cy="7.8" r="1.2"/></svg>';
@@ -890,8 +973,11 @@
       const limpa = ativa.hist?.id === S.atual && S.M && igual(ativa.hist.base, S.M.state, true);
       const rolagem = body.scrollTop;
       let html = topo();
-      if (S.carregando && !S.dados) html += '<div class="fg-loading"><span class="fg-spin" aria-hidden="true"></span>Carregando as regras do Core…</div>';
-      else if (S.erroDados) html += `<div class="fg-welcome"><h2>Sem regras</h2><p>Não consegui carregar o Duodécima Core: ${esc(S.erroDados)}</p><button class="fg-btn fg-btn--pri" type="button" data-a="recarregar">Tentar de novo</button></div>`;
+      if (S.consulta && !S.M) html += S.consulta.erro
+        ? `<div class="fg-welcome"><h2>A ficha não abriu</h2><p>${esc(S.consulta.erro)}</p><button class="fg-btn fg-btn--pri" type="button" data-a="consulta-atualizar">Tentar de novo</button></div>`
+        : `<div class="fg-loading" role="status"><span class="fg-spin" aria-hidden="true"></span>Abrindo a ficha de ${esc(S.consulta.nome || 'personagem')}…</div>`;
+      else if (S.carregando && !S.dados && !S.M) html += '<div class="fg-loading"><span class="fg-spin" aria-hidden="true"></span>Carregando as regras do Core…</div>';
+      else if (S.erroDados && !S.M) html += `<div class="fg-welcome"><h2>Sem regras</h2><p>Não consegui carregar o Duodécima Core: ${esc(S.erroDados)}</p><button class="fg-btn fg-btn--pri" type="button" data-a="recarregar">Tentar de novo</button></div>`;
       else if (S.criando && FG.abas.criacao) html += FG.abas.criacao.render(ctx());
       else if (!S.M) html += boasVindas();
       else if (!S.M.state.isCreated && FG.abas.criacao) { S.criando = S.criando || { passo: 0 }; html += FG.abas.criacao.render(ctx()); }
@@ -902,10 +988,11 @@
         catch (e) { console.error('[Ficha] erro ao desenhar a aba', aba, e); conteudo = `<div class="fg-note fg-note--warn">Esta parte da ficha não abriu: ${esc(e?.message || e)}. Os dados continuam salvos.</div>`; }
         html += `${avisoConta()}${capa()}${hud()}${abas()}<div class="fg-pane" role="tabpanel">${conteudo}</div>`;
       }
-      body.innerHTML = `<div class="fg">${html}</div>`;
+      body.innerHTML = `<div class="fg${S.consulta ? ' fg-consulta' : ''}">${html}</div>`;
+      layer.classList.toggle('fg-consulta', !!S.consulta);
       medirDock();
       body.scrollTop = rolagem;
-      if (subEl) subEl.textContent = S.M ? (S.M.state.name || 'Sem nome') : 'Ficha da Duodécima';
+      if (subEl) subEl.textContent = S.M ? (S.M.state.name || 'Sem nome') : S.consulta?.nome || 'Ficha da Duodécima';
       renderCamada();
       if (limpa) ativa.hist.base = copia(S.M.state);
       marcarSalvo();
@@ -1095,6 +1182,7 @@
       S.M.syncCurrentCaps();
       agendarSalvar(); render();
     };
+    acoes['consulta-atualizar'] = () => { const c = S.consulta; if (c) FG.consultar({ pid: c.pid, nome: c.nome, rotulo: c.rotulo }); };
     acoes['sair-temporaria'] = async () => {
       if (!ativa.principal) return fecharJanela(ativa);
       ativa.chaveTemp = null;

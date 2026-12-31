@@ -897,11 +897,8 @@
       if (act === 'adm-ver-ficha') {
         const p = S.adm.personagens.find(x => x.id === id);
         try {
-          // Cada personagem abre numa janela própria (a principal, se estiver vazia; a mesma, se já estiver aberto).
-          if (!window.FichaGuia?.mostrar) await A.openUtil('ficha', null);
-          const dados = await window.FichaGuia?.nuvem?.lerFichaDaConta?.(id);
-          if (!dados) throw new Error('Não consegui abrir esta ficha.');
-          await window.FichaGuia.abrirTemporaria(dados, (p?.jogador_id ? 'de ' + arroba(p.jogador_id) : 'sem jogador') + ' · só leitura', 'conta:' + id);
+          // Cada personagem abre na hora numa janela própria (a mesma, se já estiver aberto), que mostra o andamento e os erros.
+          await window.FichaGuia.consultar({ pid: id, nome: p?.nome, rotulo: p?.jogador_id ? 'de ' + arroba(p.jogador_id) : 'sem jogador' });
         } catch (err) { toast(msgErro(err)); }
         return;
       }
@@ -916,7 +913,8 @@
     P.hooks = P.hooks || {};
     P.hooks.conta = { open() { renderConta(); if (uid() && ehMembro() && !S.deuses) carregarDeuses().then(renderConta); } };
     P.hooks.famae = { open() { renderFamae(); carregarTabula(); } };
-    P.hooks.praetorium = { open() { renderPraetorium(); if (!S.adm.carregado) carregarAdm(); } };
+    P.hooks.praetorium = { open() { renderPraetorium(); if (ehMestre()) window.FichaGuia?.garantirRegras?.().catch(() => {}); // as regras já vêm vindo para o "Ver ficha"
+      if (!S.adm.carregado) carregarAdm(); } };
     const fichaHook = P.hooks.ficha;
     if (fichaHook) P.hooks.ficha = { ...fichaHook, open() { travarFicha(); return fichaHook.open?.(); } };
 

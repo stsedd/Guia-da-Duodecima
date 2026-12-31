@@ -253,7 +253,7 @@
       // Só contam as passivas que ainda existem no kit: ids antigos (de antes da árvore) não ocupam vaga.
       const validas = (ids, abs) => new Set((ids || []).filter(id => abs.passives.some(x => x.id === id)));
       const pa = validas(l.directPrimaryPassives, main), pb = validas(l.directSecondaryPassives, sub);
-      const op = window.FichaDados.opcoesLegadoComposto(S.dados, s);
+      const op = window.FichaDados.opcoesLegadoComposto(S.dados || S.D, s);
       const mesma = l.compoundChoiceOrigins === `${s.godId}|${l.secondaryGodId}`;
       const pick = k => (mesma ? l[k] || '' : '');
       const lista = (abs, set, lado, lim) => `<div class="fg-skillpick">${abs.passives.map(x => { const on = set.has(x.id); const off = !on && set.size >= lim; return `<label class="${off ? 'is-off' : ''}"><input type="checkbox" data-a="leg-passiva" data-lado="${lado}" data-id="${esc(x.id)}"${on ? ' checked' : ''}${off ? ' disabled' : ''}>${esc(x.name)}</label>`; }).join('')}</div>`;

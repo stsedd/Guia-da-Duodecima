@@ -160,14 +160,61 @@
       s.startsWith('data:image/') && s.length > 100 ? PREFIXO + await enviarImagem(c, s) : s);
     // Conta → local: referências voltam a ser imagens embutidas (o JSON exportado continua igual ao da Ficha Oficial).
     // Se alguma imagem não baixar, nada é aplicado: melhor tentar de novo do que perder a imagem.
-    const daConta = (c, data) => trocarTextos(JSON.parse(JSON.stringify(data)), async s =>
-      s.startsWith(PREFIXO) ? baixarImagem(c, s.slice(PREFIXO.length)) : s);
+    // As imagens baixam juntas (até 6 por vez), não uma depois da outra.
+    async function daConta(c, data) {
+      const urls = await baixarVarias(c, refsDe(data), true);
+      return trocarTextos(JSON.parse(JSON.stringify(data)), async s => (s.startsWith(PREFIXO) ? urls.get(s) : s));
+    }
+    function refsDe(no, out = new Set()) {
+      if (typeof no === 'string') { if (no.startsWith(PREFIXO)) out.add(no); }
+      else if (no && typeof no === 'object') for (const v of Object.values(no)) refsDe(v, out);
+      return out;
+    }
+    async function baixarVarias(c, refs, rigoroso) {
+      const fila = [...refs], urls = new Map();
+      const um = async () => {
+        for (let r = fila.shift(); r; r = fila.shift()) {
+          try { urls.set(r, await baixarImagem(c, r.slice(PREFIXO.length))); }
+          catch (e) { if (rigoroso) { fila.length = 0; throw e; } urls.set(r, ''); }
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(6, fila.length) }, um));
+      return urls;
+    }
+    // Consulta: põe no estado as imagens que chegaram; no fim, a que não veio vira "sem imagem".
+    function porImagens(no, urls, fim) {
+      if (!no || typeof no !== 'object') return;
+      for (const k of Object.keys(no)) {
+        const v = no[k];
+        if (typeof v === 'string') { if (v.startsWith(PREFIXO) && (urls.has(v) || fim)) no[k] = urls.get(v) || ''; }
+        else porImagens(v, urls, fim);
+      }
+    }
+    // Só leitura: devolve o texto da ficha já, e as imagens à parte (capa e retrato primeiro, depois o resto).
+    async function lerParaConsulta(pid) {
+      const c = conta();
+      if (!c) throw new Error('Entre com a conta para abrir a ficha.');
+      const { data, error } = await c.sb.from('personagens').select('dados,ficha_salva_em').eq('id', pid).single();
+      if (error) throw new Error(/Failed to fetch|NetworkError|Load failed/i.test(error.message || '') ? 'Sem conexão com a conta. Verifique a internet e tente de novo.' : msg(error));
+      if (!data?.ficha_salva_em || !data.dados || !Object.keys(data.dados).length) throw new Error('A ficha não está mais na conta.');
+      return {
+        dados: data.dados, em: data.ficha_salva_em,
+        async imagens(aoChegar) {
+          const todas = refsDe(data.dados), capa = refsDe({ a: data.dados.history?.portraitUrl, b: data.dados.history?.bannerUrl });
+          if (!todas.size) return;
+          const resto = [...todas].filter(r => !capa.has(r));
+          if (capa.size) aoChegar(await baixarVarias(c, capa), !resto.length);
+          if (resto.length) aoChegar(await baixarVarias(c, resto), true);
+        }
+      };
+    }
 
     /* ---------------------------------------------------------------- baixar */
     async function lerFicha(c, pid) {
       const { data, error } = await c.sb.from('personagens').select('nome,dados,ficha_revisao,ficha_salva_em').eq('id', pid).single();
       if (error) throw error;
       if (!data?.ficha_salva_em || !data.dados || !Object.keys(data.dados).length) throw new Error('A ficha não está mais na conta.');
+      await FG.garantirRegras();
       return { dados: FG.normalizar(await daConta(c, data.dados)), rev: data.ficha_revisao, em: data.ficha_salva_em };
     }
     function aplicarDaConta(rec, f) {
@@ -542,6 +589,7 @@
       uid: () => estado()?.session?.user?.id || null,
       cliente: () => conta(),
       // Staff: lê a ficha de outro jogador (o banco só deixa a Staff ler fichas alheias).
+      lerParaConsulta, porImagens,
       lerFichaDaConta: async pid => { const c = conta(); if (!c) throw new Error('Entre com a conta para abrir a ficha.'); return (await lerFicha(c, pid)).dados; },
       _estado: N
     };
