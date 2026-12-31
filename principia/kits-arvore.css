@@ -114,6 +114,13 @@ html[data-theme="light"] .content :is(.kt,.kt-modal),.content .pg-paper .kt{--kt
 .content .kt-meta span:first-child{background:color-mix(in srgb,var(--kt-c) 18%,transparent);color:var(--fg)}
 .content .kt-desc{margin:0 0 14px;font-style:italic;color:var(--fg-2)}
 .content .kt-efeito{margin:0 0 14px;color:var(--fg)}
+/* Acúmulos em linhas (ficha/texto.js): as listas do Guia têm recuo próprio, que aqui sobra. */
+.content .kt-corpo .fx{font-size:inherit}
+.content .kt-corpo .fx-itens li{padding:10px 14px}
+.content .kt-corpo .fx-ganhos{padding:2px 14px}
+.content .kt-corpo .fx-ganhos li{padding:9px 0}
+.content .kt-corpo .fx-h{font-size:13px;color:var(--kt-c)}
+.content .kt-corpo .fx-valor{background:color-mix(in srgb,var(--kt-c) 18%,transparent);color:var(--fg)}
 .content .kt-estacas{display:grid;gap:8px;margin:0 0 14px}
 .content .kt-estaca{display:grid;grid-template-columns:78px minmax(0,1fr);gap:12px;align-items:start;padding:12px 14px;border-radius:12px;background:var(--kt-card);border:1px solid var(--rule)}
 .content .kt-estaca span{display:flex;flex-direction:column;gap:2px;font:600 10.5px/1.2 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--fg-3)}

@@ -197,15 +197,16 @@
         </div>
       </details>`;
     }
+    const rico = (v, tag) => window.FichaTexto?.emLinhas?.(v) ? `<div>${window.FichaTexto.formatar(v)}</div>` : `<${tag}>${esc(v).replace(/\n/g, '<br>')}</${tag}>`;
     function lerHab(x) {
-      const estacas = x.tiers ? ['low', 'mid', 'high'].map((k, i) => x.tiers[k] ? `<div><b>${['0–15', '16–29', '30+'][i]}</b><span>${esc(x.tiers[k]).replace(/\n/g, '<br>')}</span></div>` : '').join('') : '';
-      const corpo = [estacas ? `<div class="fg-arvp-estacas">${estacas}</div>` : '', x.extra ? `<p>${esc(x.extra).replace(/\n/g, '<br>')}</p>` : '', x.description && !x.summary ? `<p>${esc(x.description)}</p>` : ''].join('');
+      const estacas = x.tiers ? ['low', 'mid', 'high'].map((k, i) => x.tiers[k] ? `<div><b>${['0–15', '16–29', '30+'][i]}</b>${rico(x.tiers[k], 'span')}</div>` : '').join('') : '';
+      const corpo = [estacas ? `<div class="fg-arvp-estacas">${estacas}</div>` : '', x.extra ? rico(x.extra, 'p') : '', x.description && !x.summary ? `<p>${esc(x.description)}</p>` : ''].join('');
       return corpo ? `<details class="fg-arvp-ler"><summary>Ler a habilidade</summary><div class="fg-arvp-ler-corpo">${corpo}</div></details>` : '';
     }
     // Texto da habilidade na troca (11/12/2026): antes só aparecia o nome, e era preciso abrir Deuses para saber o que trocava.
     function cartaLeg(x, rotulo, entra) {
-      const estacas = x.tiers ? ['low', 'mid', 'high'].map((k, i) => x.tiers[k] ? `<div><b>${['0–15', '16–29', '30+'][i]}</b><span>${esc(x.tiers[k]).replace(/\n/g, '<br>')}</span></div>` : '').join('') : '';
-      const corpo = [estacas ? `<div class="fg-arvp-estacas">${estacas}</div>` : '', x.extra ? `<p>${esc(x.extra).replace(/\n/g, '<br>')}</p>` : '', x.description && !x.summary ? `<p>${esc(x.description)}</p>` : ''].join('');
+      const estacas = x.tiers ? ['low', 'mid', 'high'].map((k, i) => x.tiers[k] ? `<div><b>${['0–15', '16–29', '30+'][i]}</b>${rico(x.tiers[k], 'span')}</div>` : '').join('') : '';
+      const corpo = [estacas ? `<div class="fg-arvp-estacas">${estacas}</div>` : '', x.extra ? rico(x.extra, 'p') : '', x.description && !x.summary ? `<p>${esc(x.description)}</p>` : ''].join('');
       return `<div class="fg-leg-carta${entra ? ' is-entra' : ''}">
         <small class="fg-label">${esc(rotulo)}</small>
         <b>${esc(x.name)}</b>

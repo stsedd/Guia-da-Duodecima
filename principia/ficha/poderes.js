@@ -13,10 +13,11 @@
     const todas = M => { const set = M.effectiveAbilitySet(); return [...(set?.passives || []).map(a => ({ ...a, _tipo: 'passiva' })), ...(set?.actives || []).map(a => ({ ...a, _tipo: 'ativa' }))]; };
     const bloqueada = (M, a) => a._tipo === 'ativa' && Number(a.level) > Number(M.state.level);
     const indiceFaixa = est => (est >= 30 ? 2 : est >= 16 ? 1 : 0);
+    const corrido = t => window.FichaTexto?.corrido?.(t) ?? t;
     function resumoCarta(M, a) {
-      if (a.tiers) return maiuscula(M.tierText(a, M.stakesOf(a)));
+      if (a.tiers) return maiuscula(corrido(M.tierText(a, M.stakesOf(a))));
       const nota = (a.coreBlocks || []).find(b => b.type === 'note' && b.text);
-      return maiuscula(nota?.text || a.extra || a.summary || '');
+      return maiuscula(corrido(nota?.text || a.extra || a.summary || ''));
     }
     function arte(M, a) {
       const visual = M.state.abilityVisuals?.[M.abilityKey(a)];
@@ -113,7 +114,7 @@
     /* ---------------------------------------------------------------- gaveta da habilidade */
     // Texto longo do Core (acúmulos, mini fichas, tabelas) vira blocos legíveis (texto.js).
     const rico = t => window.FichaTexto?.formatar ? window.FichaTexto.formatar(t) : `<p>${esc(t)}</p>`;
-    const estruturado = t => String(t || '').length > 200 && rico(t).startsWith('<div class="fx">');
+    const estruturado = t => (String(t || '').length > 200 || window.FichaTexto?.emLinhas?.(t)) && rico(t).startsWith('<div class="fx">');
     function blocos(M, a, est) {
       const out = [];
       const pecas = (a.coreBlocks || []);
@@ -137,7 +138,7 @@
       return `<div style="display:flex;flex-direction:column;gap:8px">${titulo ? `<b class="fg-label">${esc(titulo)}</b>` : ''}${itens.map(t => {
         const agora = M2.coreTierCurrent(t, est);
         const passou = Number(t.max ?? Infinity) < est;
-        return `<div class="fg-tier${agora ? ' is-now' : passou ? ' is-past' : ''}"><b>${esc(t.label || `${t.min}+`)}${agora ? '<br><small>atual</small>' : ''}</b><span>${esc(maiuscula(t.text || '')).replace(/\n/g, '<br>')}</span></div>`;
+        return `<div class="fg-tier${agora ? ' is-now' : passou ? ' is-past' : ''}"><b>${esc(t.label || `${t.min}+`)}${agora ? '<br><small>atual</small>' : ''}</b>${window.FichaTexto?.emLinhas?.(t.text) ? `<div>${rico(t.text)}</div>` : `<span>${esc(maiuscula(t.text || '')).replace(/\n/g, '<br>')}</span>`}</div>`;
       }).join('')}</div>`;
     }
     let M2 = null;

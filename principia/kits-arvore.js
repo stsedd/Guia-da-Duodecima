@@ -28,6 +28,8 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // Os textos dos kits guardam as quebras de linha da Oficina (listas, subtítulos).
   const br = s => esc(s).replace(/\n/g, '<br>');
+  // Acúmulos já separados em linhas no Core viram blocos (principia/ficha/texto.js).
+  const rico = (s, cls) => window.FichaTexto?.emLinhas?.(s) ? `<div class="${cls}">${window.FichaTexto.formatar(s)}</div>` : `<p${cls ? ` class="${cls}"` : ''}>${br(s)}</p>`;
   const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const reduzido = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const LARGO = 640;   // mesma quebra do CSS (@container)
@@ -95,8 +97,8 @@
       a.kind === 'active' && !a.slot ? 'Todo filho tem' : ''
     ].filter(Boolean);
     const efeito = a.mode === 'tres'
-      ? `<div class="kt-estacas">${(a.stakes || []).map((t, i) => t ? `<div class="kt-estaca"><span><b>${esc(KITS.rules.stakes[i])}</b>estacas</span><p>${br(t)}</p></div>` : '').join('')}</div>`
-      : a.effect ? `<p class="kt-efeito">${br(a.effect)}</p>` : '';
+      ? `<div class="kt-estacas">${(a.stakes || []).map((t, i) => t ? `<div class="kt-estaca"><span><b>${esc(KITS.rules.stakes[i])}</b>estacas</span>${rico(t, '')}</div>` : '').join('')}</div>`
+      : a.effect ? rico(a.effect, 'kt-efeito') : '';
     const tudo = [a.effect, ...(a.stakes || [])].join(' ');
     const reqItem = x => {
       if (x.ability && !x.deity && porId.has(x.ability)) return chipCarta(k, porId.get(x.ability));

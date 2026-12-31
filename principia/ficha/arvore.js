@@ -21,6 +21,8 @@
     const { esc, ICO } = FG;
     // Os textos dos kits guardam as quebras de linha da Oficina (listas, subtítulos).
     const br = v => esc(v).replace(/\n/g, '<br>');
+    // Acúmulos já separados em linhas no Core viram blocos (texto.js).
+    const rico = (v, tag) => window.FichaTexto?.emLinhas?.(v) ? `<div>${window.FichaTexto.formatar(v)}</div>` : `<${tag}>${br(v)}</${tag}>`;
     const acoes = FG.acoes;
     const S = FG.S;
     const toast = msg => window.PRINCIPIA?.api?.toast?.(msg);
@@ -313,8 +315,8 @@
     function texto(a) {
       const faixas = S.D?.kits?.rules?.stakes || ['0–15', '16–29', '30+'];
       const out = [];
-      if (a.mode === 'tres' && Array.isArray(a.stakes)) out.push(`<div class="fg-arvp-estacas">${a.stakes.map((t, i) => t ? `<div><b>${esc(faixas[i])}</b><span>${br(t)}</span></div>` : '').join('')}</div>`);
-      else if (a.effect) out.push(`<p>${br(a.effect)}</p>`);
+      if (a.mode === 'tres' && Array.isArray(a.stakes)) out.push(`<div class="fg-arvp-estacas">${a.stakes.map((t, i) => t ? `<div><b>${esc(faixas[i])}</b>${rico(t, 'span')}</div>` : '').join('')}</div>`);
+      else if (a.effect) out.push(rico(a.effect, 'p'));
       if (a.overcharge) out.push(`<div class="fg-arvp-sobre"><b>Sobrecarga · +${esc(a.overcharge.cost)} de Energia</b><span>${esc(a.overcharge.effect || '')}${a.overcharge.condition ? ' Depois: ' + esc(a.overcharge.condition) : ''}</span></div>`);
       return out.join('');
     }
@@ -322,7 +324,7 @@
     // "Ler a habilidade", como já acontece no baralho.
     function regra(a) {
       const t = a.mode === 'tres' && Array.isArray(a.stakes) ? a.stakes.find(Boolean) : a.effect;
-      return t ? `<span class="fg-arvp-op-regra">${esc(String(t).replace(/\s*\n\s*/g, ' '))}</span>` : '';
+      return t ? `<span class="fg-arvp-op-regra">${esc(String(window.FichaTexto?.corrido?.(t) ?? t).replace(/\s*\n\s*/g, ' '))}</span>` : '';
     }
     function opcao(k, arv, a, o) {
       const ativa = a.kind !== 'passive';

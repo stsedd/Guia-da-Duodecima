@@ -103,7 +103,64 @@
   // Termos clicáveis (condições etc.) são marcados depois pelo principia-termos.js.
   const realce = esc;
 
+  /* ---------- Texto já separado em linhas no Core (acúmulos, 31/12/2026) ----------
+     Título em MAIÚSCULAS sozinho na linha (com observação entre parênteses, se houver); depois, linhas com "•":
+       • gatilho: +1 ponto            → ganho, com o valor em destaque
+       • +1 quando…                   → idem (o valor vem na frente)
+       • 2 pontos: efeito             → quadro com a quantidade à esquerda
+       • 6 — Nome: efeito             → idem, com o nome do gasto
+     Linha sem "•": parágrafo; depois de uma lista, vira nota (limites, quando some). */
+  const LINHA_TITULO = /^([A-ZÁÉÍÓÚÂÊÔÃÕÇÀ][A-ZÁÉÍÓÚÂÊÔÃÕÇÀ ]{3,})(?:\s*\((.+)\))?$/;
+  const LINHA_QUANTO = /^((?:\d+|Cada)(?: [^:(—]+?)?)(?:\s*\(([^)]*)\))?(?:\s+—\s+([^:]+))?:\s+(.+)$/;
+  const LINHA_VALOR_FIM = /^(.+):\s*(\+\d+ [^.:]{2,40})\.?$/;
+  const LINHA_VALOR_INICIO = /^(\+\d+)( adicional)?\s+(.+)$/;
+  const separar = texto => String(texto || '').replace(/\r/g, '').split('\n').map(l => l.trim()).filter(Boolean);
+  const emLinhas = texto => separar(texto).some(l => LINHA_TITULO.test(l));
+
+  function formatarLinhas(texto) {
+    const out = [];
+    let grupo = null, depoisDaLista = false;
+    const fechar = () => { if (grupo) out.push(grupo.tipo === 'regras' ? `<div class="fx-regras">${grupo.li.join('')}</div>` : `<ul class="fx-${grupo.tipo}">${grupo.li.join('')}</ul>`); grupo = null; };
+    const por = (tipo, html) => { if (grupo?.tipo !== tipo) { fechar(); grupo = { tipo, li: [] }; } grupo.li.push(html); };
+    const nota = t => (t ? `<small class="fx-nota">${esc(maiuscula(t))}</small>` : '');
+    for (const l of separar(texto)) {
+      const mt = l.match(LINHA_TITULO);
+      if (mt) {
+        fechar(); depoisDaLista = false;
+        out.push(`<h4 class="fx-h">${esc(mt[1].trim())}</h4>${mt[2] ? `<p class="fx-h-nota">${esc(maiuscula(mt[2]))}.</p>` : ''}`);
+        continue;
+      }
+      const mb = l.match(/^[•–]\s*(.+)$/);
+      if (!mb) {
+        if (depoisDaLista) por('regras', `<p>${realce(l)}</p>`);
+        else { fechar(); out.push(`<p>${realce(l)}</p>`); }
+        continue;
+      }
+      depoisDaLista = true;
+      // "(Victoria) …": de qual prole é a linha.
+      const mp = mb[1].match(/^\(([^)]+)\)\s+(.+)$/), de = mp ? mp[1] : '', x = mp ? mp[2] : mb[1];
+      const q = x.match(LINHA_QUANTO);
+      if (q) {
+        const rotulo = q[1].replace(/^(\d+)(?=$| ou mais$)/, (_, n) => `${n} ${n === '1' ? 'ponto' : 'pontos'}`);
+        por('itens', `<li><b class="fx-rot">${esc(rotulo)}</b><span class="fx-txt">${nota(q[2])}${q[3] ? `<b>${esc(q[3])}.</b> ` : ''}${realce(maiuscula(q[4]))}</span></li>`);
+        continue;
+      }
+      const f = x.match(LINHA_VALOR_FIM), i = f ? null : x.match(LINHA_VALOR_INICIO);
+      if (f || i) {
+        const valor = f ? f[2] : `${i[1]} ${i[1] === '+1' ? 'ponto' : 'pontos'}${i[2] || ''}`;
+        por('ganhos', `<li><span>${nota(de)}${realce(maiuscula(f ? f[1] : i[3].replace(/^([^.]*)\.$/, '$1')))}</span><b class="fx-valor">${esc(valor)}</b></li>`);
+        continue;
+      }
+      por('itens', `<li class="fx-so"><span class="fx-txt">${nota(de)}${realce(maiuscula(x))}</span></li>`);
+    }
+    fechar();
+    return `<div class="fx">${out.join('')}</div>`;
+  }
+  // Mesmo texto numa frase só, sem títulos nem marcadores (resumo na carta e nas listas de escolha).
+  const corrido = texto => (emLinhas(texto) ? separar(texto).filter(l => !LINHA_TITULO.test(l)).map(l => l.replace(/^[•–]\s*/, '')).join(' ') : String(texto || ''));
+
   function formatar(texto) {
+    if (emLinhas(texto)) return formatarLinhas(texto);
     const nos = analisar(texto);
     // Texto curto e sem estrutura: devolve o parágrafo como sempre foi.
     if (!nos.some(n => n.t !== 'p')) return nos.map(n => `<p>${realce(n.texto)}</p>`).join('');
@@ -149,5 +206,5 @@
     return `<div class="fx">${out.join('')}</div>`;
   }
 
-  window.FichaTexto = { formatar, analisar, frases };
+  window.FichaTexto = { formatar, analisar, frases, emLinhas, corrido };
 })();

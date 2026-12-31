@@ -431,11 +431,24 @@ function custoNaArvore(dados, a, slotAquisicao) {
 }
 // Ligado só enquanto se prepara uma ficha com os bônus por origem (bonus.js).
 let porOrigem = false;
+// Texto que um grupo inteiro divide (Imperium, dos Alati): a linha "• (Victoria) …" ou "• 4 pontos (Victoria): …" é só
+// daquela prole. Na ficha ficam as linhas comuns e as do deus de onde a carta vem; no Guia aparece tudo.
+function soDaPropriaProle(dados, k, texto) {
+  const id = k.coreGodId || k.id;
+  const grupo = (dados?.kits?.deities || []).filter(d => d.group === k.group);
+  const nomes = new Map(grupo.map(d => [d.name, d.id === k.id || d.id === id]));
+  if (!String(texto || '').includes('(')) return texto;
+  return String(texto).split('\n').flatMap(l => {
+    const m = l.match(/^(•\s*(?:\d+ pontos?)?)\s*\(([^)]+)\)(.*)$/);
+    if (!m || !nomes.has(m[2])) return [l];
+    return nomes.get(m[2]) ? [m[1].trim() + (m[3].startsWith(':') ? '' : ' ') + m[3].trim()] : [];
+  }).join('\n');
+}
 function habDaArvore(dados, k, a, slotAquisicao) {
   const tres = a.mode === 'tres' && Array.isArray(a.stakes);
   const tiers = tres ? { low: a.stakes[0] || '', mid: a.stakes[1] || '', high: a.stakes[2] || '' } : null;
   const extra = [];
-  if (!tres && a.effect) extra.push(a.effect);
+  if (!tres && a.effect) extra.push(soDaPropriaProle(dados, k, a.effect));
   if (a.overcharge) extra.push(`Sobrecarga (+${a.overcharge.cost} de Energia): ${a.overcharge.effect || ''}${a.overcharge.condition ? ' Depois: ' + a.overcharge.condition : ''}`);
   const ativa = a.kind !== 'passive';
   const casa = ativa && slotAquisicao ? casaDoKit(dados, slotAquisicao) : null;
