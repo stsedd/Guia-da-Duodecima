@@ -2,8 +2,8 @@
   "manifest": {
     "core": "Duodécima Core",
     "schemaVersion": 2,
-    "contentVersion": "2026.12.15.1",
-    "updatedAt": "2026-12-14",
+    "contentVersion": "2026.12.31.3",
+    "updatedAt": "2026-12-31",
     "status": "canonical-phase-2",
     "counts": {
       "deities": 53,
@@ -28,9 +28,13 @@
       "godsSupplement": "data/proles-2026-10.json",
       "abilityAdjustments": "data/ajustes-habilidades-2026-11.json",
       "rebentoBlessings": "data/bencaos-rebentos.json",
-      "kits": "data/kits.json"
+      "kits": "data/kits.json",
+      "characterAbilities": "data/habilidades-personagens.json"
     },
     "notes": [
+      "31/12: habilidade autoral Sunflower Shield (Kenneth Carandini, Febo, ativa no H7, 90 de Energia) em data/habilidades-personagens.json.",
+      "31/12: habilidades autorais dos personagens (níveis 50 e 100) em data/habilidades-personagens.json (characterAbilities): só aparecem na ficha do dono, fora do kit do deus. Primeiras: Praesidium Monstruosum Romae (Athanasia, passiva, +2 na Defesa) e Da Capo (Evan Whitaker, ativa no H8, além da habilidade do kit).",
+      "31/12: acúmulos em linhas em kits.json (Pavor, Imperium, Esperança, Desesperança, Fadiga, Ruína, Ciclo, Furor, Frenesi, Momentum, Ressentimento, Carga Noturna, Pontos de Potestas, Cargas de Tempesta e Purificação): ganhos, limites e gastos separados, sem mudança de regra. No Imperium, a linha com o nome da prole entre parênteses é só dela.",
       "14/12: O Último Aprendiz pode ser escolhida de novo na H4 (repeatSlots: [4]) para um segundo Ensinamento (kits.json).",
       "14/12: Sentinela deixa explícito que é reação (talentos.json).",
       "14/12: talentos novos Escultor de Poder, Escultor de Magia e Sentinela (talentos.json, nível 1, sem automação).",
@@ -61441,7 +61445,7 @@
             "origin": "historico",
             "mode": "fixo",
             "summary": "A energia de Summanus não ecoa: acumula no silêncio. Cada movimento oculto, cada descarga discreta e cada golpe vindo do escuro alimenta uma tempestade que ainda não decidiu cair.",
-            "effect": "Acumula pontos em combate, perseguição, infiltração ou tensão real. Acúmulo: +1 ponto por acerto em sombra, penumbra ou ocultação; +2 por ataque surpresa ou vindo de furtividade; +1 por habilidade sombria, elétrica ou de escuridão usada com sucesso; +1 por turno oculto ou não detectado numa cena de risco real; +1 adicional por crítico com dano elétrico, necrótico ou de sanidade. Ganha até 2 pontos por turno e acumula até 8 + 1 a cada 10 níveis; esconder-se sem risco real, sem inimigos procurando ou sem tensão não gera pontos. Com 2 pontos, +1d6 de dano elétrico, necrótico ou de sanidade num ataque ou habilidade compatível. Com 4, +1d4 em Furtividade, ataque, conjuração ou resistência ligada à escuridão, ao raio silencioso ou a controle mental. Com 6, ao acertar uma habilidade sombria ou elétrica, pode forçar Resistência de Fé; em falha, o alvo fica Desorientado até o início do próprio turno. Com 10, o próximo golpe vira um trovão divino: dano dobrado, ignorando resistências elétricas comuns, e consome todos os pontos. Os pontos somem no fim da cena ou após 2 turnos sem combate.",
+            "effect": "Acumula pontos em combate, perseguição, infiltração ou tensão real.\nCOMO ACUMULAR\n• Acerto em sombra, penumbra ou ocultação: +1 ponto por acerto.\n• Ataque surpresa ou vindo de furtividade: +2 pontos.\n• Habilidade sombria, elétrica ou de escuridão usada com sucesso: +1 ponto.\n• Turno oculto ou não detectado numa cena de risco real: +1 ponto por turno.\n• Crítico com dano elétrico, necrótico ou de sanidade: +1 ponto adicional.\nAté 2 pontos por turno. Máximo: 8 + 1 a cada 10 níveis. Esconder-se sem risco real, sem inimigos procurando ou sem tensão não gera pontos. Os pontos somem no fim da cena ou após 2 turnos sem combate.\nEFEITOS\n• 2 pontos: +1d6 de dano elétrico, necrótico ou de sanidade num ataque ou habilidade compatível.\n• 4 pontos: +1d4 em Furtividade, ataque, conjuração ou resistência ligada à escuridão, ao raio silencioso ou a controle mental.\n• 6 pontos: ao acertar uma habilidade sombria ou elétrica, pode forçar Resistência de Fé; em falha, o alvo fica Desorientado até o início do próprio turno.\n• 10 pontos: o próximo golpe vira um trovão divino: dano dobrado, ignorando resistências elétricas comuns, e consome todos os pontos.",
             "polished": true
           },
           {
@@ -71205,7 +71209,7 @@
             "origin": "historico",
             "mode": "fixo",
             "summary": "O medo de Fobetor não precisa vencer na primeira rodada. Ele fica, gruda, faz o alvo olhar para o mesmo canto duas vezes, duvidar do próprio corpo e desconfiar da própria coragem.",
-            "effect": "Sempre que você causar dano a uma criatura, impor medo, intimidar com sucesso, afetar alguém com pesadelo ou causar dano de sanidade, acumula 1 ponto de Desesperança em campo.\nO máximo de pontos de Desesperança em campo é 5 + 1 a cada 10 níveis.\nUso de Desesperança: você pode gastar pontos de Desesperança para prejudicar resistências contra medo, pesadelo ou sanidade. Para cada 1 ponto gasto, o alvo recebe -1 na rolagem, até o máximo de -5. Você pode gastar 2 pontos para causar +1d4 de dano de sanidade sempre que causar dano de sanidade. Você pode gastar 3 pontos para impor desvantagem em uma resistência contra efeitos de medo, pesadelo ou sanidade. Você pode gastar 5 pontos para dobrar um dano de sanidade causado a um alvo. Algumas habilidades de Fobetor podem ser influenciadas pela quantidade de Desesperança em campo.\nA Desesperança desaparece ao final da cena. Caso você passe 1 rodada sem causar dano, medo, intimidação, pesadelo ou dano de sanidade, perde 1 ponto de Desesperança em campo. Filhos de Fobetor que usem magia podem aprender 2 cantrips e uma magia de primeiro círculo.",
+            "effect": "COMO ACUMULAR\nSempre que você fizer uma destas coisas, acumula 1 ponto de Desesperança em campo.\n• Causar dano a uma criatura: +1 ponto.\n• Impor medo ou intimidar com sucesso: +1 ponto.\n• Afetar alguém com pesadelo: +1 ponto.\n• Causar dano de sanidade: +1 ponto.\nMáximo em campo: 5 + 1 a cada 10 níveis. A Desesperança desaparece ao final da cena. Caso você passe 1 rodada sem causar dano, medo, intimidação, pesadelo ou dano de sanidade, perde 1 ponto de Desesperança em campo.\nGASTOS\n• 1 a 5 pontos: prejudica uma resistência contra medo, pesadelo ou sanidade. Para cada 1 ponto gasto, o alvo recebe -1 na rolagem, até o máximo de -5.\n• 2 pontos: +1d4 de dano de sanidade sempre que causar dano de sanidade.\n• 3 pontos: impõe desvantagem em uma resistência contra efeitos de medo, pesadelo ou sanidade.\n• 5 pontos: dobra um dano de sanidade causado a um alvo.\nAlgumas habilidades de Fobetor podem ser influenciadas pela quantidade de Desesperança em campo.\nMAGIA\nFilhos de Fobetor que usem magia podem aprender 2 cantrips e uma magia de primeiro círculo.",
             "polished": false
           },
           {
@@ -72202,7 +72206,7 @@
             "mode": "tres",
             "summary": "Você envolve os próprios golpes em torpor. Cada acerto não machuca só o corpo; puxa energia, atrasa reflexo, deixa a defesa aberta e vai acumulando aquela fadiga humilhante de quem percebe tarde demais que está perdendo para o sono.",
             "stakes": [
-              "Ativa por 1 turno. Enquanto durar, ataques acertados por você acumulam 1 ponto de Fadiga no alvo. Acúmulo de Fadiga · Pontos de Fadiga podem ser acumulados por habilidades de Somnos, mas não aplicam penalidades automaticamente enquanto estiverem dormentes. Os efeitos abaixo só são ativados enquanto Toque Letárgico estiver ativo, ou quando uma habilidade de Somnos disser explicitamente que ativa os pontos de Fadiga acumulados. 2 pontos: o alvo sofre -1 em defesa. 3 pontos: o alvo também sofre -1 em ataques. 5 pontos: a penalidade de -1 em ataques se transforma em desvantagem em jogadas de ataque. 7 pontos ou mais: o alvo sofre -3 adicionais em defesa, totalizando -4 em defesa, além da desvantagem em ataques. 10 pontos: o alvo cai Inconsciente por 1 turno, sem teste. Depois disso, todos os pontos de Fadiga do alvo são removidos. Uma criatura pode gastar sua ação para tentar se manter desperta, se recompor ou chacoalhar outro alvo afetado por Fadiga. Quando isso acontece, o alvo perde metade dos pontos de Fadiga acumulados, arredondando para baixo. Pontos de Fadiga desaparecem no fim da cena ou quando o alvo passa tempo suficiente fora dos efeitos de Somnos, conforme o narrador. Criaturas que não dormem, não se cansam ou são imunes a sono podem ter efeitos reduzidos ou alterados pelo narrador.",
+              "Ativa por 1 turno. Enquanto durar, ataques acertados por você acumulam 1 ponto de Fadiga no alvo.\nEFEITOS DA FADIGA\nPontos de Fadiga podem ser acumulados por habilidades de Somnos, mas não aplicam penalidades automaticamente enquanto estiverem dormentes. Os efeitos abaixo só são ativados enquanto Toque Letárgico estiver ativo, ou quando uma habilidade de Somnos disser explicitamente que ativa os pontos de Fadiga acumulados.\n• 2 pontos: o alvo sofre -1 em defesa.\n• 3 pontos: o alvo também sofre -1 em ataques.\n• 5 pontos: a penalidade de -1 em ataques se transforma em desvantagem em jogadas de ataque.\n• 7 pontos ou mais: o alvo sofre -3 adicionais em defesa, totalizando -4 em defesa, além da desvantagem em ataques.\n• 10 pontos: o alvo cai Inconsciente por 1 turno, sem teste. Depois disso, todos os pontos de Fadiga do alvo são removidos.\nCOMO A FADIGA DIMINUI\nUma criatura pode gastar sua ação para tentar se manter desperta, se recompor ou chacoalhar outro alvo afetado por Fadiga. Quando isso acontece, o alvo perde metade dos pontos de Fadiga acumulados, arredondando para baixo.\nPontos de Fadiga desaparecem no fim da cena ou quando o alvo passa tempo suficiente fora dos efeitos de Somnos, conforme o narrador.\nCriaturas que não dormem, não se cansam ou são imunes a sono podem ter efeitos reduzidos ou alterados pelo narrador.",
               "Ativa por 2 turnos. Enquanto durar, ataques acertados por você acumulam 1 ponto de Fadiga no alvo.",
               "Ativa por 3 turnos. Enquanto durar, ataques acertados por você acumulam 1 ponto de Fadiga no alvo. Uma vez por turno, ao acertar um ataque, pode aplicar 1 ponto de Fadiga extra."
             ],
@@ -72574,7 +72578,7 @@
             "origin": "historico",
             "mode": "fixo",
             "summary": "A esperança de Somnia não precisa vencer a cena inteira de uma vez. Ela aparece em partes pequenas: uma cura que chega a tempo, uma mão protegendo outra, uma imagem bonita no meio do horror, uma certeza teimosa de que ainda existe saída.",
-            "effect": "Sempre que você causar dano a um inimigo, curar ou buffar, proteger ou curar um aliado, conceder HP temporário ou recuperar sanidade, acumula 1 ponto de Esperança em campo.\nO máximo de pontos de Esperança em campo é 5 + 1 a cada 10 níveis. Uso de Esperança Você pode gastar pontos de Esperança para fortalecer resistências contra medo, pesadelo, desespero ou dano de sanidade. Para cada 1 ponto gasto, o alvo recebe +1 na rolagem, até o máximo de +5. Você pode gastar 2 pontos para curar +1d4 de HP ou sanidade sempre que curar um alvo. Você pode gastar 3 pontos para conceder vantagem a uma resistência contra efeitos de medo, pesadelo ou sanidade. Também pode gastar 3 pontos para impor desvantagem a uma resistência contra um efeito de medo, sonho ou sanidade causado por você mesmo. Você pode gastar 5 pontos para dobrar um dano de sanidade causado a um alvo. Algumas habilidades de Somnia podem ser influenciadas pela quantidade de Esperança em campo. Esperança desaparece ao final da cena. Caso você passe 1 turno sem causar dano, curar, proteger, buffar, conceder HP temporário ou recuperar sanidade, perde 1 ponto de Esperança em campo. ⚠️ Filhos de Somnia que usem magia podem aprender 2 cantrips e uma magia de primeiro círculo.",
+            "effect": "COMO ACUMULAR\nSempre que você fizer uma destas coisas, acumula 1 ponto de Esperança em campo.\n• Causar dano a um inimigo: +1 ponto.\n• Curar, buffar ou proteger um aliado: +1 ponto.\n• Conceder HP temporário: +1 ponto.\n• Recuperar sanidade: +1 ponto.\nMáximo em campo: 5 + 1 a cada 10 níveis. A Esperança desaparece ao final da cena. Caso você passe 1 turno sem causar dano, curar, proteger, buffar, conceder HP temporário ou recuperar sanidade, perde 1 ponto de Esperança em campo.\nGASTOS\n• 1 a 5 pontos: fortalece uma resistência contra medo, pesadelo, desespero ou dano de sanidade. Para cada 1 ponto gasto, o alvo recebe +1 na rolagem, até o máximo de +5.\n• 2 pontos: cura +1d4 de HP ou sanidade sempre que curar um alvo.\n• 3 pontos: concede vantagem a uma resistência contra efeitos de medo, pesadelo ou sanidade.\n• 3 pontos: impõe desvantagem a uma resistência contra um efeito de medo, sonho ou sanidade causado por você mesmo.\n• 5 pontos: dobra um dano de sanidade causado a um alvo.\nAlgumas habilidades de Somnia podem ser influenciadas pela quantidade de Esperança em campo.\nMAGIA\nFilhos de Somnia que usem magia podem aprender 2 cantrips e uma magia de primeiro círculo.",
             "polished": false
           },
           {
@@ -74203,7 +74207,7 @@
             "origin": "historico",
             "mode": "fixo",
             "summary": "Letum trabalha por repetição. Um golpe tira firmeza, outro rouba fôlego, outro encontra a parte que já estava cedendo. Depois de alguns acertos, o inimigo continua inteiro só por teimosia narrativa.",
-            "effect": "Quando acertar o mesmo alvo com um ataque ou habilidade por dois turnos seguidos, você acumula 1 marca de Ruína.\nCada marca de Ruína acumulada concede +1 de dano físico cumulativo aos seus ataques e habilidades físicas.\nAo acumular 5 marcas de Ruína, o seu próximo golpe causa o dobro de dano. Depois disso, todas as marcas são resetadas. Você pode ter no máximo 5 marcas de Ruína. As marcas pertencem a você, não ao alvo. As marcas desaparecem ao fim do combate ou da cena de tensão.",
+            "effect": "COMO ACUMULAR\n• Acertar o mesmo alvo com um ataque ou habilidade por dois turnos seguidos: +1 marca de Ruína.\nMáximo: 5 marcas. As marcas pertencem a você, não ao alvo, e desaparecem ao fim do combate ou da cena de tensão.\nEFEITOS\n• Cada marca: +1 de dano físico cumulativo aos seus ataques e habilidades físicas.\n• 5 marcas: o seu próximo golpe causa o dobro de dano. Depois disso, todas as marcas são resetadas.",
             "polished": false
           },
           {
@@ -77331,7 +77335,7 @@
             "origin": "revisada",
             "mode": "fixo",
             "summary": "Toda ação bem-sucedida alimenta o crepúsculo seu interno.",
-            "effect": "Recurso: ao causar dano, curar ou impor condição com uma habilidade, ganha 1 carga de Ciclo (máximo 4; 1 por habilidade). As cargas somem ao fim da cena.",
+            "effect": "COMO ACUMULAR\n• Causar dano, curar ou impor condição com uma habilidade: +1 carga de Ciclo.\n1 carga por habilidade. Máximo: 4. As cargas somem ao fim da cena.",
             "polished": false
           },
           {
@@ -79109,7 +79113,7 @@
             "origin": "nova",
             "mode": "fixo",
             "summary": "Furor era o nome romano para a loucura da batalha, aquilo que os poetas atribuíam a Bellona. Você não começa a luta no auge — chega lá.",
-            "effect": "No início de cada turno, se desde o turno anterior você causou dano corpo a corpo a uma criatura hostil ou sofreu dano de uma criatura hostil, ganha 1 Furor (máximo 3). Os dois primeiros acertos corpo a corpo de cada turno causam +1 de dano por ponto de Furor. Se uma rodada inteira passar sem nenhuma das duas coisas, perde todo o Furor. O Furor zera ao fim do combate. Dano causado a si mesma, por aliados ou por efeitos próprios nunca gera Furor. No máximo 1 ponto por rodada por esta passiva.",
+            "effect": "COMO ACUMULAR\nNo início de cada turno, ganha 1 Furor se, desde o turno anterior, aconteceu pelo menos uma destas coisas.\n• Você causou dano corpo a corpo a uma criatura hostil: +1 Furor.\n• Você sofreu dano de uma criatura hostil: +1 Furor.\nNo máximo 1 ponto por rodada por esta passiva. Máximo: 3. Dano causado a si mesma, por aliados ou por efeitos próprios nunca gera Furor.\nEFEITOS\n• Cada ponto: +1 de dano nos dois primeiros acertos corpo a corpo de cada turno.\nQUANDO ZERA\nSe uma rodada inteira passar sem nenhuma das duas coisas, perde todo o Furor. O Furor zera ao fim do combate.",
             "polished": false
           },
           {
@@ -80216,7 +80220,7 @@
             "origin": "nova",
             "mode": "fixo",
             "summary": "As quatro proles do Imperium carregam partes diferentes da mesma força: Potestas governa, Vis executa, Aemulatio supera e Victoria transforma o feito em triunfo. Na Teogonia, Nike, Kratos, Bia e Zelos são irmãos e acompanham Zeus; em Roma, Victoria, Potestas, Vis e Aemulatio herdam esse parentesco. Quando lutam juntas, uma impulsiona a outra.",
-            "effect": "Regra coletiva dos Alati (traço de origem: não ocupa espaço de passiva). Todo Alatus participa da barra, mesmo sozinho.\n• Barra: começa em 0, comporta 6 pontos e zera ao fim da cena.\n• Geração: cada personagem gera até 1 ponto por rodada pelo gatilho da própria prole. Quando duas proles diferentes têm sucesso contra a mesma ameaça na mesma rodada, a barra ganha 1 ponto conjunto (uma vez por rodada para o grupo). Só contam ações com risco real.\n• Gatilhos: Aemulatio — supera uma dificuldade em que já falhou nesta cena ou vence uma disputa contra o Rival. Potestas — um aliado cumpre uma ordem sua concedida por habilidade e tem sucesso na rolagem ligada a ela. Victoria — um aliado tem sucesso numa rolagem que uma habilidade sua beneficiou na rodada. Vis — derruba, agarra, desloca à força pelo menos 3 m ou rompe uma proteção de uma ameaça.\n• Gastos (uma vez por personagem por rodada, com autorização de quem recebe o efeito):\n– 1 ponto: +1d4 numa rolagem de d20 de um Alatus, declarado antes do resultado.\n– 2 pontos: fora do turno, +2 na Defesa de um aliado a até 10 m contra um ataque (+3 se for um Alatus).\n– 4 pontos, um efeito para cada prole — Aemulatio: depois de falhar num ataque, teste ou Resistência, usa o d20 natural de um aliado que acabou de vencer o mesmo desafio nesta rodada (com os próprios modificadores, sem crítico). Potestas: ao fim de qualquer turno, até dois aliados a até 10 m se movem até 3 m cada, e um deles usa Defender imediatamente. Victoria: quando um aliado a até 15 m erra por até 3 um ataque ou teste, o resultado vira sucesso simples. Vis: quando um aliado a até 6 m seria empurrado, derrubado ou agarrado, você se move até ele e impede esses efeitos daquela ação (o dano se mantém).\n– 6 pontos: Ascensão Coletiva (uma vez por cena): por 2 rodadas, os Alati presentes recebem +1 nas rolagens ligadas ao próprio domínio e cada um pode repetir uma rolagem falha.\n• Com mais de um participante, gastos de 4 ou 6 precisam do acordo do grupo. Gastos da barra não ativam uma H10 nem geram pontos. O Imperium não recupera HP, Sanidade nem Energia e não concede ações adicionais.",
+            "effect": "Regra coletiva dos Alati (traço de origem: não ocupa espaço de passiva). Todo Alatus participa da barra, mesmo sozinho. A barra começa em 0, comporta 6 pontos e zera ao fim da cena.\nCOMO ACUMULAR\n• (Aemulatio) Você supera uma dificuldade em que já falhou nesta cena ou vence uma disputa contra o Rival: +1 ponto.\n• (Potestas) Um aliado cumpre uma ordem sua concedida por habilidade e tem sucesso na rolagem ligada a ela: +1 ponto.\n• (Victoria) Um aliado tem sucesso numa rolagem que uma habilidade sua beneficiou na rodada: +1 ponto.\n• (Vis) Você derruba, agarra, desloca à força pelo menos 3 m ou rompe uma proteção de uma ameaça: +1 ponto.\n• Duas proles diferentes têm sucesso contra a mesma ameaça na mesma rodada (uma vez por rodada para o grupo): +1 ponto conjunto.\nCada personagem gera até 1 ponto por rodada pelo gatilho da própria prole. Só contam ações com risco real.\nGASTOS (uma vez por personagem por rodada, com autorização de quem recebe o efeito)\n• 1 ponto: +1d4 numa rolagem de d20 de um Alatus, declarado antes do resultado.\n• 2 pontos: fora do turno, +2 na Defesa de um aliado a até 10 m contra um ataque (+3 se for um Alatus).\n• 4 pontos (Aemulatio): depois de falhar num ataque, teste ou Resistência, você usa o d20 natural de um aliado que acabou de vencer o mesmo desafio nesta rodada (com os próprios modificadores, sem crítico).\n• 4 pontos (Potestas): ao fim de qualquer turno, até dois aliados a até 10 m se movem até 3 m cada, e um deles usa Defender imediatamente.\n• 4 pontos (Victoria): quando um aliado a até 15 m erra por até 3 um ataque ou teste, o resultado vira sucesso simples.\n• 4 pontos (Vis): quando um aliado a até 6 m seria empurrado, derrubado ou agarrado, você se move até ele e impede esses efeitos daquela ação (o dano se mantém).\n• 6 pontos: Ascensão Coletiva (uma vez por cena). Por 2 rodadas, os Alati presentes recebem +1 nas rolagens ligadas ao próprio domínio e cada um pode repetir uma rolagem falha.\nCom mais de um participante, gastos de 4 ou 6 precisam do acordo do grupo. Gastos da barra não ativam uma H10 nem geram pontos. O Imperium não recupera HP, Sanidade nem Energia e não concede ações adicionais.",
             "polished": false
           },
           {
@@ -80399,7 +80403,7 @@
             "mode": "tres",
             "summary": "Quanto mais Vis acerta, mais confortável o corpo fica dentro da violência.",
             "stakes": [
-              "1 ação. Por 3 turnos, ao causar dano físico, ganha 1 ponto de Frenesi (no máximo 1 por turno; máximo 2). Cada ponto concede +2 no dano físico, uma vez por turno. Os pontos desaparecem quando a habilidade termina. O bônus de dano vale uma vez por turno, mesmo com Ataque Extra.",
+              "1 ação. Dura 3 turnos.\nCOMO ACUMULAR\n• Causar dano físico: +1 ponto de Frenesi.\nNo máximo 1 por turno. Máximo: 2. Os pontos desaparecem quando a habilidade termina.\nEFEITOS\n• Cada ponto: +2 no dano físico, uma vez por turno, mesmo com Ataque Extra.",
               "Máximo de 3 pontos. Com 2 ou mais, também recebe +1 nos ataques.",
               "Ao alcançar 3 pontos, ignora as penalidades de Fatigado até o fim da habilidade."
             ],
@@ -81003,7 +81007,7 @@
             "origin": "nova",
             "mode": "fixo",
             "summary": "As quatro proles do Imperium carregam partes diferentes da mesma força: Potestas governa, Vis executa, Aemulatio supera e Victoria transforma o feito em triunfo. Na Teogonia, Nike, Kratos, Bia e Zelos são irmãos e acompanham Zeus; em Roma, Victoria, Potestas, Vis e Aemulatio herdam esse parentesco. Quando lutam juntas, uma impulsiona a outra.",
-            "effect": "Regra coletiva dos Alati (traço de origem: não ocupa espaço de passiva). Todo Alatus participa da barra, mesmo sozinho.\n• Barra: começa em 0, comporta 6 pontos e zera ao fim da cena.\n• Geração: cada personagem gera até 1 ponto por rodada pelo gatilho da própria prole. Quando duas proles diferentes têm sucesso contra a mesma ameaça na mesma rodada, a barra ganha 1 ponto conjunto (uma vez por rodada para o grupo). Só contam ações com risco real.\n• Gatilhos: Aemulatio — supera uma dificuldade em que já falhou nesta cena ou vence uma disputa contra o Rival. Potestas — um aliado cumpre uma ordem sua concedida por habilidade e tem sucesso na rolagem ligada a ela. Victoria — um aliado tem sucesso numa rolagem que uma habilidade sua beneficiou na rodada. Vis — derruba, agarra, desloca à força pelo menos 3 m ou rompe uma proteção de uma ameaça.\n• Gastos (uma vez por personagem por rodada, com autorização de quem recebe o efeito):\n– 1 ponto: +1d4 numa rolagem de d20 de um Alatus, declarado antes do resultado.\n– 2 pontos: fora do turno, +2 na Defesa de um aliado a até 10 m contra um ataque (+3 se for um Alatus).\n– 4 pontos, um efeito para cada prole — Aemulatio: depois de falhar num ataque, teste ou Resistência, usa o d20 natural de um aliado que acabou de vencer o mesmo desafio nesta rodada (com os próprios modificadores, sem crítico). Potestas: ao fim de qualquer turno, até dois aliados a até 10 m se movem até 3 m cada, e um deles usa Defender imediatamente. Victoria: quando um aliado a até 15 m erra por até 3 um ataque ou teste, o resultado vira sucesso simples. Vis: quando um aliado a até 6 m seria empurrado, derrubado ou agarrado, você se move até ele e impede esses efeitos daquela ação (o dano se mantém).\n– 6 pontos: Ascensão Coletiva (uma vez por cena): por 2 rodadas, os Alati presentes recebem +1 nas rolagens ligadas ao próprio domínio e cada um pode repetir uma rolagem falha.\n• Com mais de um participante, gastos de 4 ou 6 precisam do acordo do grupo. Gastos da barra não ativam uma H10 nem geram pontos. O Imperium não recupera HP, Sanidade nem Energia e não concede ações adicionais.",
+            "effect": "Regra coletiva dos Alati (traço de origem: não ocupa espaço de passiva). Todo Alatus participa da barra, mesmo sozinho. A barra começa em 0, comporta 6 pontos e zera ao fim da cena.\nCOMO ACUMULAR\n• (Aemulatio) Você supera uma dificuldade em que já falhou nesta cena ou vence uma disputa contra o Rival: +1 ponto.\n• (Potestas) Um aliado cumpre uma ordem sua concedida por habilidade e tem sucesso na rolagem ligada a ela: +1 ponto.\n• (Victoria) Um aliado tem sucesso numa rolagem que uma habilidade sua beneficiou na rodada: +1 ponto.\n• (Vis) Você derruba, agarra, desloca à força pelo menos 3 m ou rompe uma proteção de uma ameaça: +1 ponto.\n• Duas proles diferentes têm sucesso contra a mesma ameaça na mesma rodada (uma vez por rodada para o grupo): +1 ponto conjunto.\nCada personagem gera até 1 ponto por rodada pelo gatilho da própria prole. Só contam ações com risco real.\nGASTOS (uma vez por personagem por rodada, com autorização de quem recebe o efeito)\n• 1 ponto: +1d4 numa rolagem de d20 de um Alatus, declarado antes do resultado.\n• 2 pontos: fora do turno, +2 na Defesa de um aliado a até 10 m contra um ataque (+3 se for um Alatus).\n• 4 pontos (Aemulatio): depois de falhar num ataque, teste ou Resistência, você usa o d20 natural de um aliado que acabou de vencer o mesmo desafio nesta rodada (com os próprios modificadores, sem crítico).\n• 4 pontos (Potestas): ao fim de qualquer turno, até dois aliados a até 10 m se movem até 3 m cada, e um deles usa Defender imediatamente.\n• 4 pontos (Victoria): quando um aliado a até 15 m erra por até 3 um ataque ou teste, o resultado vira sucesso simples.\n• 4 pontos (Vis): quando um aliado a até 6 m seria empurrado, derrubado ou agarrado, você se move até ele e impede esses efeitos daquela ação (o dano se mantém).\n• 6 pontos: Ascensão Coletiva (uma vez por cena). Por 2 rodadas, os Alati presentes recebem +1 nas rolagens ligadas ao próprio domínio e cada um pode repetir uma rolagem falha.\nCom mais de um participante, gastos de 4 ou 6 precisam do acordo do grupo. Gastos da barra não ativam uma H10 nem geram pontos. O Imperium não recupera HP, Sanidade nem Energia e não concede ações adicionais.",
             "polished": false
           },
           {
@@ -81073,7 +81077,7 @@
             "origin": "nova",
             "mode": "fixo",
             "summary": "Cada sucesso faz o próximo parecer mais próximo.",
-            "effect": "1 ação. Por 3 turnos, ao acertar um ataque (uma vez por turno), ganha 1 Momentum (máximo 3). Cada ponto concede +2 no dano do primeiro acerto de cada turno. Com 3 pontos, pode gastar todos para ter vantagem em um ataque. Pontos somem ao fim da habilidade. Não aumenta com Ataque Extra: o bônus vale uma vez por turno.",
+            "effect": "1 ação. Dura 3 turnos.\nCOMO ACUMULAR\n• Acertar um ataque (uma vez por turno): +1 Momentum.\nMáximo: 3. Os pontos somem ao fim da habilidade.\nEFEITOS\n• Cada ponto: +2 no dano do primeiro acerto de cada turno. Não aumenta com Ataque Extra: o bônus vale uma vez por turno.\n• 3 pontos: pode gastar todos para ter vantagem em um ataque.",
             "polished": false
           },
           {
@@ -81737,7 +81741,7 @@
             "origin": "nova",
             "mode": "fixo",
             "summary": "As quatro proles do Imperium carregam partes diferentes da mesma força: Potestas governa, Vis executa, Aemulatio supera e Victoria transforma o feito em triunfo. Na Teogonia, Nike, Kratos, Bia e Zelos são irmãos e acompanham Zeus; em Roma, Victoria, Potestas, Vis e Aemulatio herdam esse parentesco. Quando lutam juntas, uma impulsiona a outra.",
-            "effect": "Regra coletiva dos Alati (traço de origem: não ocupa espaço de passiva). Todo Alatus participa da barra, mesmo sozinho.\n• Barra: começa em 0, comporta 6 pontos e zera ao fim da cena.\n• Geração: cada personagem gera até 1 ponto por rodada pelo gatilho da própria prole. Quando duas proles diferentes têm sucesso contra a mesma ameaça na mesma rodada, a barra ganha 1 ponto conjunto (uma vez por rodada para o grupo). Só contam ações com risco real.\n• Gatilhos: Aemulatio — supera uma dificuldade em que já falhou nesta cena ou vence uma disputa contra o Rival. Potestas — um aliado cumpre uma ordem sua concedida por habilidade e tem sucesso na rolagem ligada a ela. Victoria — um aliado tem sucesso numa rolagem que uma habilidade sua beneficiou na rodada. Vis — derruba, agarra, desloca à força pelo menos 3 m ou rompe uma proteção de uma ameaça.\n• Gastos (uma vez por personagem por rodada, com autorização de quem recebe o efeito):\n– 1 ponto: +1d4 numa rolagem de d20 de um Alatus, declarado antes do resultado.\n– 2 pontos: fora do turno, +2 na Defesa de um aliado a até 10 m contra um ataque (+3 se for um Alatus).\n– 4 pontos, um efeito para cada prole — Aemulatio: depois de falhar num ataque, teste ou Resistência, usa o d20 natural de um aliado que acabou de vencer o mesmo desafio nesta rodada (com os próprios modificadores, sem crítico). Potestas: ao fim de qualquer turno, até dois aliados a até 10 m se movem até 3 m cada, e um deles usa Defender imediatamente. Victoria: quando um aliado a até 15 m erra por até 3 um ataque ou teste, o resultado vira sucesso simples. Vis: quando um aliado a até 6 m seria empurrado, derrubado ou agarrado, você se move até ele e impede esses efeitos daquela ação (o dano se mantém).\n– 6 pontos: Ascensão Coletiva (uma vez por cena): por 2 rodadas, os Alati presentes recebem +1 nas rolagens ligadas ao próprio domínio e cada um pode repetir uma rolagem falha.\n• Com mais de um participante, gastos de 4 ou 6 precisam do acordo do grupo. Gastos da barra não ativam uma H10 nem geram pontos. O Imperium não recupera HP, Sanidade nem Energia e não concede ações adicionais.",
+            "effect": "Regra coletiva dos Alati (traço de origem: não ocupa espaço de passiva). Todo Alatus participa da barra, mesmo sozinho. A barra começa em 0, comporta 6 pontos e zera ao fim da cena.\nCOMO ACUMULAR\n• (Aemulatio) Você supera uma dificuldade em que já falhou nesta cena ou vence uma disputa contra o Rival: +1 ponto.\n• (Potestas) Um aliado cumpre uma ordem sua concedida por habilidade e tem sucesso na rolagem ligada a ela: +1 ponto.\n• (Victoria) Um aliado tem sucesso numa rolagem que uma habilidade sua beneficiou na rodada: +1 ponto.\n• (Vis) Você derruba, agarra, desloca à força pelo menos 3 m ou rompe uma proteção de uma ameaça: +1 ponto.\n• Duas proles diferentes têm sucesso contra a mesma ameaça na mesma rodada (uma vez por rodada para o grupo): +1 ponto conjunto.\nCada personagem gera até 1 ponto por rodada pelo gatilho da própria prole. Só contam ações com risco real.\nGASTOS (uma vez por personagem por rodada, com autorização de quem recebe o efeito)\n• 1 ponto: +1d4 numa rolagem de d20 de um Alatus, declarado antes do resultado.\n• 2 pontos: fora do turno, +2 na Defesa de um aliado a até 10 m contra um ataque (+3 se for um Alatus).\n• 4 pontos (Aemulatio): depois de falhar num ataque, teste ou Resistência, você usa o d20 natural de um aliado que acabou de vencer o mesmo desafio nesta rodada (com os próprios modificadores, sem crítico).\n• 4 pontos (Potestas): ao fim de qualquer turno, até dois aliados a até 10 m se movem até 3 m cada, e um deles usa Defender imediatamente.\n• 4 pontos (Victoria): quando um aliado a até 15 m erra por até 3 um ataque ou teste, o resultado vira sucesso simples.\n• 4 pontos (Vis): quando um aliado a até 6 m seria empurrado, derrubado ou agarrado, você se move até ele e impede esses efeitos daquela ação (o dano se mantém).\n• 6 pontos: Ascensão Coletiva (uma vez por cena). Por 2 rodadas, os Alati presentes recebem +1 nas rolagens ligadas ao próprio domínio e cada um pode repetir uma rolagem falha.\nCom mais de um participante, gastos de 4 ou 6 precisam do acordo do grupo. Gastos da barra não ativam uma H10 nem geram pontos. O Imperium não recupera HP, Sanidade nem Energia e não concede ações adicionais.",
             "polished": false
           },
           {
@@ -82398,7 +82402,7 @@
             "origin": "nova",
             "mode": "fixo",
             "summary": "A autoridade cresce conforme as decisões moldam o rumo da cena.",
-            "effect": "Quando um aliado cumpre uma ordem sua em combate, você ganha 1 Ponto de Potestas (máximo de 3; no máximo 1 por rodada). Gastos: 1 ponto dá +1 na CD da sua próxima habilidade de voz; 2 pontos fazem uma ordem afetar um aliado adicional; 3 pontos fazem o alvo de uma habilidade de voz repetir a Resistência com desvantagem ao fim do turno. Os pontos somem ao fim da cena.",
+            "effect": "COMO ACUMULAR\n• Um aliado cumpre uma ordem sua em combate: +1 Ponto de Potestas.\nNo máximo 1 por rodada. Máximo: 3. Os pontos somem ao fim da cena.\nGASTOS\n• 1 ponto: +1 na CD da sua próxima habilidade de voz.\n• 2 pontos: uma ordem afeta um aliado adicional.\n• 3 pontos: o alvo de uma habilidade de voz repete a Resistência com desvantagem ao fim do turno.",
             "polished": false
           },
           {
@@ -82465,7 +82469,7 @@
             "origin": "nova",
             "mode": "fixo",
             "summary": "As quatro proles do Imperium carregam partes diferentes da mesma força: Potestas governa, Vis executa, Aemulatio supera e Victoria transforma o feito em triunfo. Quando lutam juntas, uma impulsiona a outra.",
-            "effect": "Regra coletiva dos Alati (traço de origem: não ocupa espaço de passiva). Todo Alatus participa da barra, mesmo sozinho.\n• Barra: começa em 0, comporta 6 pontos e zera ao fim da cena.\n• Geração: cada personagem gera até 1 ponto por rodada pelo gatilho da própria prole. Quando duas proles diferentes têm sucesso contra a mesma ameaça na mesma rodada, a barra ganha 1 ponto conjunto (uma vez por rodada para o grupo). Só contam ações com risco real.\n• Gatilhos: Aemulatio — supera uma dificuldade em que já falhou nesta cena ou vence uma disputa contra o Rival. Potestas — um aliado cumpre uma ordem sua concedida por habilidade e tem sucesso na rolagem ligada a ela. Victoria — um aliado tem sucesso numa rolagem que uma habilidade sua beneficiou na rodada. Vis — derruba, agarra, desloca à força pelo menos 3 m ou rompe uma proteção de uma ameaça.\n• Gastos (uma vez por personagem por rodada, com autorização de quem recebe o efeito):\n– 1 ponto: +1d4 numa rolagem de d20 de um Alatus, declarado antes do resultado.\n– 2 pontos: fora do turno, +2 na Defesa de um aliado a até 10 m contra um ataque (+3 se for um Alatus).\n– 4 pontos, um efeito para cada prole — Aemulatio: depois de falhar num ataque, teste ou Resistência, usa o d20 natural de um aliado que acabou de vencer o mesmo desafio nesta rodada (com os próprios modificadores, sem crítico). Potestas: ao fim de qualquer turno, até dois aliados a até 10 m se movem até 3 m cada, e um deles usa Defender imediatamente. Victoria: quando um aliado a até 15 m erra por até 3 um ataque ou teste, o resultado vira sucesso simples. Vis: quando um aliado a até 6 m seria empurrado, derrubado ou agarrado, você se move até ele e impede esses efeitos daquela ação (o dano se mantém).\n– 6 pontos: Ascensão Coletiva (uma vez por cena): por 2 rodadas, os Alati presentes recebem +1 nas rolagens ligadas ao próprio domínio e cada um pode repetir uma rolagem falha.\n• Com mais de um participante, gastos de 4 ou 6 precisam do acordo do grupo. Gastos da barra não ativam uma H10 nem geram pontos. O Imperium não recupera HP, Sanidade nem Energia e não concede ações adicionais.",
+            "effect": "Regra coletiva dos Alati (traço de origem: não ocupa espaço de passiva). Todo Alatus participa da barra, mesmo sozinho. A barra começa em 0, comporta 6 pontos e zera ao fim da cena.\nCOMO ACUMULAR\n• (Aemulatio) Você supera uma dificuldade em que já falhou nesta cena ou vence uma disputa contra o Rival: +1 ponto.\n• (Potestas) Um aliado cumpre uma ordem sua concedida por habilidade e tem sucesso na rolagem ligada a ela: +1 ponto.\n• (Victoria) Um aliado tem sucesso numa rolagem que uma habilidade sua beneficiou na rodada: +1 ponto.\n• (Vis) Você derruba, agarra, desloca à força pelo menos 3 m ou rompe uma proteção de uma ameaça: +1 ponto.\n• Duas proles diferentes têm sucesso contra a mesma ameaça na mesma rodada (uma vez por rodada para o grupo): +1 ponto conjunto.\nCada personagem gera até 1 ponto por rodada pelo gatilho da própria prole. Só contam ações com risco real.\nGASTOS (uma vez por personagem por rodada, com autorização de quem recebe o efeito)\n• 1 ponto: +1d4 numa rolagem de d20 de um Alatus, declarado antes do resultado.\n• 2 pontos: fora do turno, +2 na Defesa de um aliado a até 10 m contra um ataque (+3 se for um Alatus).\n• 4 pontos (Aemulatio): depois de falhar num ataque, teste ou Resistência, você usa o d20 natural de um aliado que acabou de vencer o mesmo desafio nesta rodada (com os próprios modificadores, sem crítico).\n• 4 pontos (Potestas): ao fim de qualquer turno, até dois aliados a até 10 m se movem até 3 m cada, e um deles usa Defender imediatamente.\n• 4 pontos (Victoria): quando um aliado a até 15 m erra por até 3 um ataque ou teste, o resultado vira sucesso simples.\n• 4 pontos (Vis): quando um aliado a até 6 m seria empurrado, derrubado ou agarrado, você se move até ele e impede esses efeitos daquela ação (o dano se mantém).\n• 6 pontos: Ascensão Coletiva (uma vez por cena). Por 2 rodadas, os Alati presentes recebem +1 nas rolagens ligadas ao próprio domínio e cada um pode repetir uma rolagem falha.\nCom mais de um participante, gastos de 4 ou 6 precisam do acordo do grupo. Gastos da barra não ativam uma H10 nem geram pontos. O Imperium não recupera HP, Sanidade nem Energia e não concede ações adicionais.",
             "polished": false
           },
           {
@@ -87774,8 +87778,8 @@
             "domain": "susto",
             "origin": "revisada",
             "mode": "fixo",
-            "summary": "Medo alheio vira combustível. Você ganha 1 ponto de Pavor quando inimigo próximo:",
-            "effect": "Recurso: Pavor, máximo 5. Você ganha 1 Pavor quando uma criatura fica Abalada ou Apavorada por um efeito seu (até 2 por rodada). Some ao fim da cena. Gastos, uma vez por turno: 1 Pavor — o seu próximo acerto contra uma criatura Abalada ou Apavorada causa +1d4 de dano psíquico; 2 Pavor — a próxima Resistência de uma criatura contra um efeito de medo seu é feita com desvantagem; 3 Pavor — uma criatura Apavorada por você a até 15 m fica com deslocamento 0 até o fim do próximo turno dela.",
+            "summary": "Medo alheio vira combustível.",
+            "effect": "COMO ACUMULAR\n• Uma criatura fica Abalada ou Apavorada por um efeito seu: +1 Pavor.\nAté 2 por rodada. Máximo: 5. Some ao fim da cena.\nGASTOS (uma vez por turno)\n• 1 Pavor: o seu próximo acerto contra uma criatura Abalada ou Apavorada causa +1d4 de dano psíquico.\n• 2 Pavor: a próxima Resistência de uma criatura contra um efeito de medo seu é feita com desvantagem.\n• 3 Pavor: uma criatura Apavorada por você a até 15 m fica com deslocamento 0 até o fim do próximo turno dela.",
             "polished": false
           },
           {
@@ -90905,7 +90909,7 @@
             "origin": "revisada",
             "mode": "fixo",
             "summary": "Você escolhe quem invejar, e ver essa pessoa prosperar é quase ofensivo. Cada vez que ela se dá bem, o rancor cresce um pouco mais.",
-            "effect": "No início de uma cena, escolha 1 criatura visível como seu Objeto da Inveja (só um por vez; pode trocar 1 vez por cena, ou na hora se o anterior cair a 0 HP, sair da cena ou ficar inacessível). Recurso: você acumula Ressentimento (máximo 3, 1 por rodada) quando sofre dano ou quando o Objeto da Inveja recebe cura, buff ou vantagem, tira um 20 natural ou se destaca de forma clara. Os pontos somem ao trocar de Objeto ou ao fim da cena. Algumas habilidades gastam Ressentimento.",
+            "effect": "No início de uma cena, escolha 1 criatura visível como seu Objeto da Inveja (só um por vez; pode trocar 1 vez por cena, ou na hora se o anterior cair a 0 HP, sair da cena ou ficar inacessível).\nCOMO ACUMULAR\n• Você sofre dano: +1 Ressentimento.\n• O Objeto da Inveja recebe cura, buff ou vantagem, tira um 20 natural ou se destaca de forma clara: +1 Ressentimento.\nNo máximo 1 por rodada. Máximo: 3. Os pontos somem ao trocar de Objeto ou ao fim da cena. Algumas habilidades gastam Ressentimento.",
             "polished": false
           },
           {
@@ -99523,7 +99527,7 @@
             "origin": "historico",
             "mode": "fixo",
             "summary": "A eletricidade divina nunca desaparece completamente depois de ser manifestada. Parte dela fica no corpo da cria de Tempestas, acumulando como uma tempestade que ainda não achou onde cair.",
-            "effect": "Ganha 1 Carga de Tempesta ao causar dano com uma habilidade de Tempestas ou ao sofrer dano elétrico; ao causar dano, pode sofrer 2 de dano para ganhar mais 1. Máximo de 3 Cargas por rodada. Guarda até 5 Cargas (+1 a cada 10 níveis) até gastá-las ou até o fim da cena.",
+            "effect": "COMO ACUMULAR\n• Causar dano com uma habilidade de Tempestas: +1 Carga.\n• Sofrer dano elétrico: +1 Carga.\n• Ao causar dano, escolher sofrer 2 de dano: +1 Carga adicional.\nMáximo de 3 Cargas por rodada. Guarda até 5 Cargas (+1 a cada 10 níveis) até gastá-las ou até o fim da cena.",
             "polished": false
           },
           {
@@ -100276,7 +100280,7 @@
             "origin": "historico",
             "mode": "fixo",
             "summary": "Cloacina não desperdiça sujeira. Tudo que é retirado, drenado, lavado ou expulso pode virar recurso nas mãos certas. É nojento? Sim. É útil? Também. Roma não foi feita só de mármore.",
-            "effect": "Acúmulo\n• Remover uma condição negativa de uma criatura: +1 carga de Purificação.\n• Remover veneno, doença, corrupção, maldição menor ou contaminação sobrenatural: +1 carga de Purificação.\n• Drenar uma área contaminada, gás, fumaça, fogo, lodo, veneno, sangue, secreção ou efeito persistente nocivo: +1 carga de Purificação.\n• Remover um efeito mágico forte ou uma condição de risco real em combate: +2 cargas de Purificação, a critério do narrador.\nLimites\nVocê só pode ganhar até 2 cargas de Purificação por rodada.\nO máximo de cargas de Purificação é 5 + 1 a cada 10 níveis.\nAs cargas desaparecem ao final da cena ou após 2 rodadas sem purificar, drenar, remover efeito nocivo ou lidar com contaminação real.\nAlgumas habilidades de Cloacina podem consumir cargas de Purificação para aumentar dano, cura, redução, alcance, área ou dificuldade de resistência.",
+            "effect": "COMO ACUMULAR\n• Remover uma condição negativa de uma criatura: +1 carga.\n• Remover veneno, doença, corrupção, maldição menor ou contaminação sobrenatural: +1 carga.\n• Drenar uma área contaminada, gás, fumaça, fogo, lodo, veneno, sangue, secreção ou efeito persistente nocivo: +1 carga.\n• Remover um efeito mágico forte ou uma condição de risco real em combate, a critério do narrador: +2 cargas.\nAté 2 cargas de Purificação por rodada. Máximo: 5 + 1 a cada 10 níveis. As cargas desaparecem ao final da cena ou após 2 rodadas sem purificar, drenar, remover efeito nocivo ou lidar com contaminação real.\nGASTOS\nAlgumas habilidades de Cloacina podem consumir cargas de Purificação para aumentar dano, cura, redução, alcance, área ou dificuldade de resistência.",
             "polished": false
           },
           {
@@ -100884,5 +100888,95 @@
       }
     ]
   },
-  "generatedAt": "2026-12-31T13:17:16.097Z"
+  "characterAbilities": {
+    "schemaVersion": 1,
+    "updatedAt": "2026-12-31",
+    "title": "Habilidades autorais dos personagens",
+    "rules": {
+      "milestones": [
+        50,
+        100
+      ],
+      "scope": "Cada habilidade pertence a um só personagem (nome + deus). Não entra no kit do deus, na árvore de escolhas nem no legado.",
+      "extraSlot": "Não ocupa vaga: a ativa autoral de um espaço convive com a habilidade do kit naquele mesmo espaço, e a passiva autoral não conta no limite de passivas.",
+      "locked": "Não pode ser trocada pelo jogador."
+    },
+    "effectTypes": {
+      "defense": "Bônus fixo e permanente na Defesa, somado pela ficha."
+    },
+    "abilities": [
+      {
+        "id": "praesidium-monstruosum-romae",
+        "name": "Praesidium Monstruosum Romae",
+        "character": {
+          "name": "Athanasia \"Athy\" Sirena Callistrate",
+          "aliases": [
+            "Athanasia Sirena Callistrate",
+            "Athanasia Callistrate"
+          ],
+          "godId": "cimopoleia"
+        },
+        "milestone": 50,
+        "level": 50,
+        "kind": "passive",
+        "summary": "A natureza monstruosa de Athanasia se manifesta através de escamas cada vez mais resistentes, fortalecidas por sua dedicação à proteção de Roma e de seus aliados.",
+        "effect": "Recebe permanentemente +2 na Defesa.",
+        "effects": [
+          {
+            "type": "defense",
+            "value": 2
+          }
+        ]
+      },
+      {
+        "id": "da-capo",
+        "name": "Da Capo",
+        "character": {
+          "name": "Evan Whitaker",
+          "aliases": [],
+          "godId": "febo"
+        },
+        "milestone": 50,
+        "level": 50,
+        "kind": "active",
+        "slot": 8,
+        "cost": 105,
+        "action": "Reação",
+        "summary": "Na música, Da Capo é uma marcação italiana que quer dizer \"do início\". Ela aparece no fim de uma partitura e manda quem toca voltar ao começo e tocar tudo de novo. Para a maioria dos músicos, é só uma instrução. Para Evan, virou uma forma de enxergar o mundo.",
+        "stakes": [
+          "Fora do turno, quando uma criatura visível a até 30 metros de Evan terminar seu turno, ele pode declarar que sua última ação não passou de uma visão. Todas as consequências diretas daquela ação são desfeitas, incluindo dano, condições, deslocamento e Energia gasta. A criatura deverá realizar novamente a ação, com novas rolagens. Evan fica Cego até o fim de seu próximo turno.",
+          "Antes que a ação seja refeita, cada aliado a até 15 metros de Evan pode se deslocar até metade de seu deslocamento, sem provocar ataques de oportunidade. Caso as circunstâncias tenham mudado, o narrador poderá alterar a ação da criatura.",
+          "Evan pode desfazer o turno inteiro da criatura, mantendo o reposicionamento dos aliados. Caso a criatura repita uma ação prevista na visão, Evan e seus aliados recebem +1d4 na Defesa ou nas Resistências contra aquela ação. O bônus não se aplica a ações diferentes das realizadas no turno original."
+        ],
+        "effect": "⚠️ Habilidade limitada a uma utilização por cena.\nA habilidade não pode desfazer outro Da Capo, alterar o resultado de testes contra a morte ou ser utilizada enquanto Evan estiver Cego, Atordoado ou Inconsciente.",
+        "usage": {
+          "max": 1,
+          "period": "cena"
+        }
+      },
+      {
+        "id": "sunflower-shield",
+        "name": "Sunflower Shield",
+        "character": {
+          "name": "Kenneth Carandini",
+          "aliases": [],
+          "godId": "febo"
+        },
+        "milestone": 50,
+        "level": 50,
+        "kind": "active",
+        "slot": 7,
+        "cost": 90,
+        "action": "1 ação",
+        "summary": "Kenneth manifesta uma barreira solar translúcida, adornada por girassóis que florescem ao absorver impactos.",
+        "stakes": [
+          "Ao ativar a habilidade, escolha uma das seguintes manifestações:\n• Escudo Solar: até dois aliados a até 15 metros recebem um escudo capaz de absorver, individualmente, um total de 2d8 + Carisma de dano. Dura dois turnos ou até que sua capacidade de absorção seja consumida.\n• Barreira Solar: manifesta uma barreira linear ou circular em uma área média a até 15 metros, impedindo a passagem física de criaturas. Possui 14 de Defesa e 40 HP, permanecendo por dois turnos ou até ser destruída.",
+          "A capacidade de absorção dos escudos aumenta para 3d8 + Carisma, enquanto a barreira passa a possuir 55 HP.",
+          "Os escudos podem proteger até três aliados, enquanto a barreira física passa a durar três turnos."
+        ],
+        "effect": "As duas manifestações não podem permanecer ativas simultaneamente."
+      }
+    ]
+  },
+  "generatedAt": "2027-01-01T13:48:21.784Z"
 }
