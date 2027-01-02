@@ -1054,7 +1054,6 @@ window.NOCTES_ROMANAE = {
       pesquisa: 'Carolina Pereira',
       tags: ['Cultura & sociedade', 'Religião & culto'],
       resumo: 'Uma Roma que desconfiava de dança tinha, no coração do seu calendário religioso, um colégio de sacerdotes que dançava em público, armado, todos os anos.',
-      imagem: { src: 'assets/principia/noctes/salios.webp', alt: 'Escudo redondo com dois recortes na borda e uma espada apoiada sobre ele', foco: '50% 42%' },
       html: `
 <p>Pensa numa Roma que desconfiava de dança – e mesmo assim tinha, no coração do seu calendário religioso, um colégio de sacerdotes que dançava em público, armado, todos os anos. Esse é o paradoxo dos Sálios (do latim <em>salire</em>, “saltar”). Eles são a melhor porta de entrada para entender como Roma via a dança: nunca como arte ou lazer, mas como coisa séria, cívica e perigosa.</p>
 <h2>Quem eram</h2>
