@@ -129,7 +129,7 @@
       f.querySelectorAll('h2').forEach((h, i) => { const n = document.createElement('h3'); n.id = `${e.id}-${i + 1}`; n.append(...h.childNodes); h.replaceWith(n); });
       const fontes = (e.fontes || []).map(g => `<div><h4>${esc(g.grupo)}</h4><ul>${g.itens.map(([t, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a></li>`).join('')}</ul></div>`).join('');
       return `<section class="section searchable nx" id="${esc(e.id)}" data-title="${esc(e.titulo)}"><div class="section-head"><div><small>${esc(e.assunto)}</small><h2>${esc(e.titulo)}</h2></div></div>
-${e.subtitulo ? `<p class="nx-sub">${esc(e.subtitulo)}</p>` : ''}<p class="nx-meta"><span>${e.curto ? 'Nota' : 'Pesquisa'} de <b>${esc(e.pesquisa)}</b></span>${e.curto ? '' : ` <span>${minutos} min de leitura</span>`}</p>
+${e.subtitulo ? `<p class="nx-sub">${esc(e.subtitulo)}</p>` : ''}<p class="nx-meta">${e.pesquisa ? `<span>${e.curto ? 'Nota' : 'Pesquisa'} de <b>${esc(e.pesquisa)}</b></span>` : ''}${e.curto ? '' : ` <span>${minutos} min de leitura</span>`}</p>
 <div class="nx-texto${e.curto ? ' is-nota' : ''}">${html([...f.childNodes])}</div>${fontes ? `<div class="nx-fontes"><h3 id="${esc(e.id)}-fontes">Fontes</h3><div>${fontes}</div></div>` : ''}</section>`;
     }).join('\n');
   }
