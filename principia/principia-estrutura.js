@@ -408,6 +408,8 @@
         });
       }
     }
+    // Noctes Romanae: cada pesquisa da comunidade também aparece na busca do Guia.
+    for (const e of window.NOCTES_ROMANAE?.estudos || []) out.push({ page: 'noctes', rotulo: 'Noctes Romanae', anchor: e.id, deity: null, title: e.titulo, text: [e.subtitulo, `Pesquisa de ${e.pesquisa}.`, e.texto].filter(Boolean).join(' ').slice(0, 12000) });
     // Kits e habilidades continuam com os registros do Core (já apontam para a aba Deuses).
     return out.concat(kits.map(x => Object.assign({}, x, { text: String(x.text || '').replace(/\bCD\b/g, 'DT') })));
   }

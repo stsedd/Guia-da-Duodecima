@@ -511,12 +511,13 @@
   }
   function paintSearch(limited,tokens,notice){
     results._items=limited;activeSearchIndex=-1;const rawQuery=tokens.join(' ');
-    results.innerHTML=(notice&&limited.length?`<p class="search-notice">${escapeHtml(notice)}</p>`:'')+(limited.length?limited.map((x,i)=>`<button class="search-result" role="option" aria-selected="false" data-result="${i}"><small>${escapeHtml(pages[x.page]?.title||x.page)}</small><b>${highlightSimple(x.title,rawQuery)}</b><span>${highlightSimple(searchSnippet(x,tokens),rawQuery)}</span></button>`).join(''):'<div class="search-empty">Nada encontrado. Tente uma palavra só, como “descanso” ou “crítico”.</div>');
+    results.innerHTML=(notice&&limited.length?`<p class="search-notice">${escapeHtml(notice)}</p>`:'')+(limited.length?limited.map((x,i)=>`<button class="search-result" role="option" aria-selected="false" data-result="${i}"><small>${escapeHtml(x.rotulo||pages[x.page]?.title||x.page)}</small><b>${highlightSimple(x.title,rawQuery)}</b><span>${highlightSimple(searchSnippet(x,tokens),rawQuery)}</span></button>`).join(''):'<div class="search-empty">Nada encontrado. Tente uma palavra só, como “descanso” ou “crítico”.</div>');
     results.hidden=false;search.setAttribute('aria-expanded','true');
   }
   function openSearchResult(index){
     const item=results._items?.[index];if(!item)return;
     closeSearch();search.value='';
+    if(item.page==='noctes'&&window.NoctesRomanae){document.querySelector('#osSpot.is-open')&&search.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));window.NoctesRomanae.abrir(item.anchor);return;}
     const initialAnchor=item.deity||item.anchor||null;
     showPage(item.page,initialAnchor,{historyMode:'push'});
     if(item.deity&&item.anchor&&item.anchor!==item.deity){requestAnimationFrame(()=>setTimeout(()=>navigateAnchor(item.anchor,{historyMode:'replace',behavior:'smooth'}),80));}
