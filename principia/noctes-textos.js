@@ -5,7 +5,7 @@
      titulo, subtitulo (opcional), pesquisa (nome do personagem; vazio = sem crédito por enquanto), tags (uma ou mais de TAGS,
                as mesmas do fórum; o filtro mostra só as que já têm pesquisa);
      resumo    o que aparece na lista do começo, quando há mais de uma pesquisa;
-     imagem    opcional, guardada para a lista; as figuras do texto vão no html (<figure class="nx-fig">);
+     imagem    miniatura da lista: nome do arquivo em assets/principia/noctes/mini/ (webp, 264×352), sem a extensão; sem ela fica só o número;
      curto     true = nota curta, sem tempo de leitura;
      html      o texto. Cada <h2> vira um subtítulo da pesquisa. Figuras: nx-fig (ao lado do
                texto), nx-fig nx-fig--larga (largura toda) e várias dentro de <div class="nx-figs"> (ou nx-figs--3);
@@ -15,6 +15,7 @@ window.NOCTES_ROMANAE = {
   estudos: [
     {
       id: 'somnia-et-umbrae',
+      imagem: 'somnia-et-umbrae',
       titulo: 'Somnia et umbrae',
       subtitulo: 'Sobre os sonhos, as visões e aqueles que atravessam o sono',
       pesquisa: 'Monalisa di Castelli',
@@ -62,6 +63,7 @@ window.NOCTES_ROMANAE = {
     },
     {
       id: 'de-magia',
+      imagem: 'de-magia',
       titulo: 'De magia et incantamentis',
       subtitulo: 'Sobre a magia, os encantamentos, as práticas de proteção e os conhecimentos ocultos na Roma Antiga',
       pesquisa: 'Monalisa di Castelli',
@@ -214,6 +216,7 @@ window.NOCTES_ROMANAE = {
     },
     {
       id: 'roma-e-o-xixi',
+      imagem: 'roma-e-o-xixi',
       titulo: 'Roma e o xixi',
       subtitulo: 'Sobre o ouro líquido do Império Romano (e, em alguns momentos, de outros povos também)',
       pesquisa: 'Kalev Chazak Ha-Cohen',
@@ -257,6 +260,7 @@ window.NOCTES_ROMANAE = {
     },
     {
       id: 'summus-imperator',
+      imagem: 'summus-imperator',
       titulo: 'Summus Imperator',
       subtitulo: 'O comandante ideal, segundo Cícero',
       pesquisa: 'Sebastien Imperione',
@@ -288,6 +292,7 @@ window.NOCTES_ROMANAE = {
     },
     {
       id: 'luto-romano',
+      imagem: 'luto-romano',
       titulo: 'Luto Romano',
       subtitulo: 'Da casa fechada ao túmulo, e o que mudava quando o morto era um legionário',
       pesquisa: 'Miwa Ruriko',
@@ -317,6 +322,7 @@ window.NOCTES_ROMANAE = {
     },
     {
       id: 'necromancia',
+      imagem: 'necromancia',
       titulo: 'Necromancia',
       subtitulo: 'Sobre aqueles que chamavam os mortos de volta e aquilo que os antigos registraram sobre eles',
       pesquisa: 'Monalisa di Castelli',
@@ -417,6 +423,7 @@ window.NOCTES_ROMANAE = {
     },
     {
       id: 'literatura-romana',
+      imagem: 'literatura-romana',
       titulo: 'Literatura romana e sociedade',
       subtitulo: 'Origem, influências, obras e legado da escrita romana',
       pesquisa: 'Felicity Delyon Leclerc',
@@ -455,6 +462,7 @@ window.NOCTES_ROMANAE = {
     },
     {
       id: 'mors-memoria-maiores',
+      imagem: 'mors-memoria-maiores',
       titulo: 'Mors, memoria et maiores',
       subtitulo: 'Sobre a morte, os deuses manes e aquilo que os vivos devem aos mortos',
       pesquisa: 'Monalisa di Castelli',
@@ -578,6 +586,7 @@ window.NOCTES_ROMANAE = {
     },
     {
       id: 'batalha-de-becula',
+      imagem: 'batalha-de-becula',
       titulo: 'Batalha de Bécula',
       subtitulo: 'Uma batalha da Segunda Guerra Púnica, o homem que seria Scipio Africanus e como as suas decisões foram vistas',
       pesquisa: 'Maximilian C.H.W',
@@ -601,6 +610,7 @@ window.NOCTES_ROMANAE = {
     },
     {
       id: 'deficiencia-fisica',
+      imagem: 'deficiencia-fisica',
       titulo: 'A deficiência física em Roma',
       subtitulo: 'Como viviam e eram tratados, de Cláudio às pessoas comuns',
       pesquisa: 'Miwa Ruriko',
@@ -636,6 +646,7 @@ window.NOCTES_ROMANAE = {
     },
     {
       id: 'sirenes',
+      imagem: 'sirenes',
       titulo: 'Sīrēnēs',
       subtitulo: 'As sereias antes da cauda de peixe',
       pesquisa: 'Athy S. Callistrate',
@@ -666,6 +677,7 @@ window.NOCTES_ROMANAE = {
     },
     {
       id: 'culto-de-mitra',
+      imagem: 'culto-de-mitra',
       titulo: 'O culto de Mitra',
       subtitulo: 'A religião de mistérios que os soldados levaram pelo império',
       pesquisa: 'Miwa Ruriko',
@@ -696,6 +708,7 @@ window.NOCTES_ROMANAE = {
     },
     {
       id: 'religiao-e-dias-festivos',
+      imagem: 'religiao-e-dias-festivos',
       titulo: 'Religião romana e dias festivos',
       subtitulo: 'O culto aos deuses, as oferendas e o calendário, de forma resumida',
       pesquisa: 'Merlia Scaevola',
@@ -745,6 +758,7 @@ window.NOCTES_ROMANAE = {
     },
     {
       id: 'jupiter-heliopolitano',
+      imagem: 'jupiter-heliopolitano',
       titulo: 'Júpiter Heliopolitano',
       subtitulo: 'O templo de Baalbek e o encontro entre Baal, Hélio e Jove',
       pesquisa: 'Remus Pio Aurum',
@@ -801,6 +815,7 @@ window.NOCTES_ROMANAE = {
     },
     {
       id: 'roma-e-amor',
+      imagem: 'roma-e-amor',
       titulo: 'Roma é amor',
       subtitulo: 'Sobre Vênus, a ancestral de Roma',
       pesquisa: 'Cerise Mae Augustus',
@@ -863,6 +878,7 @@ window.NOCTES_ROMANAE = {
     },
     {
       id: 'comer-fora',
+      imagem: 'comer-fora',
       titulo: 'Os bares de Roma',
       subtitulo: 'Tabernas, popinas e hospedarias, e quem se sentava nelas',
       pesquisa: 'Miwa Ruriko',
@@ -899,6 +915,7 @@ window.NOCTES_ROMANAE = {
     },
     {
       id: 'arte-engenharia',
+      imagem: 'arte-engenharia',
       titulo: 'Afrescos, esculturas e templos',
       subtitulo: 'A Hora da Estrela, episódio 2',
       pesquisa: 'Felicity Delyon Leclerc',
@@ -972,6 +989,7 @@ window.NOCTES_ROMANAE = {
     },
     {
       id: 'heranca-musical',
+      imagem: 'heranca-musical',
       titulo: 'Música e Roma',
       subtitulo: 'A Hora da Estrela, episódio 1',
       pesquisa: 'Felicity Delyon Leclerc',
@@ -1030,6 +1048,7 @@ window.NOCTES_ROMANAE = {
     },
     {
       id: 'salios',
+      imagem: 'salios',
       titulo: 'Os Sálios e a dança em Roma',
       subtitulo: 'Os dançarinos-sacerdotes que Roma levava a sério',
       pesquisa: 'Carolina Pereira',

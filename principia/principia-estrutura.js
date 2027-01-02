@@ -123,11 +123,14 @@
      Cada estudo é uma seção da aba; os <h2> do texto viram subtítulos dela. */
   const ESTUDOS = window.NOCTES_ROMANAE?.estudos || [];
   /* Lista do começo, com autor e tags, e o filtro (só as tags que já têm pesquisa, na ordem do fórum). */
+  const noctesMini = (e, n) => e.imagem
+    ? `<span class="nx-mini"><img src="assets/principia/noctes/mini/${esc(e.imagem)}.webp" alt="" width="264" height="352" loading="lazy" decoding="async"><b>${n}</b></span>`
+    : `<span>${n}</span>`;
   function noctesLista() {
     const usadas = (window.NOCTES_ROMANAE.TAGS || []).map(t => [t, ESTUDOS.filter(e => (e.tags || []).includes(t)).length]).filter(([, n]) => n);
     const botao = (t, rotulo, n, on) => `<button type="button" data-nx-tag="${esc(t)}" aria-pressed="${on}">${esc(rotulo)} <span>${n}</span></button>`;
     return `<div class="nx-filtro" role="group" aria-label="Filtrar pesquisas por tag">${botao('', 'Todas', ESTUDOS.length, true)}${usadas.map(([t, n]) => botao(t, t, n, false)).join('')}</div>
-<div class="jump-grid nx-lista">${ESTUDOS.map((e, i) => `<a href="#${esc(e.id)}" data-nx-tags="${esc((e.tags || []).join('|'))}"><span>${String(i + 1).padStart(2, '0')}</span><strong>${esc(e.titulo)}</strong><small>${esc(e.resumo || e.subtitulo || '')}</small><div class="nx-cred">${e.pesquisa ? `<b>${esc(e.pesquisa)}</b>` : ''}${(e.tags || []).map(t => `<i>${esc(t)}</i>`).join('')}</div></a>`).join('')}</div>`;
+<div class="jump-grid nx-lista">${ESTUDOS.map((e, i) => `<a href="#${esc(e.id)}" data-nx-tags="${esc((e.tags || []).join('|'))}">${noctesMini(e, String(i + 1).padStart(2, '0'))}<strong>${esc(e.titulo)}</strong><small>${esc(e.resumo || e.subtitulo || '')}</small><div class="nx-cred">${e.pesquisa ? `<b>${esc(e.pesquisa)}</b>` : ''}${(e.tags || []).map(t => `<i>${esc(t)}</i>`).join('')}</div></a>`).join('')}</div>`;
   }
   document.addEventListener('click', ev => {
     const b = ev.target.closest?.('[data-nx-tag]');
