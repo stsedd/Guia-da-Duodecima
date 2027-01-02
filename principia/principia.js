@@ -927,17 +927,34 @@
   }
 
   /* Garante que a âncora fique visível depois que a janela abre (o motor pode ainda estar
-     aplicando o foco da divindade ou a rolagem suave). */
+     aplicando o foco da divindade ou a rolagem suave, remonta
+     a página quando o Core chega, e a altura muda com as fontes).
+     Rola só o leitor: scrollIntoView também move a janela, que volta a zero e desfaz o caminho.
+     Para assim que a pessoa mexe na página. */
+  let soltarAncora = null;
   function scrollToAnchorSoon(anchor) {
+    soltarAncora?.();
     const tryScroll = () => {
       const t = content.querySelector('#' + CSS.escape(anchor));
       if (!t || t.offsetParent === null) return false;
       const top = t.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
-      if (Math.abs(top) <= 40 || (t.matches('details') && top > 0 && top < scroller.clientHeight * .6)) return true;
-      t.scrollIntoView({ block: t.matches('details') ? 'center' : 'start' });
+      const folga = t.matches('details') ? Math.max(0, (scroller.clientHeight - t.offsetHeight) / 2) : parseFloat(getComputedStyle(t).scrollMarginTop) || 0;
+      if (Math.abs(top - folga) <= 40 || (t.matches('details') && top > 0 && top < scroller.clientHeight * .6)) return true;
+      scroller.scrollTo({ top: scroller.scrollTop + top - folga, behavior: 'instant' });
       return true;
     };
-    [140, 700, 1400].forEach(ms => setTimeout(tryScroll, ms));
+    const gestos = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    const inicio = performance.now();
+    const relogio = setInterval(() => { if (performance.now() - inicio > 12000) return soltar(); tryScroll(); }, 300);
+    const primeira = setTimeout(tryScroll, 140);
+    const soltar = () => {
+      clearInterval(relogio);
+      clearTimeout(primeira);
+      gestos.forEach(g => window.removeEventListener(g, soltar, true));
+      if (soltarAncora === soltar) soltarAncora = null;
+    };
+    soltarAncora = soltar;
+    gestos.forEach(g => window.addEventListener(g, soltar, { capture: true, passive: true }));
   }
 
   function pulseWindow(el) {
@@ -1887,10 +1904,10 @@
     if (initial) {
       await wait(reduced() ? 0 : 260);
       setActive(engineKey() || initial.key);
+      if (initial.anchor) scrollToAnchorSoon(initial.anchor);   // já durante a abertura, que pode demorar
       await WM.open('reader', { from: iconFor(initial.key) });
       updateRunning();
       enterContent();
-      if (initial.anchor) scrollToAnchorSoon(initial.anchor);
       resumeLatePage();
       return;
     }

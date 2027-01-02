@@ -213,6 +213,49 @@ window.NOCTES_ROMANAE = {
 <p>e talvez seja justamente por isso que tantas dessas tradições continuaram sendo registradas mesmo por autores que as criticavam. condenar a magia não significava necessariamente apagar sua memória. muitas vezes, significava preservá-la como parte das discussões sobre religião, conhecimento e poder.</p>`
     },
     {
+      id: 'roma-e-o-xixi',
+      titulo: 'Roma e o xixi',
+      subtitulo: 'Sobre o ouro líquido do Império Romano (e, em alguns momentos, de outros povos também)',
+      pesquisa: 'Kalev Chazak Ha-Cohen',
+      tags: ['Cotidiano', 'Conhecimento'],
+      resumo: 'Os fullones lavavam as roupas de Roma com urina, e ela valia tanto que virou imposto.',
+      html: `
+<figure class="nx-fig nx-fig--larga"><img src="assets/principia/noctes/xixi-stephanus.webp" alt="Tanque de alvenaria com restos de pintura vermelha no átrio de uma lavanderia de Pompeia" width="1280" height="848" loading="lazy" decoding="async"><figcaption>A Fullonica di Stephanus, em Pompeia.</figcaption></figure>
+<p>Atualmente, estamos acostumados com inovação, tecnologia, e soluções práticas - quase óbvias - para quase tudo. Atividades domésticas do cotidiano estão inclusas nessa conjuntura de privilégios que viver em 2026, e não em qualquer período Antes de Cristo, nos oferece.</p>
+<p>As máquinas de lavar de hoje substituem os fullones, no singular: fullo, que são traduzidos em português como pisoeiros.</p>
+<p>Em Roma, eles eram lavadores. Alvejavam, e acabavam profissionalmente os tecidos, na Roma Antiga. Eram responsáveis tanto pela limpeza das roupas usadas, quanto pelo trato final no acabamento de lãs recém tecidas.</p>
+<p>Eles trabalhavam em oficinas chamadas de fullonicae, e tinham seu serviço devidamente regulado na República Romana.</p>
+<div class="nx-ref"><p>A erupção do Vesúvio preservou várias oficinas em Pompeia e Herculano, como a Fullonica di Stephanus, anexada abaixo, e na imagem representativa do post.</p></div>
+<div class="nx-figs nx-figs--3"><figure class="nx-fig"><img src="assets/principia/noctes/xixi-a.webp" alt="Átrio com um tanque de alvenaria e escada de madeira" width="460" height="293" loading="lazy" decoding="async"></figure><figure class="nx-fig"><img src="assets/principia/noctes/xixi-b.webp" alt="Salão claro com paredes vermelhas e um tanque ao fundo" width="678" height="452" loading="lazy" decoding="async"></figure><figure class="nx-fig"><img src="assets/principia/noctes/xixi-c.webp" alt="Átrio visto da entrada, com uma poça no chão e o tanque ao fundo" width="365" height="547" loading="lazy" decoding="async"></figure></div>
+<div class="nx-ref"><p>A Fullonica di Stephanus foi descoberta entre 1912 e 1914 durante escavações ao longo da Via dell'Abbondanza. É uma das lavanderias mais importantes e completas encontradas em Pompeia, com grandes tanques de alvenaria para enxaguar tecidos, alimentados por um poço contínuo de água, bacias de pedra para lavar e limpar com tipos especiais de argila ou vinho, secadores para secar e escovar as roupas após a lavagem.</p></div>
+<p>Entretanto, argila e vinho não eram os únicos materiais utilizados no processo de lavagem habitual dos romanos; é aqui que entra em pauta o destaque dessa descarga: o xixi.</p>
+<p>Naquela época, a urina era uma mercadoria valiosa. Plínio, o Velho, escritor de História Natural, a monumental enciclopédia escrita em latim, que constitui a maior obra única do Império Romano a sobreviver até os dias de hoje. No livro 28, Plínio descreve de forma extensa as funções da urina na sociedade em que ele vivia, atribuindo a setores como:</p>
+<ul><li>Agricultura e fertilização: Na zona rural, utilizava-se da urina humana e animal, diluída e armazenada, para adubar pomares, como de oliveiras e videiras, aproveitando seu alto teor de fósforo, potássio, e nitrogênio.</li><li>Medicina e higiene bucal: Apesar de em uma escala menor, e mais restrita a receitas médicas, também há citações de aplicação da urina como antisséptico em feridas, em tratamento de doenças de pele, e até mesmo como enxaguante ou creme clareador dental.</li><li>Tingimento e curtimento de couro: A amônia ajudava a remover pelos e gorduras da pele dos animais, amolecendo o couro antes do curtimento, além de atuar como mordente químico na fixação de corantes naturais nos tecidos.</li></ul>
+<p>Mas a campeã de uso, e o setor que de fato tratava da urina em escala industrial, era mesmo a Indústria Têxtil, e de lavanderias (fullonicae).</p>
+<p>Isso porque, ao fermentar, a urina transforma a ureia em amônia, um agente alcalino que dissolve gorduras corporais, suor, e sujeira impregnados nas roupas de lã pesadas, e togas brancas dos cidadãos.</p>
+<p>Sua importância era tamanha, que com o passar do tempo, o xixi começou a ser coletado por muitas pessoas e posteriormente entregue a fábricas em grande escala mediante pagamento. Também era ligeiramente comum que fullones e coletores ligados à indústria instalassem grandes jarros ou vasos de barro chamados de dolia, nas esquinas e na porta das próprias fullonicae, para recolher urina gratuita de pedestres.</p>
+<p>Às vezes, esses vasos transbordavam, exalavam um cheiro muito forte, e quebravam na calçada. O poeta Marcial descreveu um vaso de urina quebrado dos fullones como um dos piores fedores das ruas de Roma.</p>
+<p>Porém, além das dolias avulsas nas calçadas, coletores recolhiam urina nos banheiros públicos da cidade. Foi dessa prática, somada ao contexto político e econômico da sociedade italiana naquele período, que surgiu a ideia - e “necessidade” de se criar uma taxa sobre a coleta.</p>
+<p>O imperador Nero já havia criado uma taxa para o xixi, entre 54 e 68 d.C., mas a cobrança acabou sendo suspensa ou abandonada logo depois. A ideia ressurgiu em 69 d.C., quando Vespasiano assumiu o trono após o caos do "Ano dos Quatro Imperadores", e os cofres públicos estavam vazios por causa da guerra civil e dos gastos descontrolados de governantes anteriores.</p>
+<p>Como os banheiros e mictórios públicos (chamados de foricae) eram mantidos pelo Estado e a urina acumulada neles tinha alto valor comercial para as fullonicae, Vespasiano restabeleceu a taxa por volta de 70 d.C., exigindo que os coletores pagassem pelo direito de retirar e revender a matéria-prima. O imposto foi chamado depois de vectigal urinae.</p>
+<p>O filho do Imperador, Tito, criticou a nova lei. Então, Vespasiano:</p>
+<div class="nx-cit"><p>[…] aproximou uma moeda do primeiro pagamento do nariz do filho, perguntando se o cheiro lhe era desagradável. Quando Tito respondeu que não, ele replicou: “Mas vem da urina”.</p></div>
+<div class="nx-ref"><p>— Suetônio - Vespasiano, 23.</p></div>
+<p>Após a morte de Vespasiano, Tito revogou o imposto.</p>
+<p>Do episódio, surgiu o famoso ditado italiano “pecunia non olet”, que significa, em português, “dinheiro não tem cheiro”, e hoje dá nome a um dos princípios fundamentais do Direito Tributário moderno, o qual determina que a obrigação de pagar impostos depende apenas da ocorrência do fato gerador, independentemente da licitude ou moralidade que originou o dinheiro.</p>
+<p>Muitos cidadãos romanos pensavam como Tito. E apesar de serem responsáveis por executar um dos serviços essenciais, os fullones eram geralmente mal vistos, principalmente devido à preocupação rotineira e constante em adquirir... xixi.</p>
+<p>Ainda assim, muitos fullones viviam de forma confortável e tinham renda o suficiente pra contribuir com a realização de festivais típicos e até mesmo com a construção de edifícios públicos.</p>
+<p>Minerva em especial era frequentemente cultuada por aqueles trabalhadores, pela associação com o artesanato, tecelagem e trabalhos manuais. E eles celebravam anualmente em suas lojas o festival da Quinquatria.</p>
+<div class="nx-ref"><p>As Quinquatria (ou Quinquatrus) eram um antigo festival romano dedicado a Minerva, celebrado tradicionalmente entre 19 e 23 de março.</p></div>
+<figure class="nx-fig nx-fig--solta" style="--nx-w:560px"><img src="assets/principia/noctes/xixi-fullones.webp" alt="Afresco de fundo vermelho com um homem escovando um tecido e outro carregando uma armação com uma coruja no topo" width="800" height="742" loading="lazy" decoding="async"><figcaption>Afresco de uma das fullonicas de Pompeia. Atualmente, a instalação está localizada no Museu Arqueológico Nacional de Nápoles. No topo da “gaiola”, está uma coruja – símbolo de Minerva, padroeira dos fullones.</figcaption></figure>`,
+      fontes: [{ grupo: 'Fontes', itens: [
+        ["Sobre a Fullonica di Stephanus", "https://pompeiiinpictures.com/pompeiiinpictures/R1/1%2006%2007%20p1.htm"],
+        ["Sobre os fullones, os pisoeiros da Roma Antiga", "https://www.worldhistory.org/trans/pt/2-46/os-pisoeiros-da-roma-antiga/"],
+        ["Sobre o uso cotidiano da urina", "https://www.loebclassics.com/display/LCL418/1963/volume.xml"],
+        ["Sobre o ditado “pecunia non olet” e o imposto sobre a urina", "https://jornal.usp.br/articulistas/guilherme-ary-plonski/pecunia-olet-o-cheiro-do-dinheiro-que-mantem-as-universidades/"]
+      ] }]
+    },
+    {
       id: 'summus-imperator',
       titulo: 'Summus Imperator',
       subtitulo: 'O comandante ideal, segundo Cícero',
