@@ -16,7 +16,7 @@ window.NOCTES_ROMANAE = {
       id: 'comer-fora',
       titulo: 'Comer fora em Roma',
       subtitulo: 'Tabernas, popinas e hospedarias, e quem se sentava nelas',
-      pesquisa: '',
+      pesquisa: 'Felicity Delyon Leclerc',
       assunto: 'Cotidiano',
       resumo: 'Em cidades como Pompeia, comer na rua era necessidade, não luxo. O que se servia, como era um bar por dentro, quem frequentava e por que os imperadores implicavam com ele.',
       html: `
