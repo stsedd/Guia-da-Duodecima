@@ -128,9 +128,9 @@
 <a href="#page:combate"><span>03</span><strong>Como ele luta?</strong><small>Combate geral, condições e morte &amp; vida.</small></a>
 <a href="#page:cursus"><span>04</span><strong>Como Roma funciona?</strong><small>Hierarquia, fama, economia e trabalhos.</small></a>
 </div>`,
-    cursus: () => `<div class="about-opening pg-opening"><span>CURSUS HONORUM · ROMA</span><h1>Cursus Honorum.</h1><p>A carreira dentro de Roma: a hierarquia da Legião e da Religio, a fama, os cargos de honra, os salários, a economia e os trabalhos.</p></div>`,
+    cursus: () => `<div class="about-opening pg-opening"><span>CURSUS HONORUM · ROMA</span><h1>Cursus Honorum.</h1><p>A carreira dentro de Roma: a hierarquia da Legião, da Religio e da Ars Magna, a fama, os cargos de honra, os salários, a economia e os trabalhos.</p></div>`,
     familiares: () => `<div class="about-opening pg-opening"><span>VINCVLA · FAMILIARES</span><h1>Familiares.</h1><p>Companheiros, montarias e vínculos lendários: categorias, fichas, formas de obtenção e limites em missão.</p></div>`,
-    'roma-hoje': () => `<div class="about-opening pg-opening"><span>SPQR · HODIE</span><h1>Roma.</h1><p>Como Roma está agora: a trama em andamento, as regras do Acampamento, quem lidera a Legião, as coortes e a vida em Nova Roma.</p></div>`,
+    'roma-hoje': () => `<div class="about-opening pg-opening"><span>SPQR · HODIE</span><h1>Roma.</h1><p>Como Roma está agora: a trama em andamento, as regras do Acampamento, quem lidera a Legião, as coortes, o período probatório e a vida em Nova Roma.</p></div>`,
     extras: () => `<div class="about-opening pg-opening"><span>MISCELLANEA</span><h1>Infos Extras e Mecânicas.</h1><p>A passagem do tempo, a Bolsa Décimus, a memória do retorno à Itália, os juramentos a Orcus e a presença dos outros panteões.</p></div>`
   };
 

@@ -31,7 +31,7 @@
     ['combate/monstros', ['monstro', 'monstros', 'dano base', 'ca', 'metal sagrado']],
     ['combate/condicoes', ['condicao', 'condicoes', 'status negativo', 'status negativos']],
     ['cursus/hierarquia', ['fama', 'cargo', 'cargos', 'pretor', 'centuriao', 'hierarquia', 'patente', 'legionario']],
-    ['cursus/economia', ['dinheiro', 'denario', 'denarios', 'aureo', 'aureos', 'salario', 'trabalho', 'trabalhos', 'emprego', 'moeda']],
+    ['cursus/economia', ['dinheiro', 'denario', 'denarios', 'aureo', 'aureos', 'salario', 'trabalho', 'trabalhos', 'emprego', 'moeda', 'pesquisador', 'pesquisador arcano']],
     ['crafting/forja', ['forja', 'forjar', 'arma', 'armas', 'minerio', 'metal']],
     ['crafting/alquimia', ['alquimia', 'pocao', 'pocoes', 'veneno']],
     ['crafting/runas', ['runa', 'runas']],
@@ -47,6 +47,8 @@
     ['extras/tempo-duodecima', ['tempo', 'idade', 'aniversario', 'passagem do tempo', 'que ano e']],
     ['roma-hoje/regras-acampamento', ['regras', 'regras do acampamento', 'toque de recolher', 'rotina']],
     ['roma-hoje/coortes', ['coorte', 'coortes']],
+    ['roma-hoje/probatio', ['probatio', 'probatii', 'periodo probatorio', 'novato', 'recem chegado', 'entrar na coorte', 'apadrinhamento', 'apadrinhar', 'padrinho', 'efetivacao']],
+    ['cursus/ars-magna', ['ars magna', 'turris', 'turris ter maximus', 'magista', 'magistas', 'mago', 'magos', 'reitor', 'reitoria', 'aprendiz', 'filiacao', 'carreira academica']],
     ['extras/bolsa-decimus', ['casa', 'moradia', 'aluguel', 'bolsa decimus']]
   ];
   const SINONIMOS = [

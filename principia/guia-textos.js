@@ -227,8 +227,8 @@
 <h3 class="subheading">Regras dos cargos</h3>
 <div class="grid two">
 <article class="paper-card"><h3>Salários</h3><p>Os salários semanais só são pagos se forem pedidos <strong>na segunda-feira, no canal de salário</strong>. Quem deixa passar o dia do pagamento perde o valor daquela semana.</p></article>
-<article class="paper-card"><h3>Religio ou Legio</h3><p>Quem entra na Religio perde o acesso aos cargos da Legio, e vice-versa. Para ser <strong>Pontifex</strong>, é preciso ser, no mínimo, Rebento de Roma Aeterna.</p></article>
-<article class="paper-card"><h3>Probatio</h3><p>Todo campista recebe, ao chegar, uma plaquinha com o nome “Probatio”, que usa no pescoço sem tirar. As piores tarefas ficam com ele: limpar os estábulos (incluindo os elefantes de guerra Hannibal e Trombone), lavar banheiros, esfregar o chão da Principia e lustrar os galgos Aurum e Argentum – mais de um semideus já perdeu a mão nessa. Uma profecia ou uma missão ajuda a virar Legionário mais rápido.</p></article>
+<article class="paper-card"><h3>Legio, Religio ou Ars Magna</h3><p>São três carreiras, e só se segue uma por vez: quem entra em uma perde o acesso aos cargos das outras, salvo designação excepcional da Principia. Legionários e sacerdotes ainda podem se <a href="#ars-magna">filiar à Ars Magna</a> sem trocar de carreira. Para ser <strong>Pontifex</strong>, é preciso ser, no mínimo, Rebento de Roma Aeterna.</p></article>
+<article class="paper-card"><h3>Probatio</h3><p>Todo campista recebe, ao chegar, uma plaquinha com o nome “Probatio”, que usa no pescoço sem tirar. As piores tarefas ficam com ele: limpar os estábulos (incluindo os elefantes de guerra Hannibal e Trombone), lavar banheiros, esfregar o chão da Principia e lustrar os galgos Aurum e Argentum – mais de um semideus já perdeu a mão nessa. Ele ainda não tem coorte: torna-se Legionário ao completar um mês, concluir uma missão probatória, receber autorização extraordinária ou ser apadrinhado. <a href="#page:roma-hoje:probatio">Ver o período probatório</a>.</p></article>
 <article class="paper-card"><h3>Legionário</h3><p>O cargo mais comum do Acampamento. Legionários aconselham e treinam os Probatii e obedecem a Optios, Centuriões e demais cargos superiores. O quarto próprio é minúsculo e sem luxo, mas tem privacidade.</p></article>
 <article class="paper-card"><h3>Optio</h3><p>Sub-conselheiro da Coorte: trabalha com os Centuriões e comanda a Coorte na ausência deles. É escolhido a dedo pelo Centurião e pode perder o cargo sem aviso prévio.</p></article>
 <article class="paper-card"><h3>Centurião</h3><p>Depois de se destacar em uma ou mais missões, o semideus pode pedir o cargo à Praetoria. Se a avaliação for aprovada, abre-se uma votação em off na Coorte; com 50% + 1 dos votos, o cargo é entregue em cerimônia aberta. Quem já foi Centurião mantém a suíte privativa ao lado da Coorte mesmo se perder o cargo; a arma de ouro imperial vale só enquanto ocupa o posto.</p></article>
@@ -238,6 +238,7 @@
 <h3 class="subheading">Como a Fama muda</h3>
 <p>O jeito mais comum de ganhar Fama é cumprir missões. Também é possível ser abençoado por um deus ou criar na forja uma obra que renda Fama – e, como Roma nunca facilita, perdê-la ao receber uma maldição ou um mau augúrio. Para conquistar um título, é preciso atingir a Fama necessária <strong>e</strong> cumprir os requisitos dele.</p>
 <p><strong>Filhos de Netuno perdem 15 pontos de Fama ao serem reclamados.</strong> O desconto entra automaticamente na Fama da conta. Ele também se aplica à prole estrangeira com a mecânica de Netuno e soma-se ao ajuste do panteão.</p>
+<p><strong>Padrinhos compartilham a Fama do apadrinhado:</strong> recebem 2 pontos a cada 10 que ele conquista e perdem tudo o que ele perde. <a href="#page:roma-hoje:probatio">Ver o apadrinhamento</a>.</p>
 <p>No título de Rebento de Roma Aeterna, a Praetoria chama o personagem quando chegar a hora; recomendamos guardar um arquivo com seus grandes feitos. Ao atingir a pontuação e acreditar que cumpre os requisitos, fale com os Dii Consentis: ainda não há detalhes de como obter o cargo, mas ele exige participação em guerras e feitos realmente grandiosos.</p>` });
 
   T.push({ page: 'cursus', fn(root) {
@@ -257,11 +258,68 @@
   T.push({ page: 'cursus', id: 'economia', fonte: M('§5 Sistema Monetário; Como Ganhar Dinheiro; Trabalhos Disponíveis'), append: `
 <h3 class="subheading">Regras gerais dos trabalhos</h3>
 <div class="grid two">
-<article class="paper-card feature"><h3>Dois trabalhos, sem troca</h3><p>Há 9 trabalhos base. Cada personagem escolhe <strong>dois</strong>, e não pode mudar depois. Os trabalhos podem – e devem – ser adaptados ao personagem, conforme ranking, parente divino, histórico ou função no Acampamento: a ideia é que funcionem mecanicamente, mas tenham cara de personagem.</p></article>
+<article class="paper-card feature"><h3>Dois trabalhos, sem troca</h3><p>Há 10 trabalhos base. Cada personagem escolhe <strong>dois</strong>, e não pode mudar depois. Os trabalhos podem – e devem – ser adaptados ao personagem, conforme ranking, parente divino, histórico ou função no Acampamento: a ideia é que funcionem mecanicamente, mas tenham cara de personagem.</p></article>
 <article class="paper-card"><h3>Trabalhos e missões</h3><p>Trabalhos geram renda constante, via RP escrito e rolagens. Missões são raras e mais perigosas, mas podem mudar o patamar do personagem em dinheiro, Fama, itens, contatos ou consequências. Há ainda formas não convencionais, como vender loot e itens de missão, sorteios e situações semelhantes.</p></article>
 <article class="paper-card"><h3>Guarda no túnel</h3><p>Seja qual for o trabalho, todo semideus pode ser escalado para a guarda. No túnel, um perigo pode surgir a qualquer momento. Dá para fazer cenas só guardando o lugar (e conversando), e qualquer um pode receber quem chega em uma busca, defendê-lo de monstros e acompanhá-lo até a Principia.</p></article>
 <article class="paper-card"><h3>Áureos</h3><p>O áureo é usado para esbanjar e comprar algo caro demais – ninguém quer andar com centenas de denários por aí.</p></article>
 </div>` });
+
+  /* Ars Magna e Pesquisador Arcano (Staff, 01/01/2027). */
+  T.push({ page: 'cursus', fn(root) {
+    const sec = root.querySelector('section#hierarquia');
+    const honra = sec && [...sec.querySelectorAll('h3.subheading')].find(h => /Cargos de Honra/i.test(h.textContent));
+    if (honra) honra.insertAdjacentHTML('beforebegin', `<h3 class="subheading">Ranking na Ars Magna</h3>
+<div class="rank-grid"><article><span>APRENDIZ</span><p>Primeiro passo da carreira acadêmica, depois da Probatio: aulas, estudos e pesquisas supervisionadas. <strong>25 dn</strong> semanais.</p></article><article><span>MAGISTA</span><p>Formação reconhecida pela Reitoria, com autonomia para projetos e pesquisas. Exige ao menos o 3º círculo. <strong>35 dn</strong> semanais.</p></article><article><span>REITOR</span><p>Autoridade máxima da Ars Magna, abaixo do Pretorado e do Pontificado. Exige ao menos o 7º círculo e ser Rebento de Roma. <strong>70 dn</strong> semanais.</p></article></div>
+<p class="pg-more"><a class="duo-domus-link" href="#ars-magna">Conhecer a Ars Magna →</a></p>`);
+    const probatio = sec && [...sec.querySelectorAll('.rank-grid article')].find(a => a.querySelector('span')?.textContent.trim() === 'PROBATIO');
+    if (probatio) probatio.querySelector('p').innerHTML = 'Período probatório, ainda <strong>sem coorte</strong>. Tarefas menos prestigiadas, alojamento coletivo e salário semanal de <strong>15 dn</strong>, cobrado às segundas.';
+    const trabalhos = root.querySelector('section#economia .job-grid');
+    if (trabalhos) trabalhos.insertAdjacentHTML('beforeend', `<article id="pesquisador-arcano">
+<span>X · PESQUISADOR ARCANO</span><h3>Pesquisador Arcano</h3>
+<p>Você dedica seu tempo à compreensão daquilo que Roma ainda desconhece. Talvez passe os dias estudando criaturas mágicas, tentando entender a natureza de uma maldição, examinando artefatos antigos ou descobrindo por que determinado experimento insiste em explodir. Seja como for, trabalha junto à Ars Magna, contribuindo para a expansão do conhecimento romano.</p>
+<div class="job-meta"><b>até 2×/dia</b><b>intervalo 4h</b><b>3d6 · 3–18 dn</b></div>
+<p>O Pesquisador pode receber <strong>+2 em um teste de investigação ou conhecimento mágico</strong>, mediante validação da mestragem.</p>
+<p><strong>Requisito:</strong> integrar a carreira acadêmica ou ter filiação à <a href="#ars-magna">Ars Magna</a>.</p>
+<p>As pesquisas podem ser individuais ou em conjunto. Com as devidas autorizações, o Pesquisador tem acesso aos <strong>oito laboratórios especializados</strong> da Turris Ter Maximus, sem precisar escolher um só nem uma área permanente. Alguns experimentos, espécimes e artefatos podem exigir autorização da Reitoria.</p>
+<p class="job-note"><strong>Locais:</strong> principalmente os canais da Ars Magna no Discord (<a href="https://discord.com/channels/1498461819902234624/1588694019804893204" target="_blank" rel="noopener noreferrer">canal 1</a> e <a href="https://discord.com/channels/1498461819902234624/1588694189493846176" target="_blank" rel="noopener noreferrer">canal 2</a>), embora pesquisas possam envolver outros espaços, expedições, bibliotecas e atividades de campo.</p>
+</article>`);
+  } });
+
+  T.push({ page: 'cursus', before: 'economia', fonte: 'Staff · Ars Magna (01/01/2027)', html: `
+<section class="section searchable" id="ars-magna" data-title="Ars Magna Turris Ter Maximus magistas aprendiz reitor magos">
+<div class="section-head"><div><small>ROMA · II</small><h2>Ars Magna</h2></div><span>ARCANVM</span></div>
+<p class="section-lead">A Ars Magna é uma das três carreiras institucionais de Roma. Forma magistas, investiga fenômenos arcanos, preserva o conhecimento mágico e dá suporte especializado às demais instituições. Sua sede é a <strong>Turris Ter Maximus</strong>.</p>
+<p>Enquanto a Legio se dedica à proteção militar de Roma e a Religio às relações com o divino, a Ars Magna se dedica à compreensão do arcano e de suas manifestações. Seus integrantes continuam participando de missões, combates e expedições, tanto no campo de batalha quanto na identificação, investigação e contenção de ameaças.</p>
+<h3 class="subheading">A hierarquia acadêmica</h3>
+<div class="grid two">
+<article class="paper-card"><h3>Aprendiz</h3><p><strong>25 denários por semana.</strong> Concluída a Probatio, o romano que opta pela carreira acadêmica torna-se aprendiz. É um período de formação e descoberta: estudar diferentes manifestações do arcano, frequentar aulas, desenvolver pesquisas supervisionadas e entender as próprias aptidões. Não é preciso ter uma especialização definida nem pretender virar professor.</p></article>
+<article class="paper-card"><h3>Magista</h3><p><strong>35 denários por semana.</strong> Integrante cuja formação fundamental já foi reconhecida pela Reitoria, com mais autonomia para conduzir estudos, desenvolver projetos, usar as instalações e dar suporte às demais instituições.</p><p>A promoção depende de uma avaliação da desenvoltura acadêmica e da capacidade de compreender e aplicar conhecimentos arcanos. É necessário ter alcançado ao menos o <strong>3º círculo</strong> de magia, sendo desejável dominar o 5º. Magistas não ficam restritos a uma única escola, e a Reitoria pode confiar a eles projetos e instalações.</p></article>
+<article class="paper-card"><h3>Reitor</h3><p><strong>70 denários por semana.</strong> Autoridade máxima da Ars Magna: administra a instituição, supervisiona seus integrantes e assessora a Principia em assuntos arcanos. Existe apenas um, e a Reitoria fica abaixo do Pretorado e do Pontificado.</p><p>É necessário ter alcançado ao menos o <strong>7º círculo</strong>, sendo desejável dominar o 9º, e ser <strong>Rebento de Roma</strong>. A nomeação depende da aprovação da Principia, que considera trajetória, competência acadêmica e serviços prestados. O Reitor pode nomear responsáveis por laboratórios, projetos e atividades. Sua autonomia não o isenta da legislação romana nem lhe dá autoridade militar independente.</p></article>
+<article class="paper-card feature"><h3>Cargo não é círculo</h3><p>O título de magista, na hierarquia da Ars Magna, não se confunde com os círculos de magia. A progressão acadêmica e a progressão mágica são distintas.</p></article>
+</div>
+<h3 class="subheading">Jogando na Ars Magna</h3>
+<p>Não existe uma única maneira de seguir essa carreira. Um magista pode estudar criaturas mágicas; outro, necromancia, sonhos, alquimia ou a criação de artefatos. Outros descobrem a vocação no ensino ou se dedicam a fenômenos que Roma ainda desconhece.</p>
+<div class="grid two">
+<article class="paper-card"><h3>Horários</h3><p>Como na carreira militar, o período obrigatório vai das <strong>9h às 16h</strong> ou das <strong>16h às 23h</strong>, entre estudos, aulas, pesquisas e experimentos. Quem ensina pode oferecer horários mais flexíveis aos alunos.</p><p><strong>Não é preciso fazer cenas para cumprir a carga horária</strong>: subentende-se que o personagem esteja estudando ou cumprindo suas atribuições nesse período.</p></article>
+<article class="paper-card"><h3>Atividades</h3><ul>
+<li>Desenvolver pesquisas, experimentos e projetos arcanos.</li>
+<li>Identificar e catalogar criaturas, artefatos e fenômenos mágicos.</li>
+<li>Organizar aulas, palestras e avaliações.</li>
+<li>Recuperar conhecimentos, pergaminhos e tradições mágicas perdidas.</li>
+<li>Criar métodos de contenção, proteção e neutralização de ameaças.</li>
+<li>Elaborar pareceres e prestar assistência arcana à Legio e à Religio.</li>
+<li>Participar de missões, arcanas ou não.</li>
+</ul><p>Não é preciso esperar um pedido da Reitoria para começar um estudo, salvo nas pesquisas que exigem autorização específica. Estudos de interesse de Roma pedidos pela Principia não podem ser cobrados.</p></article>
+<article class="paper-card"><h3>Ensino de magia</h3><p>Ensinar não é um cargo, e sim uma atividade aberta a quem tem o <strong>talento necessário para ensinar magias</strong> e autorização da Reitoria. Professores dão aulas, orientam pesquisas, elaboram avaliações e podem ser pagos pelo ensino, dentro das <a href="#page:magia:aprendizado">regras de aprendizado</a> e comercialização.</p><p>Não é preciso ser magista para ensinar, nem seguir a carreira acadêmica para aprender na Turris Ter Maximus. Para ensinar, porém, é necessária a filiação à Torre, respondendo às mesmas regras dos magistas.</p></article>
+<article class="paper-card"><h3>A Ars Magna em campo</h3><p>A carreira acadêmica não dispensa ninguém das responsabilidades com Roma. Em campo, um magista pode reconhecer perigos que passariam despercebidos, interpretar inscrições, identificar maldições, investigar criaturas ou resolver o que não se resolve só pela força. O que se aprende nessas empreitadas pode entrar no acervo e preparar os romanos para missões futuras.</p></article>
+</div>
+<h3 class="subheading">Carreira ou filiação</h3>
+<div class="grid two">
+<article class="paper-card feature"><h3>Uma carreira por vez</h3><p>Não é possível integrar ao mesmo tempo a Legio, a Religio e a Ars Magna, salvo designações excepcionais da Principia. Integrar a carreira acadêmica, porém, é diferente de ser <strong>filiado</strong>.</p></article>
+<article class="paper-card"><h3>Filiação</h3><p>Legionários e sacerdotes podem pedir filiação para trabalhar como <a href="#pesquisador-arcano">Pesquisador Arcano</a>, contribuir com o acervo e desenvolver projetos na Torre sem deixar a carreira original. A filiação não dá cargo na hierarquia acadêmica, e o filiado continua sujeito às obrigações da própria carreira. Laboratórios e instalações restritas dependem de autorização da Reitoria.</p><p>Não é preciso ser filiado para frequentar aulas, aprender magias ou usar os espaços públicos da Turris Ter Maximus.</p></article>
+</div>
+<article class="paper-card"><h3>Liberdade acadêmica</h3><p>A Ars Magna reconhece a legitimidade do estudo de manifestações arcanas tradicionalmente consideradas tabus, incluindo necromancia, maldições, fenômenos planares e estudos ligados à alma. Isso não isenta ninguém das leis romanas: pesquisas com riscos significativos, criaturas hostis, artefatos perigosos ou matérias de competência da Religio dependem das autorizações pertinentes.</p></article>
+</section>` });
 
   /* ======================= CRAFTING ======================= */
 
@@ -541,7 +599,7 @@
   /* ======================= ROMA ======================= */
 
   T.push({ page: 'roma-hoje', id: 'coortes', fonte: M('§7 Coortes'), replace: `
-<p class="section-lead">Dentro do Acampamento Júpiter, as coortes não são só divisões militares: são, para todos os efeitos, sua família em Roma. É com a coorte que você treina, luta, convive e aprende que há muito mais do que brigas esperando por aí. Cada semideus é integrado a uma das cinco, e passa a existir dentro do sistema romano, com alianças, rivalidades, responsabilidades e uma reputação que não pertence só a ele.</p>
+<p class="section-lead">Dentro do Acampamento Júpiter, as coortes não são só divisões militares: são, para todos os efeitos, sua família em Roma. É com a coorte que você treina, luta, convive e aprende que há muito mais do que brigas esperando por aí. Ao se tornar legionário, cada semideus é integrado a uma das cinco e passa a existir dentro do sistema romano, com alianças, rivalidades, responsabilidades e uma reputação que não pertence só a ele.</p>
 <p>As reputações abaixo não são características imutáveis: são os personagens que constroem Roma, e conforme os jogadores agem, vencem, falham, conquistam cargos ou criam problemas, a reputação de uma coorte pode melhorar, piorar ou mudar por completo.</p>
 <div class="cohorts cohorts--lista">
 <article><b>I</b><h3>Primeira</h3><p>A Primeira Coorte é, historicamente, o berço das grandes lideranças da Legião. De suas fileiras surgem, em números desproporcionais às demais, guerreiros de uma técnica que beira a perfeição, sacerdotes igualmente excepcionais e aqueles a quem eventualmente são confiados os mais altos cargos de Nova Roma. Há entre seus legionários um zelo particularmente evidente pela própria conduta, pela disciplina e pela qualidade de tudo aquilo que se propõem a fazer, de modo que dificilmente se veem envolvidos em situações que comprometam o prestígio da coorte. A tradição de formar grandes nomes é levada a sério inclusive por aqueles que ainda estão dando os primeiros passos de sua carreira. Para aqueles que almejam uma grande carreira dentro da Legião, poucos lugares oferecem perspectivas tão promissoras quanto a Primeira. Entretanto, tão grandes quanto as oportunidades que lhes são oferecidas são as expectativas depositadas sobre eles, e não é incomum que seus legionários se tornem ainda mais exigentes consigo mesmos do que aqueles a quem respondem. Afinal, na Primeira, a excelência há muito deixou de ser uma aspiração para se tornar parte daquilo que se espera de cada um de seus integrantes.</p></article>
@@ -550,8 +608,86 @@
 <article><b>IV</b><h3>Quarta</h3><p>A Quarta Coorte é, talvez, o lugar onde mais facilmente se esquece que se está em um acampamento militar. Entre suas fileiras, há espaço para que seus legionários sejam quem são, cultivem suas particularidades sem grandes receios e descubram aquilo de que gostam para além dos deveres que lhes foram atribuídos pela Legião. É comum que encontrem uns nos outros o significado de família, e há uma leveza no convívio entre seus integrantes que dificilmente se encontra em outros lugares do acampamento. Ali, ninguém precisa ter grandes aspirações militares para sentir que pertence à coorte, tampouco justificar seu valor por meio dos feitos que realizou em campo de batalha. O zelo que possuem uns pelos outros faz com que sejam mais relutantes em enviar os seus para missões de grande periculosidade, o que lhes rendeu uma reputação pouco prestigiosa perante parte da Legião. Entretanto, aqueles que pertencem à Quarta parecem encontrar pouca importância nisso. De pouco vale a glória conquistada em campo de batalha quando, ao retornar para casa, há uma cadeira vazia à mesa – sobretudo quando foi ali que se encontrou, pela primeira vez, um lugar ao qual se pudesse chamar de lar.</p></article>
 <article><b>V</b><h3>Quinta</h3><p>Poucas coortes passaram por tantas transformações ao longo de sua história quanto a Quinta. Durante muito tempo, carregou consigo uma reputação pouco favorável, e foi através de um trabalho árduo e genuinamente coletivo que seus legionários começaram a construir uma história diferente daquela que herdaram. A versatilidade que desenvolveram ao longo dos anos permitiu que assumissem diferentes papéis dentro da Legião, encontrando, mais recentemente, sua vocação entre aqueles que se dedicam a amparar os demais. Atualmente, reúnem alguns dos mais competentes suportes de Nova Roma, capazes de reconhecer as necessidades das outras coortes e de suprir aquilo que lhes falta, mesmo quando a importância de seu trabalho passa despercebida. Há, também, um envolvimento particularmente notável de seus legionários com o desenvolvimento da própria coorte, de modo que cada conquista, por menor que seja aos olhos dos demais, é recebida como uma vitória de todos. O prestígio que a Quinta vem conquistando não lhes foi concedido em virtude de seu passado, tampouco é algo que considerem garantido – é fruto do empenho daqueles que fizeram da excelência uma reputação a ser construída pelas próprias mãos.</p></article>
 </div>
+<p class="pg-more"><a class="duo-domus-link" href="#probatio">Como entrar em uma coorte →</a></p>` });
+
+  /* Probatii, efetivação e apadrinhamento (Staff, 01/01/2027): substitui a entrada direta na coorte
+     por apadrinhamento ou augúrio. */
+  T.push({ page: 'roma-hoje', after: 'coortes', fonte: 'Staff · Coortes e probatii (01/01/2027)', html: `
+<section class="section searchable" id="probatio" data-title="Probatio período probatório efetivação apadrinhamento padrinho entrada no Acampamento">
+<div class="section-head"><div><small>O ACAMPAMENTO · PROBATII</small><h2>Da chegada à coorte</h2></div><span>PROBATIO</span></div>
+<p class="section-lead">Todo semideus entra na Legião como <strong>Probatio</strong>, sem vínculo com nenhuma das cinco coortes. Conforme circula por Roma, as coortes passam a notá-lo, e o lugar em uma delas é conquistado ao se tornar legionário.</p>
 <h3 class="subheading">Entrada no Acampamento</h3>
-<p>Ao chegar, o semideus entra em uma coorte de duas formas: <strong>apadrinhado</strong> por outro campista, entrando na mesma coorte do responsável, ou <strong>designado por augúrio</strong>, conforme o destino romano decidir. Probatii não podem apadrinhar novatos; só legionários assumem essa responsabilidade.</p>` });
+<p>Todo semideus que chega ao Acampamento Júpiter passa por uma <strong>narração de chegada</strong>, por texto ou por voz.</p>
+<div class="grid two">
+<article class="paper-card"><h3>Como começar</h3><p><strong>Por texto:</strong> inicie sua ação no canal <strong>estação de Nazzano</strong>.</p><p><strong>Por call:</strong> peça a narração no canal <strong>solicitar mestragem</strong>.</p><p>Em seguida, marque um <strong>Mestre</strong>. Se nenhum responder em até <strong>duas horas</strong>, considere que o personagem não encontrou monstros no caminho, foi escoltado normalmente, recebeu as regras do Acampamento e seguiu para o alojamento dos probatii.</p></article>
+<article class="paper-card"><h3>O que acontece</h3><p>A narração pode envolver um ataque de monstro e segue até a Principia, onde o personagem tem o primeiro contato com os pretores e com a estrutura de Roma. Depois, ele é encaminhado ao alojamento dos probatii.</p><p>Por ter vindo da Casa do Lobo, já possui conhecimento básico sobre o mundo mitológico e não chega alheio ao que está acontecendo. Feita a narração, está oficialmente no Acampamento e pode iniciar suas ações normalmente, mesmo sem coorte.</p></article>
+</div>
+<h3 class="subheading">Período probatório</h3>
+<div class="grid two">
+<article class="paper-card"><h3>A vida de Probatio</h3><p>Os novatos ficam em um alojamento militar coletivo, com beliches, baús individuais e instalações sanitárias, custeado pela Principia. Todo legionário, optio ou centurião pode orientar, comandar e, quando necessário, disciplinar os probatii, respeitando a hierarquia militar.</p><p>As coortes podem designar legionários para acompanhar os novatos, conhecer suas particularidades e observar seu desenvolvimento, inclusive de olho em possíveis recrutas.</p></article>
+<article class="paper-card feature"><h3>Encontrando seu lugar</h3><p>É o momento de conhecer Roma, entender como a Legião funciona e descobrir em qual coorte construir sua trajetória. <strong>Cabe ao probatio demonstrar interesse</strong>, e não aos centuriões procurar novatos. Vale:</p><ul>
+<li>conversar com centuriões, optios e legionários;</li>
+<li>participar de treinamentos e atividades da Legião;</li>
+<li>estudar e buscar conhecimento;</li>
+<li>demonstrar iniciativa, disciplina e comprometimento;</li>
+<li>pedir avaliações ou oportunidades para provar seu valor a uma coorte.</li>
+</ul><p>Os centuriões podem registrar interesse em um probatio no canal <strong>sala da centuria</strong> e acompanhá-lo até a efetivação.</p></article>
+</div>
+<h3 class="subheading">Efetivação e designação</h3>
+<div class="grid two">
+<article class="paper-card"><h3>Quando virar legionário</h3><p>Basta cumprir <strong>um</strong> dos requisitos:</p><ul>
+<li>completar um mês de período probatório;</li>
+<li>concluir uma missão probatória;</li>
+<li>receber uma autorização extraordinária.</li>
+</ul></article>
+<article class="paper-card"><h3>Para qual coorte</h3><p>Nesse momento, são consultados os registros de interesse:</p><ul>
+<li><strong>Uma coorte interessada:</strong> o personagem vai para ela.</li>
+<li><strong>Duas ou mais:</strong> o personagem escolhe entre elas.</li>
+<li><strong>Nenhuma:</strong> os centuriões discutem a designação; sem consenso, há sorteio entre as coortes aptas a recebê-lo.</li>
+</ul><p>Não há limite de legionários por coorte que impeça novos recrutamentos.</p></article>
+<article class="paper-card"><h3>Não é teste de personalidade</h3><p>Um personagem não precisa “combinar” com a reputação histórica de uma coorte para despertar o interesse de um centurião. Às vezes, alguém enxerga em você justamente aquilo que falta à coorte dele.</p></article>
+<article class="paper-card"><h3>Vetos e desligamento</h3><p>Uma coorte pode vetar um probatio com justificativa plausível: desrespeito à coorte, à liderança ou aos integrantes; conflitos prévios relevantes; ou condutas incompatíveis com os princípios da Legião. Falta de interesse, por si só, não é veto.</p><p>Se <strong>três ou mais</strong> das cinco coortes concordarem, com justificativa, que o probatio não está apto, ele é <strong>desligado e expulso</strong> do Acampamento. A permanência em Roma é uma conquista, não uma garantia.</p></article>
+</div>
+<h3 class="subheading" id="apadrinhamento">Apadrinhamento</h3>
+<p>É a forma extraordinária de entrar em uma coorte: um legionário assume, perante Roma, a responsabilidade de acolher um probatio. O apadrinhado entra <strong>imediatamente</strong> na coorte do padrinho, como legionário integral, sem precisar dos requisitos de efetivação. Qualquer legionário pode apadrinhar um novato durante o período probatório; probatii não podem.</p>
+<article class="paper-card feature"><h3>Os louros e os ônus</h3><ul>
+<li>A cada <strong>10 pontos de Fama</strong> conquistados pelo apadrinhado, o padrinho recebe <strong>2</strong>.</li>
+<li>A cada ponto de Fama perdido pelo apadrinhado, o padrinho perde a mesma quantidade.</li>
+<li>Se o apadrinhado tiver penalidade de Fama pela origem estrangeira, o padrinho também a sofre no momento do apadrinhamento.</li>
+<li>Penalidades de descobertas posteriores, como a reclamação de um filho de Netuno, também são compartilhadas integralmente.</li>
+</ul></article>
+<h3 class="subheading">Integração</h3>
+<div class="grid two">
+<article class="paper-card"><h3>Pontos de coorte</h3><p>Os pontos de coorte que o probatio conquista enquanto está sem designação ficam armazenados. Ao entrar em uma coorte, por apadrinhamento ou efetivação, <strong>todos</strong> vão para ela.</p></article>
+<article class="paper-card"><h3>Depois de efetivado</h3><p>A placa de identificação é atualizada, a transferência para o alojamento da coorte é autorizada e o nome do personagem é anunciado no próximo pavilhão. Ele passa a responder, social e narrativamente, pela reputação da coorte – e, principalmente, a participar da construção dela.</p></article>
+</div>
+<p>Sua história em Roma começa antes mesmo de você pertencer a uma coorte. Aproveite esse tempo para descobrir o que deseja construir dentro dela.</p>
+</section>` });
+
+  /* Ajustes nas outras páginas que ainda falavam das regras antigas (Staff, 01/01/2027). */
+  T.push({ page: 'roma-hoje', fn(root) {
+    const regra = nome => [...root.querySelectorAll('#regras-acampamento .camp-rule-grid article')].find(a => a.querySelector('h3')?.textContent.trim() === nome)?.querySelector('p');
+    const trabalho = regra('Trabalho'), probatorio = regra('Período probatório');
+    if (trabalho) trabalho.innerHTML = 'O período obrigatório vai das <strong>9h às 16h</strong> ou das <strong>16h às 23h</strong>, na carreira militar e na acadêmica. Legionários têm folga nos fins de semana; <em>probatii</em> descansam apenas aos domingos.';
+    if (probatorio) probatorio.innerHTML = 'Todo novo campista começa como Probatio, <strong>sem coorte</strong>, e usa a placa metálica de Probatio. Torna-se legionário ao completar <strong>um mês off-RP</strong>, concluir uma missão probatória, receber autorização extraordinária ou ser apadrinhado. <a href="#probatio">Ver como funciona</a>.';
+  } });
+
+  T.push({ page: 'casa-do-lobo', id: 'chegada', fonte: 'Staff · Coortes e probatii (01/01/2027)', append: `
+<article class="paper-card feature"><h3>Você chega como Probatio</h3><p>Atravessada a ponte, a narração de chegada leva o personagem até a Principia e, de lá, ao alojamento dos probatii. Ele ainda <strong>não pertence a nenhuma coorte</strong>: esse lugar é conquistado durante o período probatório.</p><p><a href="#page:roma-hoje:probatio">Como pedir a narração e entrar em uma coorte →</a></p></article>` });
+
+  T.push({ page: 'casa-do-lobo', fn(root) {
+    const passo = [...root.querySelectorAll('.journey-strip a')].find(a => a.querySelector('strong')?.textContent.trim() === 'Coorte');
+    if (passo) {
+      passo.setAttribute('href', '#page:roma-hoje:probatio');
+      passo.querySelector('strong').textContent = 'Probatio';
+      passo.querySelector('small').textContent = 'A coorte vem depois.';
+    }
+    const vila = [...root.querySelectorAll('#acampamento p')].find(p => /alojamentos das cinco coortes/.test(p.textContent));
+    if (vila) vila.append(' Os probatii, ainda sem coorte, ficam em um alojamento coletivo próprio.');
+  } });
+
+  T.push({ page: 'magia', id: 'aprendizado', fonte: 'Staff · Ars Magna (01/01/2027)', append: `
+<article class="paper-card"><h3>Aulas na Turris Ter Maximus</h3><p>Qualquer personagem pode frequentar aulas e aprender magias na Torre, sem filiação nem carreira acadêmica. Para <strong>ensinar</strong> lá, além do talento de ensino mágico, é preciso ser filiado à <a href="#page:cursus:ars-magna">Ars Magna</a> e ter autorização da Reitoria.</p></article>` });
 
   /* ======================= INFOS EXTRAS ======================= */
 
