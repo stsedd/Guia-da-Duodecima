@@ -15,7 +15,7 @@ window.NOCTES_ROMANAE = {
   estudos: [
     {
       id: 'comer-fora',
-      titulo: 'Comer fora em Roma',
+      titulo: 'Os bares de Roma',
       subtitulo: 'Tabernas, popinas e hospedarias, e quem se sentava nelas',
       pesquisa: 'Miwa Ruriko',
       tags: ['Cultura & sociedade', 'Cotidiano'],
@@ -51,7 +51,7 @@ window.NOCTES_ROMANAE = {
     },
     {
       id: 'arte-engenharia',
-      titulo: 'Arte e engenharia da Roma Antiga',
+      titulo: 'Afrescos, esculturas e templos',
       subtitulo: 'A Hora da Estrela, episódio 2',
       pesquisa: 'Felicity Delyon Leclerc',
       tags: ['Cultura & sociedade', 'Arquitetura & lugares'],
@@ -124,7 +124,7 @@ window.NOCTES_ROMANAE = {
     },
     {
       id: 'heranca-musical',
-      titulo: 'A herança musical de Roma',
+      titulo: 'Música e Roma',
       subtitulo: 'A Hora da Estrela, episódio 1',
       pesquisa: 'Felicity Delyon Leclerc',
       tags: ['Cultura & sociedade', 'Cotidiano'],
@@ -182,7 +182,7 @@ window.NOCTES_ROMANAE = {
     },
     {
       id: 'salios',
-      titulo: 'Sálios',
+      titulo: 'Os Sálios e a dança em Roma',
       subtitulo: 'Os dançarinos-sacerdotes que Roma levava a sério',
       pesquisa: 'Carolina Pereira',
       tags: ['Cultura & sociedade', 'Religião & culto'],
