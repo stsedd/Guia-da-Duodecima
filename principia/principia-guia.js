@@ -24,6 +24,7 @@
     combate: { img: 'b-combate' },
     crafting: { img: 'b-crafting' },
     magia: { img: 'b-magia' },
+    noctes: { img: 'b-noctes' },
     deuses: { frieze: ['a-triunviros', 'a-dii-consentis', 'a-dii-inferi', 'a-alati', 'a-ventis', 'a-numina'] },
     roma: { img: 'cover-roma', tall: true }
     /* Domus: sem capa; o título da própria página abre o arquivo e os quadros vêm logo depois. */

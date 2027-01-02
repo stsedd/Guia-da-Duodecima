@@ -49,6 +49,7 @@
     link: '<path d="M10 14a3.5 3.5 0 0 0 5 0l3.5-3.5a3.5 3.5 0 0 0-5-5L12.3 6.7"/><path d="M14 10a3.5 3.5 0 0 0-5 0l-3.5 3.5a3.5 3.5 0 0 0 5 5l1.2-1.2"/>',
     mudo: '<path d="M5 10v4h3l4 3.5v-11L8 10z"/><path d="m16 10 4 4M20 10l-4 4"/>',
     bloquear: '<circle cx="12" cy="12" r="8"/><path d="m6.5 6.5 11 11"/>',
+    emoji: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14c.8 1.4 2 2.1 3.5 2.1s2.7-.7 3.5-2.1M9 9.5v.6M15 9.5v.6"/>',
     bandeira: '<path d="M6 20V4.5h11l-2.5 4 2.5 4H6"/>',
     arroba: '<circle cx="12" cy="12" r="3.5"/><path d="M15.5 8.5V13a2.5 2.5 0 0 0 5 0v-1a8.5 8.5 0 1 0-3.5 6.9"/>',
     citar: '<path d="M10 7H5v6h4c0 2-1 3.5-3 4M19 7h-5v6h4c0 2-1 3.5-3 4"/>'
@@ -708,12 +709,50 @@
               <input type="file" accept="image/*,.heic,.heif" multiple data-fotos="${chave}"${r.fotos.length >= MAX_FOTOS || r.enquete ? ' disabled' : ''}></label>
             ${chave === 'post' ? `<button type="button" class="ac-compor-foto" data-a="por-enquete" data-qual="${chave}" title="Enquete" aria-label="Fazer uma enquete"${r.enquete || r.fotos.length ? ' disabled' : ''}>${ic('enquete')}</button>` : ''}
             <button type="button" class="ac-compor-foto" data-a="por-extra" data-qual="${chave}" title="Continuar numa sequência" aria-label="Adicionar outro post à sequência"${r.extras.length >= 9 ? ' disabled' : ''}>${ic('mais1')}</button>
+            <button type="button" class="ac-compor-foto ac-abre-emojis" data-a="emojis" data-qual="${chave}" title="Emojis" aria-label="Emojis" aria-expanded="${!!r.emojis}">${ic('emoji')}</button>
             <span class="ac-compor-info" aria-live="polite">${r.enviando ? esc(r.enviando) : r.extras.length ? `${r.extras.length + 1} posts` : ''}</span>
             ${cont(r.texto)}
             <button type="submit" class="os-btn os-btn--primary ac-postar"${podePostar(r) && !passou ? '' : ' disabled'}>${resposta ? 'Responder' : 'Postar'}</button>
           </div>
+          ${r.emojis ? emojisHTML() : ''}
         </div>
       </form>`;
+    }
+    /* Emojis (02/01/2027): a mesma lista do iMessage, com os recentes em comum. Entram onde estava o cursor:
+       no texto, num post da sequência ou numa opção da enquete. */
+    const CHAVE_EMO = 'imsg_emojis_recentes', CAMPO_EMO = '[data-compor-texto], [data-enq-op]';
+    const emosRecentes = () => { try { const l = JSON.parse(lerLocal(CHAVE_EMO, '[]')); return Array.isArray(l) ? l : []; } catch { return []; } };
+    function emojisHTML() {
+      const bloco = (t, l) => `<b class="im-emo-tit">${esc(t)}</b><div class="im-emo-lista">${l.map(e => `<button type="button" data-a="por-emoji" data-v="${esc(e)}" aria-label="${esc(e)}">${e}</button>`).join('')}</div>`;
+      const rec = emosRecentes();
+      return `<div class="ac-emojis" role="group" aria-label="Emojis">${rec.length ? bloco('Recentes', rec) : ''}${(window.GUIA_EMOJIS || []).map(([t, l]) => bloco(t, l.split(' '))).join('')}</div>`;
+    }
+    let cursorEmo = null;   // { chave, nome, ini, fim } do último campo usado
+    body.addEventListener('focusout', e => {
+      const c = e.target.matches?.(CAMPO_EMO) && e.target.closest('.ac-compor');
+      if (c) cursorEmo = { chave: c.dataset.compor, nome: e.target.name, ini: e.target.selectionStart, fim: e.target.selectionEnd };
+    });
+    function porEmoji(el) {
+      const form = el.closest('.ac-compor'), e = el.dataset.v;
+      if (!form) return;
+      const no = form.contains(document.activeElement) && document.activeElement.matches(CAMPO_EMO) ? document.activeElement : null;
+      const g = !no && cursorEmo?.chave === form.dataset.compor ? cursorEmo : null;
+      const campo = no || (g && form.querySelector(`[name="${g.nome}"]`)) || form.querySelector('[name="t0"]');
+      const usa = g && campo.name === g.nome, n = campo.value.length;
+      const ini = no ? no.selectionStart : usa ? Math.min(g.ini, n) : n, fim = no ? no.selectionEnd : usa ? Math.min(g.fim, n) : n;
+      if (campo.maxLength > 0 && n - (fim - ini) + e.length > campo.maxLength) return toast('Não cabe mais nada nesta opção.');
+      campo.setRangeText(e, ini, fim, 'end');
+      cursorEmo = { chave: form.dataset.compor, nome: campo.name, ini: ini + e.length, fim: ini + e.length };
+      if (!matchMedia('(pointer: coarse)').matches) { campo.focus({ preventScroll: true }); campo.setSelectionRange(cursorEmo.ini, cursorEmo.ini); }
+      campo.dispatchEvent(new Event('input', { bubbles: true }));
+      gravarLocal(CHAVE_EMO, JSON.stringify([e, ...emosRecentes().filter(x => x !== e)].slice(0, 16)));
+    }
+    function abrirEmojis(el) {
+      const r = rasc(el.dataset.qual), form = el.closest('.ac-compor');
+      r.emojis = !r.emojis;
+      el.setAttribute('aria-expanded', String(r.emojis));
+      form.querySelector('.ac-emojis')?.remove();
+      if (r.emojis) form.querySelector('.ac-compor-barra').insertAdjacentHTML('afterend', emojisHTML());
     }
     function podePostar(r) {
       if (r.enviando) return false;
@@ -1356,6 +1395,8 @@
         if (v == null) return;
         f.descricao = v; render();
       },
+      emojis: el => abrirEmojis(el),
+      'por-emoji': el => porEmoji(el),
       'por-enquete': el => { rasc(el.dataset.qual).enquete = { opcoes: ['', '', '', ''], horas: 24 }; render(); $('[data-enq-op="0"]', body)?.focus(); },
       'tirar-enquete': el => { rasc(el.dataset.qual).enquete = null; render(); },
       'por-extra': el => { const q = el.dataset.qual, r = rasc(q); r.extras.push(''); render(); $(`[data-compor-texto="${q}"][data-extra="${r.extras.length - 1}"]`, body)?.focus(); },

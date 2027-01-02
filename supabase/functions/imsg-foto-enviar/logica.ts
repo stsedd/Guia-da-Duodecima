@@ -8,10 +8,14 @@
 //
 // Provedor: Cloudflare R2 quando os segredos R2_* existem; senão, o bucket privado do Supabase.
 // O banco guarda o provedor de cada anexo e aplica as travas do plano gratuito. Vídeo segue
-// desligado: só fotos passam pelo detector de formato.
+// desligado: só fotos e áudios passam pelo detector de formato.
+//
+// Áudio (02/01/2027): campo 'audio' no lugar de 'foto', com 'duracao' (1 a 185 s) e 'onda' (níveis 0 a 9).
+// Até 3 MB, em WebM, Ogg (Opus) ou MP4 (AAC), o que o navegador gravar; arquivo com vídeo é recusado.
 
 export const LIMITE_BYTES = 1024 * 1024;
-const LIMITE_PEDIDO = 1200 * 1024;   // arquivo + campos do formulário
+export const LIMITE_AUDIO = 3 * 1024 * 1024;
+const LIMITE_PEDIDO = LIMITE_AUDIO + 200 * 1024;   // arquivo + campos do formulário
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type Resultado<T> = { data: T | null; error: { message?: string; code?: string; statusCode?: string | number } | null };
@@ -86,6 +90,29 @@ function ok(mime: Info['mime'], largura: number, altura: number): Info | null {
   return { mime, largura, altura };
 }
 
+// Áudio gravado no navegador: confere o contêiner pelos bytes e que só há trilha de som.
+export type Som = { mime: 'audio/webm' | 'audio/ogg' | 'audio/mp4' };
+export function detectarAudio(b: Uint8Array): Som | null {
+  if (b.length < 64) return null;
+  const inicio = Array.from(b.subarray(0, 4096), x => String.fromCharCode(x)).join('');
+  if (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) {
+    return inicio.slice(0, 64).includes('webm') && inicio.includes('A_OPUS') && !/V_(VP|AV1|MPEG)/.test(inicio) ? { mime: 'audio/webm' } : null;
+  }
+  if (inicio.startsWith('OggS')) return inicio.slice(0, 128).includes('OpusHead') && !inicio.includes('theora') ? { mime: 'audio/ogg' } : null;
+  if (inicio.slice(4, 8) === 'ftyp') {
+    // "hdlr" diz o tipo de cada trilha: soun = som, vide = vídeo. O índice pode estar no começo ou no fim.
+    let som = false;
+    for (let i = 4; i + 16 <= b.length; i++) {
+      if (b[i] !== 0x68 || b[i + 1] !== 0x64 || b[i + 2] !== 0x6c || b[i + 3] !== 0x72) continue;
+      const t = ascii(b, i + 12, 4);
+      if (t === 'vide') return null;
+      if (t === 'soun') som = true;
+    }
+    return som ? { mime: 'audio/mp4' } : null;
+  }
+  return null;
+}
+
 /* ---------------------------------------------------------------- respostas */
 function cabecalhos(d: Deps, req: Request): Record<string, string> {
   const h: Record<string, string> = { 'Vary': 'Origin', 'Cache-Control': 'no-store' };
@@ -107,7 +134,7 @@ export function erroDoBanco(h: Record<string, string>, e: { message?: string; co
   if (e?.code === '42501' || e?.code === '28000') return json(h, 403, { erro: msg, codigo: 'proibido' });
   if (e?.code === '54000') return json(h, 429, { erro: msg, codigo: 'devagar' });
   if (e?.code === '22023' || e?.code === '22001') return json(h, 400, { erro: msg, codigo: 'invalido' });
-  return json(h, 500, { erro: 'Não consegui registrar a foto. Tente de novo.', codigo: 'erro' });
+  return json(h, 500, { erro: 'Não consegui registrar o envio. Tente de novo.', codigo: 'erro' });
 }
 
 export async function limparOrfaos(d: Deps) {
@@ -130,15 +157,21 @@ export async function tratar(req: Request, d: Deps): Promise<Response> {
 
   const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
   const jogador = token ? await d.usuario(token).catch(() => null) : null;
-  if (!jogador) return json(h, 401, { erro: 'Entre com o Discord para enviar fotos.', codigo: 'sessao' });
-  if (d.provedor === 'r2' && d.r2Ativo === false) return json(h, 503, { erro: 'O envio de fotos está desligado no momento.', codigo: 'desligado' });
+  if (!jogador) return json(h, 401, { erro: 'Entre com o Discord para enviar fotos e áudios.', codigo: 'sessao' });
+  if (d.provedor === 'r2' && d.r2Ativo === false) return json(h, 503, { erro: 'O envio de fotos e áudios está desligado no momento.', codigo: 'desligado' });
 
   const tamanho = Number(req.headers.get('content-length') || 0);
-  if (tamanho > LIMITE_PEDIDO) return json(h, 413, { erro: 'A foto passou de 1 MB.', codigo: 'grande' });
+  if (tamanho > LIMITE_PEDIDO) return json(h, 413, { erro: 'O arquivo é grande demais.', codigo: 'grande' });
   let form: FormData;
   try { form = await req.formData(); } catch (_) { return json(h, 400, { erro: 'Pedido inválido.', codigo: 'invalido' }); }
 
-  const arquivo = form.get('foto');
+  const som = form.get('audio');
+  const ehAudio = som instanceof Blob;
+  const arquivo = ehAudio ? som : form.get('foto');
+  const limite = ehAudio ? LIMITE_AUDIO : LIMITE_BYTES;
+  const grande = ehAudio ? 'O áudio passou de 3 MB.' : 'A foto passou de 1 MB.';
+  const duracao = Math.round(Number(form.get('duracao') || 0));
+  const onda = String(form.get('onda') || '');
   const perfil = String(form.get('perfil') || '');
   const conversa = String(form.get('conversa') || '');
   const grupo = String(form.get('grupo') || '');
@@ -149,19 +182,27 @@ export async function tratar(req: Request, d: Deps): Promise<Response> {
     return json(h, 400, { erro: 'Pedido inválido.', codigo: 'invalido' });
   }
   if (texto.length > 2000) return json(h, 400, { erro: 'A mensagem passou de 2.000 caracteres.', codigo: 'invalido' });
-  if (arquivo.size > LIMITE_BYTES) return json(h, 413, { erro: 'A foto passou de 1 MB.', codigo: 'grande' });
+  if (arquivo.size > limite) return json(h, 413, { erro: grande, codigo: 'grande' });
   const bytes = new Uint8Array(await arquivo.arrayBuffer());
-  if (bytes.length > LIMITE_BYTES) return json(h, 413, { erro: 'A foto passou de 1 MB.', codigo: 'grande' });
-  if (!bytes.length) return json(h, 400, { erro: 'A foto chegou vazia.', codigo: 'invalido' });
-  const info = detectar(bytes);
-  if (!info) return json(h, 415, { erro: 'Formato de foto não aceito. Use WebP, JPEG ou PNG.', codigo: 'formato' });
+  if (bytes.length > limite) return json(h, 413, { erro: grande, codigo: 'grande' });
+  if (!bytes.length) return json(h, 400, { erro: 'O arquivo chegou vazio.', codigo: 'invalido' });
+  let info: { mime: string; largura?: number; altura?: number } | null;
+  if (ehAudio) {
+    if (!(duracao >= 1 && duracao <= 185) || !/^[0-9]{1,64}$/.test(onda)) return json(h, 400, { erro: 'Áudio inválido. Grave de novo, com até 3 minutos.', codigo: 'invalido' });
+    info = detectarAudio(bytes);
+    if (!info) return json(h, 415, { erro: 'Este aparelho gravou num formato de áudio que o Guia não aceita.', codigo: 'formato' });
+  } else {
+    info = detectar(bytes);
+    if (!info) return json(h, 415, { erro: 'Formato de foto não aceito. Use WebP, JPEG ou PNG.', codigo: 'formato' });
+  }
 
   // Limpeza das reservas esquecidas, sem atrasar a resposta.
   d.depois?.(limparOrfaos(d).catch(() => {}));
 
   const res = await d.rpc('imsg_anexo_reservar', {
     jogador, perfil, conversa: conversa || null, grupo: grupo || null, idem,
-    bytes: bytes.length, mime: info.mime, largura: info.largura, altura: info.altura, provedor: d.provedor
+    bytes: bytes.length, mime: info.mime, largura: info.largura ?? null, altura: info.altura ?? null, provedor: d.provedor,
+    ...(ehAudio ? { duracao, onda } : {})
   });
   if (res.error || !res.data) return erroDoBanco(h, res.error);
   const r = res.data as { id: string; provedor: Provedor; chave: string; estado: string; repetido: boolean };
@@ -176,7 +217,7 @@ export async function tratar(req: Request, d: Deps): Promise<Response> {
   if (up.error) {
     await d.remover(r.provedor, [r.chave]).catch(() => {});
     await d.rpc('imsg_anexo_desistir', { anexo: r.id });
-    return json(h, 502, { erro: 'Não consegui guardar a foto. Tente de novo.', codigo: 'upload' });
+    return json(h, 502, { erro: 'Não consegui guardar o arquivo. Tente de novo.', codigo: 'upload' });
   }
   const pub = await d.rpc('imsg_anexo_publicar', { jogador, anexo: r.id, texto });
   if (pub.error || !pub.data) {

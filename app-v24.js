@@ -517,7 +517,6 @@
   function openSearchResult(index){
     const item=results._items?.[index];if(!item)return;
     closeSearch();search.value='';
-    if(item.page==='noctes'&&window.NoctesRomanae){document.querySelector('#osSpot.is-open')&&search.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));window.NoctesRomanae.abrir(item.anchor);return;}
     const initialAnchor=item.deity||item.anchor||null;
     showPage(item.page,initialAnchor,{historyMode:'push'});
     if(item.deity&&item.anchor&&item.anchor!==item.deity){requestAnimationFrame(()=>setTimeout(()=>navigateAnchor(item.anchor,{historyMode:'replace',behavior:'smooth'}),80));}

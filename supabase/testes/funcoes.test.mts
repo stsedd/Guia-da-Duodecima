@@ -1,11 +1,11 @@
 // Testes das Edge Functions de fotos do iMessage, com banco e storage falsos.
 // Rodar: node supabase/testes/funcoes.test.mts (Node 22+).
 import fs from 'node:fs';
-import assert from 'node:assert/strict';
-import { tratar as enviar, detectar, limparOrfaos } from '../functions/imsg-foto-enviar/logica.ts';
+import { fileURLToPath } from 'node:url';
+import { tratar as enviar, detectar, detectarAudio, limparOrfaos } from '../functions/imsg-foto-enviar/logica.ts';
 import { tratar as ler } from '../functions/imsg-foto-ler/logica.ts';
-process.chdir(new URL('./fotos/', import.meta.url).pathname);
-if (!fs.existsSync('grande.jpg')) fs.writeFileSync('grande.jpg', Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(400 * 1024, 7)]));
+process.chdir(fileURLToPath(new URL('./fotos/', import.meta.url)));
+fs.writeFileSync('grande.jpg', Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(1100 * 1024, 7)]));
 const O = 'https://stsedd.github.io';
 const U = '11111111-1111-4111-8111-111111111111', P = '22222222-2222-4222-8222-222222222222', C = '33333333-3333-4333-8333-333333333333';
 const ok = (n, c) => { console.log((c ? '✓ ' : '✗ ') + n); if (!c) process.exitCode = 1; };
@@ -87,7 +87,7 @@ s = falso(); r = await enviar(pedido('a.webp', { token: 'outro' }), s.deps);
 ok('fora da conversa → 403, nada sobe', r.status === 403 && s.objetos.size === 0);
 // tamanho e formato
 s = falso(); r = await enviar(pedido('grande.jpg'), s.deps);
-ok('arquivo acima de 300 KB → 413, sem reservar', r.status === 413 && !s.chamadas.includes('imsg_anexo_reservar'));
+ok('arquivo acima de 1 MB → 413, sem reservar', r.status === 413 && !s.chamadas.includes('imsg_anexo_reservar'));
 r = await enviar(pedido('a.gif', { nome: 'foto.webp' }), s.deps);
 ok('GIF com nome .webp → 415', r.status === 415);
 r = await enviar(pedido('falso.webp'), s.deps);
@@ -104,6 +104,22 @@ ok('falha ao publicar: apaga o objeto e devolve a cota', r.status === 403 && s.o
 // campos inválidos
 s = falso(); r = await enviar(pedido('a.webp', { extra: { perfil: 'x' } }), s.deps);
 ok('perfil inválido → 400', r.status === 400);
+
+// áudio
+const bin = (...p) => new Uint8Array(Buffer.concat([...p.map(x => typeof x === 'string' ? Buffer.from(x, 'latin1') : Buffer.from(x)), Buffer.alloc(200)]));
+const webm = (codec) => bin([0x1a, 0x45, 0xdf, 0xa3], '\x01\x00B\x82\x84webm', '.'.repeat(80), codec);
+const mp4 = (...t) => bin([0, 0, 0, 24], 'ftypmp42', '.'.repeat(60), ...t.map(x => 'hdlr\0\0\0\0\0\0\0\0' + x));
+const ogg = bin('OggS', '.'.repeat(24), 'OpusHead');
+ok('detecta webm, ogg e mp4 só com som', detectarAudio(webm('A_OPUS'))?.mime === 'audio/webm' && detectarAudio(ogg)?.mime === 'audio/ogg' && detectarAudio(mp4('soun'))?.mime === 'audio/mp4');
+ok('recusa vídeo em webm e mp4', !detectarAudio(webm('V_VP9 A_OPUS')) && !detectarAudio(mp4('soun', 'vide')) && !detectarAudio(mp4()));
+ok('recusa imagem enviada como áudio', !detectarAudio(new Uint8Array(fs.readFileSync('a.webp'))));
+const pedAudio = (b, extra = {}) => { const f = new FormData(); f.set('audio', new Blob([b])); for (const [k, v] of Object.entries({ perfil: P, conversa: C, idem: crypto.randomUUID(), texto: '', duracao: '12', onda: '0123456789', ...extra })) f.set(k, v); return new Request('https://f', { method: 'POST', headers: { authorization: 'Bearer bom', origin: O }, body: f }); };
+s = falso(); const rpcA = s.deps.rpc; let reserva; s.deps.rpc = (fn, a) => { if (fn === 'imsg_anexo_reservar') reserva = a; return rpcA(fn, a); };
+r = await enviar(pedAudio(webm('A_OPUS')), s.deps);
+ok('envia áudio com duração e onda', r.status === 200 && reserva.duracao === 12 && reserva.onda === '0123456789' && reserva.mime === 'audio/webm' && reserva.largura === null);
+r = await enviar(pedAudio(webm('A_OPUS'), { duracao: '400' }), s.deps); ok('áudio longo demais → 400', r.status === 400);
+r = await enviar(pedAudio(webm('A_OPUS'), { onda: '<b>' }), s.deps); ok('onda inválida → 400', r.status === 400);
+r = await enviar(pedAudio(new Uint8Array(3 * 1024 * 1024 + 1)), s.deps); ok('áudio acima de 3 MB → 413', r.status === 413);
 
 // leitura
 s = falso();
@@ -139,5 +155,5 @@ s = falso({ lerDe: 'r2', tetoLeituras: 0 }); r = await ler(lerReq('bom', [A]), s
 ok('no teto de leituras do mês, nenhum link sai (nada a cobrar)', r.status === 200 && !j.fotos[A] && /próximo/.test(j.aviso || ''));
 s = falso({ lerDe: 'r2', r2Ativo: false }); r = await ler(lerReq('bom', [A]), s.deps); j = await r.json();
 ok('R2 desligado: fotos do R2 não são assinadas', r.status === 200 && !j.fotos[A]);
-const raiz = new URL('../functions/', import.meta.url).pathname;
+const raiz = fileURLToPath(new URL("../functions/", import.meta.url));
 ok('armazem.ts idêntico nas duas funções', fs.readFileSync(raiz + 'imsg-foto-enviar/armazem.ts', 'utf8') === fs.readFileSync(raiz + 'imsg-foto-ler/armazem.ts', 'utf8'));

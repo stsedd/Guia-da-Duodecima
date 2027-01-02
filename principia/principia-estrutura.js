@@ -1,4 +1,4 @@
-/* Guia da Duodécima · estrutura em 11 abas (só na principia.html)
+/* Guia da Duodécima · estrutura em 12 abas (só na principia.html)
    O motor do Guia continua montando as páginas antigas (Sistema, Sobre Roma etc.) com o Core
    e todas as camadas. Esta camada lê essas páginas prontas e monta as abas novas a partir das
    MESMAS seções, aplicando só as correções aprovadas pela Staff. O index.html não carrega este
@@ -12,7 +12,7 @@
   const G = window.GUIA_CONTENT = window.GUIA_CONTENT || {};
   const P = window.PRINCIPIA = window.PRINCIPIA || {};
 
-  /* ---------- As 11 abas, na ordem em que aparecem ---------- */
+  /* ---------- As 12 abas, na ordem em que aparecem ---------- */
   const TABS = [
     { key: 'personagem', title: 'Character Archive', short: 'Archive' },
     { key: 'combate', title: 'Combate' },
@@ -24,7 +24,8 @@
     { key: 'casa-do-lobo', title: 'A Casa do Lobo', short: 'Casa do Lobo' },
     { key: 'roma-hoje', title: 'Roma' },
     { key: 'extras', title: 'Infos Extras e Mecânicas', short: 'Extras' },
-    { key: 'domus', title: 'Domus Memoriae', short: 'Domus' }
+    { key: 'domus', title: 'Domus Memoriae', short: 'Domus' },
+    { key: 'noctes', title: 'Noctes Romanae', short: 'Noctes' }
   ];
   const ORDER = TABS.map(t => t.key);
 
@@ -49,7 +50,8 @@
     'casa-do-lobo': [{ lead: 'casa-do-lobo' }, 'roma#casa-lobo', 'roma#chegada', 'roma#mapa-acampamento', 'roma#acampamento', { build: 'praetoria' }],
     'roma-hoje': [{ lead: 'roma-hoje' }, { build: 'trama' }, 'roma#regras-acampamento', 'roma#liderancas', 'roma#coortes', 'roma#nova-roma', 'roma#domus-memoriae'],
     extras: [{ lead: 'extras' }, 'roma#tempo-duodecima', 'roma#bolsa-decimus', 'roma#nazzano-atualizacao', 'roma#memorial-retorno', 'roma#juramentos-orcus', 'roma#panteoes', 'roma#influencia'],
-    domus: ['domus#domus-memoriae', 'domus@rebento-*', 'sistema#rebentos']
+    domus: ['domus#domus-memoriae', 'domus@rebento-*', 'sistema#rebentos'],
+    noctes: [{ lead: 'noctes' }, { build: 'noctes' }]
   };
 
   /* Páginas antigas que esta camada reescreve: guardamos a versão do motor antes de escrever. */
@@ -117,6 +119,21 @@
     return `#page:${r.key}${r.anchor ? ':' + r.anchor : ''}`;
   }
 
+  /* ---------- Noctes Romanae: as pesquisas da comunidade (noctes-textos.js) ----------
+     Cada estudo é uma seção da aba; os <h2> do texto viram subtítulos dela. */
+  const ESTUDOS = window.NOCTES_ROMANAE?.estudos || [];
+  function noctesHTML() {
+    return ESTUDOS.map(e => {
+      const f = frag(e.html);
+      const minutos = Math.max(1, Math.round(f.textContent.trim().split(/\s+/).length / 200));
+      f.querySelectorAll('h2').forEach((h, i) => { const n = document.createElement('h3'); n.id = `${e.id}-${i + 1}`; n.append(...h.childNodes); h.replaceWith(n); });
+      const fontes = (e.fontes || []).map(g => `<div><h4>${esc(g.grupo)}</h4><ul>${g.itens.map(([t, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a></li>`).join('')}</ul></div>`).join('');
+      return `<section class="section searchable nx" id="${esc(e.id)}" data-title="${esc(e.titulo)}"><div class="section-head"><div><small>${esc(e.assunto)}</small><h2>${esc(e.titulo)}</h2></div></div>
+${e.subtitulo ? `<p class="nx-sub">${esc(e.subtitulo)}</p>` : ''}<p class="nx-meta"><span>${e.curto ? 'Nota' : 'Pesquisa'} de <b>${esc(e.pesquisa)}</b></span>${e.curto ? '' : ` <span>${minutos} min de leitura</span>`}</p>
+<div class="nx-texto${e.curto ? ' is-nota' : ''}">${html([...f.childNodes])}</div>${fontes ? `<div class="nx-fontes"><h3 id="${esc(e.id)}-fontes">Fontes</h3><div>${fontes}</div></div>` : ''}</section>`;
+    }).join('\n');
+  }
+
   /* ---------- Aberturas das abas ---------- */
   const OPENINGS = {
     personagem: () => `
@@ -131,6 +148,8 @@
     cursus: () => `<div class="about-opening pg-opening"><span>CURSUS HONORUM · ROMA</span><h1>Cursus Honorum.</h1><p>A carreira dentro de Roma: a hierarquia da Legião, da Religio e da Ars Magna, a fama, os cargos de honra, os salários, a economia e os trabalhos.</p></div>`,
     familiares: () => `<div class="about-opening pg-opening"><span>VINCVLA · FAMILIARES</span><h1>Familiares.</h1><p>Companheiros, montarias e vínculos lendários: categorias, fichas, formas de obtenção e limites em missão.</p></div>`,
     'roma-hoje': () => `<div class="about-opening pg-opening"><span>SPQR · HODIE</span><h1>Roma.</h1><p>Como Roma está agora: a trama em andamento, as regras do Acampamento, quem lidera a Legião, as coortes, o período probatório e a vida em Nova Roma.</p></div>`,
+    noctes: () => `<div class="about-opening pg-opening"><span>BIBLIOTHECA · PESQUISAS</span><h1>Noctes Romanae.</h1><p>Estudos, notas e curiosidades sobre a história, a religião e a vida em Roma, escritos por quem vive nela. Uma biblioteca feita aos poucos, pelas mãos dos próprios romanos.</p></div>${ESTUDOS.length > 1 ? `
+<div class="jump-grid">${ESTUDOS.map((e, i) => `<a href="#${esc(e.id)}"><span>${String(i + 1).padStart(2, '0')}</span><strong>${esc(e.titulo)}</strong><small>${esc(e.resumo || e.subtitulo || '')}</small></a>`).join('')}</div>` : ''}`,
     extras: () => `<div class="about-opening pg-opening"><span>MISCELLANEA</span><h1>Infos Extras e Mecânicas.</h1><p>A passagem do tempo, a Bolsa Décimus, a memória do retorno à Itália, os juramentos a Orcus e a presença dos outros panteões.</p></div>`
   };
 
@@ -223,6 +242,7 @@
       }
       if (typeof item === 'object' && item.build === 'praetoria') { const s = buildPraetoria(cache); if (s) out.append(s); continue; }
       if (typeof item === 'object' && item.build === 'trama') { out.append(frag(TRAMA)); continue; }
+      if (typeof item === 'object' && item.build === 'noctes') { out.append(frag(noctesHTML())); continue; }
       if (item.includes('#')) { const [src, id] = item.split('#'); pick(cache, src, id).forEach(s => out.append(s)); continue; }
       const [src, rest] = item.split('@');
       pickAll(cache, src, rest === '*' ? '' : rest.replace(/\*$/, '')).forEach(s => out.append(s));
@@ -400,7 +420,7 @@
       const f = frag(G[page].html);
       for (const sec of topSections(f)) {
         if (page === 'deuses' && sec.id.startsWith('deus-')) continue;
-        out.push({ page, anchor: sec.id, deity: null, title: visibleTitle(sec), text: textOf(sec).slice(0, 8000) });
+        out.push({ page, anchor: sec.id, deity: null, title: visibleTitle(sec), text: textOf(sec).slice(0, page === 'noctes' ? 20000 : 8000) });
         sec.querySelectorAll('details[id], article[id], div[id]').forEach(el => {
           const t = el.querySelector('summary, h3, h4, strong');
           if (!t) return;
@@ -408,8 +428,6 @@
         });
       }
     }
-    // Noctes Romanae: cada pesquisa da comunidade também aparece na busca do Guia.
-    for (const e of window.NOCTES_ROMANAE?.estudos || []) out.push({ page: 'noctes', rotulo: 'Noctes Romanae', anchor: e.id, deity: null, title: e.titulo, text: [e.subtitulo, `Pesquisa de ${e.pesquisa}.`, e.texto].filter(Boolean).join(' ').slice(0, 12000) });
     // Kits e habilidades continuam com os registros do Core (já apontam para a aba Deuses).
     return out.concat(kits.map(x => Object.assign({}, x, { text: String(x.text || '').replace(/\bCD\b/g, 'DT') })));
   }

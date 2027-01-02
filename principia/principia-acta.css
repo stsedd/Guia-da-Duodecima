@@ -505,3 +505,7 @@ html[data-motion="reduce"] .ac-opcao i,html[data-motion="reduce"] .ac-pop--reagi
 .ac-chave[aria-checked="true"] i::after{transform:translateX(20px);background:#fff}
 .ac-chave:focus-visible{outline:2px solid var(--os-red-hi);border-radius:12px}
 @media (prefers-reduced-motion:reduce){.ac-chave i,.ac-chave i::after{transition:none}}
+/* Emojis no compositor (02/01/2027): os botões usam o visual da gaveta do iMessage. */
+.ac-emojis{max-height:228px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;display:flex;flex-direction:column;gap:4px;padding:6px;border-radius:14px;background:color-mix(in srgb,var(--os-win-soft) 60%,transparent)}
+.ac-abre-emojis[aria-expanded="true"]{background:var(--os-win-soft)}
+@media(max-width:420px){.ac-compor-barra .ac-postar{margin-left:8px}.ac-compor-barra{gap:0}}

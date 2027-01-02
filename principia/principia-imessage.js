@@ -20,6 +20,8 @@
      Fotos de perfil e de grupo seguem no bucket público "imsg-fotos", como antes.
    - Reações (11/12/2026): uma por perfil por mensagem, como no iMessage (imsg_reagir,
      imsg_reacoes_de, imsg_reacoes_recebidas). Reação recebida entra no selo do ícone.
+   - Áudios (02/01/2027): gravados aqui (principia-audio.js), até 3 minutos; vão e são lidos pelo mesmo
+     caminho das fotos, como anexo de tipo "audio".
    - Foto de perfil/grupo: tocar abre em tela cheia.
    ========================================================================== */
 (() => {
@@ -43,8 +45,16 @@
     ['Corações', '❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 ❣️ 💕 💞 💓 💗 💖 💘 💝 💟 ♥️ 💋 💯 💢 💥 💫 💦 💨 🔥 ✨ ⭐ 🌟 ⚡'],
     ['Coisas', '⚔️ 🗡️ 🛡️ 🏹 🔱 👑 💎 🏛️ 🏺 📜 🕯️ 🗝️ 🔮 🧿 💰 🪙 🍷 🍇 🫒 🌿 🌹 🥀 🌙 ☀️ 🌊 ⛈️ 🐺 🦅 🐍 🦉 🐎 🦁 🎭 🎲 🎉 🎶 📌 ⏳ 💤 ✅ ❌ ❓ ❗ ‼️ ⚠️']
   ];
+  window.GUIA_EMOJIS = EMOJIS;   // a Acta usa a mesma lista
   const CHAVE_EMO = 'imsg_emojis_recentes';
   const soEmojis = t => { const s = String(t || '').trim(); if (!s || s.length > 32) return false; const sem = s.replace(/\p{Extended_Pictographic}|\p{Emoji_Modifier}|\uFE0F|\u200D|\s/gu, ''); const n = (s.match(/\p{Extended_Pictographic}/gu) || []).length; return !sem && n >= 1 && n <= 3; };
+  const AUD = window.GUIA_AUDIO;
+  const svgAudio = d => `<svg class="os-svg" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const ICONE_MIC = svgAudio('<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>');
+  const ICONE_TOCAR = svgAudio('<path d="M8 5.5v13l11-6.5z" fill="currentColor"/>');
+  const ICONE_PAUSA = svgAudio('<path d="M8.5 6v12M15.5 6v12" stroke-width="3.4"/>');
+  const ICONE_PARAR = svgAudio('<rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/>');
+  const ICONE_LIXO = svgAudio('<path d="M5 7h14M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7M10.3 10.5v5.5M13.7 10.5v5.5"/>');
   const FIGS = [
     ['1f602', 'Chorando de rir'], ['1f923', 'Rolando de rir'], ['1f60a', 'Sorriso'], ['1f609', 'Piscadinha'],
     ['1f60d', 'Apaixonado'], ['1f970', 'Fofo'], ['1f618', 'Beijo'], ['1f917', 'Abraço'],
@@ -144,6 +154,7 @@
       addGrupo: false,           // escolhendo contatos para o grupo aberto
       digitando: {},             // perfil → { nome, ate }
       enviandoFoto: false,
+      audios: {},                // conversa → áudio sendo gravado ou ainda não enviado
       anexos: {},                // conversa → foto escolhida e ainda não enviada { blob, url, idem, largura, altura }
       adm: { conversas: [], grupos: [], conversa: null, tipo: 'dm', msgs: [], mais: false }
     };
@@ -224,13 +235,15 @@
     const RE_RESP = /^⟦resp:(\d{1,18})⟧\n?/;
     const semResposta = t => String(t || '').replace(RE_RESP, '');
     const respostaA = t => { const m = RE_RESP.exec(String(t || '')); return m ? Number(m[1]) : null; };
+    const ROTULO_AUDIO = '🎤 Áudio';
+    const ehAudio = m => !!m && (m.audio === true || m.anexo?.tipo === 'audio');
     function trechoDe(m) {
       if (!m) return 'Mensagem anterior';
       if (m.apagada) return 'Mensagem apagada';
       const e = especial(semResposta(m.texto));
       if (e) return e.tipo === 'figp' ? 'Figurinha' : e.tipo === 'fig' ? `Figurinha: ${e.nome}` : 'Chamou a atenção';
       const t = semMarcas(semResposta(m.texto)).replace(/\s+/g, ' ').trim();
-      if (m.anexo && !t) return 'Foto';
+      if (m.anexo && !t) return ehAudio(m) ? ROTULO_AUDIO : 'Foto';
       return t.length > 110 ? t.slice(0, 108) + '…' : t;
     }
     function nomeDe(m) {
@@ -254,6 +267,7 @@
       if (!c.ultima) return 'Conversa nova. Diga olá!';
       if (c.ultima.apagada) return 'Mensagem apagada';
       const e = especial(c.ultima.texto);
+      if (ehAudio(c.ultima)) return ROTULO_AUDIO;
       if (c.ultima.foto || c.ultima.anexo) return '📷 ' + (semMarcas(c.ultima.texto).trim() || 'Foto');
       return e ? previaEspecial(e, c.ultima.minha) : semMarcas(c.ultima.texto);
     };
@@ -264,7 +278,7 @@
       if (u.apagada) return '<i>Mensagem apagada</i>';
       const e = especial(u.texto);
       if (e?.tipo === 'chamar') return `<i>${u.minha ? 'Você chamou a atenção do grupo' : `${esc(u.autor_nome || '?')} chamou a atenção do grupo`}</i>`;
-      const txt = u.foto || u.anexo ? '📷 ' + (semMarcas(u.texto).trim() || 'Foto') : e ? previaEspecial(e, u.minha) : semMarcas(u.texto);
+      const txt = ehAudio(u) ? ROTULO_AUDIO : u.foto || u.anexo ? '📷 ' + (semMarcas(u.texto).trim() || 'Foto') : e ? previaEspecial(e, u.minha) : semMarcas(u.texto);
       return `<b class="im-prev-autor">${u.minha ? 'Você' : esc(u.autor_nome || '?')}:</b> ${esc(txt)}`;
     }
     const vazio = (titulo, texto, extra = '') => `<div class="on-empty im-empty"><span class="on-empty-seal" aria-hidden="true"></span><h2>${titulo}</h2><p>${texto}</p>${extra}</div>`;
@@ -728,7 +742,7 @@
       faixaIdx = faixaIdx % l.length;
       const x = l[faixaIdx];
       const e = especial(semResposta(x.texto));
-      const t = e ? (e.tipo === 'chamar' ? 'Chamou a atenção' : 'Figurinha') : (semMarcas(semResposta(x.texto)).replace(/\s+/g, ' ').trim() || (x.foto ? '📷 Foto' : ''));
+      const t = e ? (e.tipo === 'chamar' ? 'Chamou a atenção' : 'Figurinha') : (semMarcas(semResposta(x.texto)).replace(/\s+/g, ' ').trim() || (ehAudio(x) ? ROTULO_AUDIO : x.foto ? '📷 Foto' : ''));
       f.dataset.id = x.msg;
       f.title = 'Ir para a mensagem fixada';
       porHtml(f, `${ICONE_PIN}<span><b>${l.length > 1 ? `Mensagem fixada ${faixaIdx + 1} de ${l.length}` : 'Mensagem fixada'}</b><small>${esc((M.tipo === 'grupo' ? (x.minha ? 'Você' : x.autor_nome || '?') + ': ' : '') + t)}</small></span>`);
@@ -988,7 +1002,7 @@
           ${grupo && !m.minha ? `<span class="im-msg-av">${mesmoLado ? '' : avatar({ nome: m.autor_nome, cor: m.autor_cor, foto: m.autor_foto })}</span>` : ''}
           <div class="im-msg-col">
             ${nomeAutor ? `<small class="im-autor${grupo ? ' im-cor-' + esc(m.autor_cor || 'cinza') : ''}">${esc(nomeAutor)}</small>` : ''}
-            <div class="im-bolha${m.anexo && (!m.apagada || autorNome) ? ' tem-anexo' : ''}">${m.anexo && (!m.apagada || autorNome) ? fotoAnexo(m.anexo) : ''}${m.apagada ? '' : citacao(m.texto, msgs, autorNome)}${m.apagada && !autorNome ? '<i>Mensagem apagada</i>' : m.anexo && !semResposta(m.texto).trim() ? '' : esp?.tipo === 'figp' ? `<img class="im-fig im-figp" data-figp="${esp.id}" alt="Figurinha" width="128" height="128" decoding="async">` : esp?.tipo === 'fig' ? `<img class="im-fig" src="${semMovimento.matches ? figParada(esp.id) : figAnimada(esp.id)}" alt="Figurinha: ${esc(esp.nome)}" title="${esc(esp.nome)}" width="128" height="128" loading="lazy" decoding="async">` : formatar(semResposta(m.texto))}${m.apagada && autorNome ? ' <em class="im-tag">apagada</em>' : ''}${estado ? `<span class="im-bolha-meta">${m.editada && !m.apagada ? '<i class="im-editada">editada</i>' : ''}${esc(hora(m.em))}${tiques(estado)}</span>` : ''}</div>
+            <div class="im-bolha${m.anexo && (!m.apagada || autorNome) ? (ehAudio(m) ? ' tem-audio' : ' tem-anexo') : ''}">${m.anexo && (!m.apagada || autorNome) ? (ehAudio(m) ? (m.apagada ? '' : citacao(m.texto, msgs, autorNome)) + audioHTML(m.anexo.id, m.anexo.duracao, m.anexo.onda) : fotoAnexo(m.anexo)) : ''}${m.apagada || ehAudio(m) ? '' : citacao(m.texto, msgs, autorNome)}${m.apagada && !autorNome ? '<i>Mensagem apagada</i>' : m.anexo && !semResposta(m.texto).trim() ? '' : esp?.tipo === 'figp' ? `<img class="im-fig im-figp" data-figp="${esp.id}" alt="Figurinha" width="128" height="128" decoding="async">` : esp?.tipo === 'fig' ? `<img class="im-fig" src="${semMovimento.matches ? figParada(esp.id) : figAnimada(esp.id)}" alt="Figurinha: ${esc(esp.nome)}" title="${esc(esp.nome)}" width="128" height="128" loading="lazy" decoding="async">` : formatar(semResposta(m.texto))}${m.apagada && autorNome ? ' <em class="im-tag">apagada</em>' : ''}${estado ? `<span class="im-bolha-meta">${m.editada && !m.apagada ? '<i class="im-editada">editada</i>' : ''}${esc(hora(m.em))}${tiques(estado)}</span>` : ''}</div>
             ${!autorNome && !m.apagada ? chipsReacao(m.id) : ''}
             <span class="im-hora">${legenda ? `<b class="im-visto is-${estado}"${quemLeu ? ` title="Visualizada por: ${esc(quemLeu)}"` : ''}>${esc(legenda)}</b>` : estado ? '' : (m.editada && !m.apagada ? '<i class="im-editada">editada</i> ' : '') + esc(quando(m.em))}${!pend && !m.apagada && !autorNome && podeReagir() ? `<button type="button" class="im-apagar im-reagir" data-im="reagir" data-id="${m.id}" title="Reagir (ou segure o balão, no celular)">Reagir</button>` : ''}${!pend && !m.apagada && !autorNome ? `<button type="button" class="im-apagar im-responder" data-im="responder" data-id="${m.id}" title="Responder a esta mensagem (ou clique duas vezes no balão)">Responder</button>` : ''}${!pend && esp?.tipo === 'figp' && !autorNome && !figSalva(esp.id) ? `<button type="button" class="im-apagar" data-im="figp-salvar" data-fig="${esp.id}" title="Guardar nas suas figurinhas">Salvar figurinha</button>` : ''}${!pend && m.minha && !m.apagada && !autorNome ? `<button type="button" class="im-apagar" data-im="apagar" data-id="${m.id}" title="Apagar para todos">Apagar</button>` : ''}</span>
           </div>
@@ -1032,6 +1046,8 @@
             <label class="os-vh" for="imTexto">Mensagem</label>
             <textarea id="imTexto" name="texto" rows="1" maxlength="${LIMITE}" title="Ctrl+B negrito · Ctrl+I itálico · Ctrl+U sublinhado · Ctrl+Shift+X riscado · Ctrl+E código · Ctrl+Shift+S spoiler"></textarea>
             <small class="im-cont" aria-live="polite"></small>
+            ${AUD.suporte() ? `<button class="im-enviar im-mic" type="button" data-im="audio-gravar" title="Gravar áudio" aria-label="Gravar áudio">${ICONE_MIC}</button>` : ''}
+            <div class="im-gravador" role="group" aria-label="Mensagem de áudio" hidden></div>
             <button class="im-enviar" type="submit" aria-label="Enviar"><svg class="os-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
           </form>
         </div>`;
@@ -1050,8 +1066,9 @@
       ta.disabled = travado;
       const inFoto = $('[data-im-anexo]', form);
       if (inFoto) inFoto.disabled = travado;
-      if (travado) delete M.anexos[c.id];
+      if (travado) { delete M.anexos[c.id]; descartarAudio(c.id); }
       renderAnexoPrev();
+      renderGravador();
       ta.placeholder = grupo
         ? (!c.ativo ? 'Você não participa mais deste grupo.' : !p?.ativo ? 'Personagem excluído: só leitura.' : `Mensagem como ${p.nome}`)
         : c.bloqueada ? (c.bloqueei ? 'Você bloqueou esta conversa.' : 'Não é possível enviar mensagens nesta conversa.') : !p?.ativo ? 'Personagem excluído: só leitura.' : `Mensagem como ${p.nome}`;
@@ -1331,6 +1348,7 @@
       if (rolarPara === 'topo-mantido') box.scrollTop = box.scrollHeight - alturaAntes;
       else if (rolarPara === 'fim' || noFim) box.scrollTop = box.scrollHeight;
       carregarFotos();
+      pintarAudio();
       renderFaixaFixadas();
     }
     function renderThreadAdm(main) {
@@ -1511,7 +1529,7 @@
       return [...(dt.files || [])].find(f => /^image\//.test(f.type) || /\.(heic|heif)$/i.test(f.name || ''))
         || [...(dt.items || [])].find(i => i.kind === 'file' && /^image\//.test(i.type))?.getAsFile() || null;
     }
-    const podeAnexarAqui = () => fotosLigadas() && M.modo === 'perfil' && !!abertaAtual() && !!$('.im-compor', body) && !M.editando;
+    const podeAnexarAqui = () => !M.audios[M.conversa] && fotosLigadas() && M.modo === 'perfil' && !!abertaAtual() && !!$('.im-compor', body) && !M.editando;
     body.addEventListener('paste', e => {
       if (!e.target.closest?.('.im-compor')) return;
       // Com o criador de figurinha ou a aba Minhas aberta, a imagem colada vira figurinha (outro ouvinte).
@@ -1521,7 +1539,7 @@
       // Copiou texto junto (de um documento, por exemplo): cola o texto, como antes.
       if ((e.clipboardData.getData('text/plain') || '').trim()) return;
       e.preventDefault();
-      if (!podeAnexarAqui()) return toast(M.editando ? 'Termine de editar a mensagem antes de colar uma foto.' : 'Abra uma conversa para colar a foto.');
+      if (!podeAnexarAqui()) return toast(M.audios[M.conversa] ? 'Envie ou descarte o áudio antes de colar uma foto.' : M.editando ? 'Termine de editar a mensagem antes de colar uma foto.' : 'Abra uma conversa para colar a foto.');
       escolherAnexo(arq);
     });
     body.addEventListener('dragover', e => {
@@ -1564,7 +1582,7 @@
     }
     async function chamarFuncao(nome, corpo, json) {
       const token = await tokenAtual();
-      if (!token) throw new Error('Entre com o Discord para usar fotos.');
+      if (!token) throw new Error('Entre com o Discord para usar fotos e áudios.');
       const r = await fetch(FN(nome), {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, apikey: CFG.supabaseKey, ...(json ? { 'Content-Type': 'application/json' } : {}) },
@@ -1572,29 +1590,29 @@
       });
       let dados = null;
       try { dados = await r.json(); } catch {}
-      if (!r.ok) { const e = new Error(dados?.erro || 'Não consegui falar com o servidor de fotos.'); e.codigo = dados?.codigo || ''; e.status = r.status; throw e; }
+      if (!r.ok) { const e = new Error(dados?.erro || 'Não consegui falar com o servidor.'); e.codigo = dados?.codigo || ''; e.status = r.status; throw e; }
       return dados;
     }
     // Envio com progresso (fetch não informa o progresso do upload).
     async function enviarComProgresso(form, aoProgredir) {
       const token = await tokenAtual();
-      if (!token) throw new Error('Entre com o Discord para usar fotos.');
+      if (!token) throw new Error('Entre com o Discord para usar fotos e áudios.');
       return new Promise((ok, falha) => {
         const x = new XMLHttpRequest();
         x.open('POST', FN('imsg-foto-enviar'));
         x.setRequestHeader('Authorization', `Bearer ${token}`);
         x.setRequestHeader('apikey', CFG.supabaseKey);
-        x.timeout = 60000;
+        x.timeout = 120000;
         x.upload.onprogress = ev => { if (ev.lengthComputable) aoProgredir(ev.loaded / ev.total); };
         x.onload = () => {
           let dados = null;
           try { dados = JSON.parse(x.responseText); } catch {}
           if (x.status >= 200 && x.status < 300) return ok(dados);
-          const e = new Error(dados?.erro || 'O envio da foto falhou. Tente de novo.');
+          const e = new Error(dados?.erro || 'O envio falhou. Tente de novo.');
           e.codigo = dados?.codigo || ''; e.status = x.status;
           falha(e);
         };
-        x.onerror = x.ontimeout = () => falha(new Error('A conexão caiu durante o envio da foto.'));
+        x.onerror = x.ontimeout = () => falha(new Error('A conexão caiu durante o envio.'));
         x.send(form);
       });
     }
@@ -1669,9 +1687,9 @@
       clearTimeout(fotosTimer);
       fotosTimer = setTimeout(async () => {
         // Endereço que já temos (balão refeito): põe direto, sem pedir de novo.
-        for (const img of body.querySelectorAll('img[data-anexo]:not([src])')) { const f = fotosUrl.get(img.dataset.anexo); if (f && f.ate > Date.now() + 15000) img.src = f.url; }
+        for (const img of body.querySelectorAll('img[data-anexo]:not([src])')) { const f = fotosUrl.get(img.dataset.anexo); if (f?.largura && f.ate > Date.now() + 15000) img.src = f.url; }
         const imgs = [...body.querySelectorAll('img[data-anexo]')].filter(i => !i.getAttribute('src') || i.dataset.vencida);
-        const ids = [...new Set(imgs.map(i => i.dataset.anexo))].filter(id => !fotosPedindo.has(id)).slice(0, 50);
+        const ids = [...new Set(imgs.map(i => i.dataset.anexo))].filter(id => !fotosPedindo.has(id) && fotosUrl.get(id)?.largura !== null).slice(0, 50);
         if (!ids.length) return;
         ids.forEach(id => fotosPedindo.add(id));
         try {
@@ -1681,6 +1699,7 @@
           for (const img of body.querySelectorAll('img[data-anexo]')) {
             const f = fotosUrl.get(img.dataset.anexo);
             if (!f) { if ((r.negadas || []).includes(img.dataset.anexo)) img.closest('.im-anexo')?.classList.add('is-indisponivel'); continue; }
+            if (!f.largura) continue;   // áudio recém-chegado, ainda sem o tipo: a recarga troca o balão
             if (img.getAttribute('src') !== f.url) img.src = f.url;
             delete img.dataset.vencida;
             img.closest('.im-anexo')?.style.setProperty('--r', (f.largura / f.altura).toFixed(4));
@@ -1699,6 +1718,182 @@
       img.dataset.vencida = '1';
       carregarFotos();
     }, true);
+
+    /* ---------------------------------------------------------------- áudios (02/01/2027)
+       Com o campo vazio, o botão de enviar vira microfone. Um toque grava; dá para parar e ouvir antes de
+       mandar. Sair da conversa para a gravação e o áudio fica guardado ali até ser enviado ou descartado. */
+    const TOCADOR = AUD.tocador, audiosUrl = new Map();   // id do anexo → { url, ate }
+    const relogio = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+    function audioHTML(id, dur, onda) {
+      const d = Math.max(1, Number(dur) || 1);
+      return `<div class="im-audio" data-audio="${esc(id)}" data-dur="${d}"><button type="button" class="im-audio-tocar" data-im="audio-tocar" aria-label="Ouvir áudio de ${relogio(d)}">${ICONE_TOCAR}</button><div class="im-audio-onda" data-im="audio-ir" role="slider" tabindex="0" aria-label="Posição do áudio" aria-valuemin="0" aria-valuemax="${d}" aria-valuenow="0">${[...String(onda || '0').replace(/\D/g, '')].map(n => `<i style="--n:${n}"></i>`).join('')}</div><button type="button" class="im-audio-vel" data-im="audio-vel" aria-label="Velocidade" hidden>1×</button><span class="im-audio-tempo">${relogio(d)}</span></div>`;
+    }
+    function pintarAudio() {
+      for (const el of body.querySelectorAll('.im-audio')) {
+        const meu = TOCADOR.id === el.dataset.audio, d = Number(el.dataset.dur), pos = meu ? Math.min(d, TOCADOR.pos) : 0;
+        if (!meu && !el.classList.contains('is-ativo')) continue;
+        const toca = meu && (TOCADOR.tocando || TOCADOR.carregando);
+        el.classList.toggle('is-ativo', meu);
+        el.classList.toggle('is-carregando', meu && TOCADOR.carregando);
+        if (el.__toca !== toca) { el.__toca = toca; const b = $('.im-audio-tocar', el); b.innerHTML = toca ? ICONE_PAUSA : ICONE_TOCAR; b.setAttribute('aria-label', toca ? 'Pausar' : `Ouvir áudio de ${relogio(d)}`); }
+        const barras = $('.im-audio-onda', el), feitas = Math.round(pos / d * barras.children.length);
+        if (el.__feitas !== feitas) { el.__feitas = feitas; [...barras.children].forEach((x, i) => x.classList.toggle('is-ouvida', i < feitas)); }
+        barras.setAttribute('aria-valuenow', String(Math.round(pos)));
+        $('.im-audio-tempo', el).textContent = relogio(pos || d);
+        const v = $('.im-audio-vel', el);
+        v.hidden = !meu; v.textContent = `${String(TOCADOR.vel).replace('.', ',')}×`;
+      }
+    }
+    TOCADOR.aoMudar = pintarAudio;
+    async function urlDoAudio(id, renovar) {
+      const local = Object.values(M.audios).find(a => a.idem === id);
+      if (local) return local.url;
+      const t = audiosUrl.get(id);
+      if (t && (t.local || (!renovar && t.ate > Date.now() + 15000))) return t.url;
+      const falhar = msg => Object.assign(new Error(msg), { final: true });
+      let r;
+      try { r = await chamarFuncao('imsg-foto-ler', { ids: [id] }, true); } catch (e) { throw falhar(msgErro(e)); }
+      const f = r.fotos?.[id];
+      if (!f) throw falhar(r.aviso ? 'Os áudios e fotos atingiram o limite deste mês e voltam no próximo.' : 'Este áudio não está mais disponível.');
+      audiosUrl.set(id, { url: f.url, ate: Date.now() + (Number(r.validade) || 300) * 1000 });
+      return f.url;
+    }
+    const tocarAudio = el => Promise.resolve(TOCADOR.alternar(el.dataset.audio, renovar => urlDoAudio(el.dataset.audio, renovar), Number(el.dataset.dur))).catch(err => toast(msgErro(err)));
+
+    function renderGravador() {
+      const g = $('.im-gravador', body), c = abertaAtual(), a = c && M.audios[c.id];
+      if (!g) return;
+      g.hidden = !a;
+      $('.im-compor', body)?.classList.toggle('is-gravando', !!a);
+      const marca = a ? a.estado + a.idem : '';
+      if (g.__marca === marca) return;
+      g.__marca = marca;
+      const lixo = `<button type="button" class="im-extra" data-im="audio-descartar" title="Descartar" aria-label="Descartar o áudio">${ICONE_LIXO}</button>`;
+      const manda = `<button type="button" class="im-enviar" data-im="audio-enviar" aria-label="Enviar o áudio"><svg class="os-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>`;
+      g.innerHTML = !a ? '' : a.estado === 'pedindo' ? `${lixo}<span class="im-gravador-txt" role="status">Permita o uso do microfone para gravar…</span>`
+        : a.estado === 'gravando' ? `${lixo}<span class="im-gravador-tempo" role="timer" aria-label="Gravando">0:00</span><div class="im-gravador-onda" aria-hidden="true">${'<i></i>'.repeat(40)}</div><button type="button" class="im-extra" data-im="audio-parar" title="Parar e ouvir" aria-label="Parar e ouvir antes de enviar">${ICONE_PARAR}</button>${manda}`
+        : a.estado === 'enviando' ? '<span class="on-spin" aria-hidden="true"></span><span class="im-gravador-txt" role="status">Enviando o áudio…</span>'
+        : `${lixo}${audioHTML(a.idem, a.duracao, a.onda)}${manda}`;
+      pintarAudio();
+    }
+    function descartarAudio(id) {
+      const a = M.audios[id];
+      if (!a) return;
+      delete M.audios[id];
+      a.rec?.cancelar();
+      if (TOCADOR.id === a.idem) TOCADOR.parar();
+      if (a.url) URL.revokeObjectURL(a.url);
+      renderGravador();
+    }
+    async function gravarAudio() {
+      const c = abertaAtual();
+      if (!c || M.audios[c.id] || M.enviando || M.editando) return;
+      if (Object.values(M.audios).some(a => a.estado === 'gravando' || a.estado === 'pedindo')) return;
+      TOCADOR.parar();
+      gavetaFigs(false);
+      const a = M.audios[c.id] = { estado: 'pedindo', idem: novoIdem(), conversa: c.id, tipo: M.tipo, perfil: M.perfil };
+      renderGravador();
+      const niveis = [];
+      const aqui = () => WM.isOpen('imessage') && M.conversa === a.conversa && M.perfil === a.perfil && !!$('.im-gravador', body)?.getClientRects().length;
+      try {
+        const rec = await AUD.gravar({
+          aoNivel(s, n) {
+            if (!aqui()) { a.rec?.parar(); return; }
+            niveis.push(n); if (niveis.length > 40) niveis.shift();
+            const g = $('.im-gravador', body), t = $('.im-gravador-tempo', g);
+            if (t) { const x = relogio(s); if (t.textContent !== x) t.textContent = x; t.classList.toggle('is-fim', s > AUD.MAX_S - 15); }
+            const bs = $('.im-gravador-onda', g)?.children;
+            if (bs) for (let i = 0; i < bs.length; i++) bs[i].style.setProperty('--n', Math.min(9, Math.sqrt(niveis[niveis.length - bs.length + i] || 0) * 14).toFixed(1));
+          },
+          aoAcabar(fim) { a.fim = fim.then(r => guardarGravacao(a, r)); }
+        });
+        // Descartou ou saiu enquanto o navegador perguntava do microfone.
+        if (M.audios[a.conversa] !== a) { rec.cancelar(); return; }
+        if (!aqui()) { descartarAudio(a.conversa); rec.cancelar(); return; }
+        a.rec = rec; a.estado = 'gravando';
+        renderGravador();
+        $('.im-gravador [data-im="audio-enviar"]', body)?.focus({ preventScroll: true });
+      } catch (err) {
+        if (M.audios[a.conversa] === a) { delete M.audios[a.conversa]; renderGravador(); }
+        toast(msgErro(err));
+      }
+    }
+    function guardarGravacao(a, r) {
+      if (M.audios[a.conversa] !== a) return;
+      a.rec = null;
+      if (!r || r.segundos < .7) { delete M.audios[a.conversa]; renderGravador(); toast('Áudio curto demais. Toque no microfone, fale e depois envie.'); return; }
+      Object.assign(a, { blob: r.blob, duracao: r.duracao, onda: r.onda, url: URL.createObjectURL(r.blob), estado: 'pronto' });
+      renderGravador();
+    }
+    async function enviarAudio() {
+      const c = abertaAtual(), a = c && M.audios[c.id];
+      if (!a || M.enviando) return;
+      if (a.estado === 'gravando') { a.rec?.parar(); await a.fim; }
+      if (M.audios[c.id] !== a || a.estado !== 'pronto' || M.enviando) return;
+      if (TOCADOR.id === a.idem) TOCADOR.parar();
+      a.estado = 'enviando'; M.enviando = true;
+      renderGravador();
+      const resp = M.respostas[c.id];
+      const montar = () => {
+        const f = new FormData();
+        f.set('audio', a.blob, 'audio');
+        f.set('duracao', String(a.duracao)); f.set('onda', a.onda);
+        f.set('perfil', a.perfil); f.set(a.tipo === 'grupo' ? 'grupo' : 'conversa', a.conversa);
+        f.set('idem', a.idem); f.set('texto', resp ? `⟦resp:${resp}⟧` : '');
+        return f;
+      };
+      const progresso = fr => { const t = M.conversa === a.conversa && $('.im-gravador-txt', body); if (t) t.textContent = fr >= 1 ? 'Conferindo no servidor…' : `Enviando o áudio… ${Math.round(fr * 100)}%`; };
+      try {
+        await filaEnvio;
+        let r;
+        try { r = await enviarComProgresso(montar(), progresso); }
+        catch (err) {
+          // Queda de conexão ou erro passageiro: tenta de novo uma vez; o mesmo idem não duplica.
+          if (err.status && err.status < 500) throw err;
+          await new Promise(ok => setTimeout(ok, 1500));
+          r = await enviarComProgresso(montar(), progresso);
+        }
+        const m = r.mensagem;
+        audiosUrl.set(m.anexo.id, { url: a.url, local: true });
+        delete M.audios[a.conversa];
+        if (M.respostas[a.conversa] === resp) delete M.respostas[a.conversa];
+        c.ultima = m; c.ultima_em = m.em;
+        if (M.modo === 'perfil' && M.conversa === a.conversa && M.perfil === a.perfil) {
+          const i = M.msgs.findIndex(x => x.id === m.id);   // o tempo real pode ter chegado antes
+          if (i >= 0) M.msgs[i] = { ...M.msgs[i], anexo: m.anexo }; else M.msgs.push(m);
+          renderResp();
+          renderMsgs('fim');
+        }
+        renderLista();
+      } catch (err) {
+        a.estado = 'pronto';
+        toast(err.codigo ? msgErro(err) : `${msgErro(err)} O áudio continua aqui para tentar de novo.`);
+      }
+      M.enviando = false;
+      renderGravador();
+      if (!toque.matches && !M.audios[a.conversa]) $('#imTexto', body)?.focus();
+    }
+    function irNoAudio(el, s) { TOCADOR.ir(el.dataset.audio, Math.min(Number(el.dataset.dur) - .1, Math.max(0, s))); }
+    function aoTocarAudio(act, b, e) {
+      const c = abertaAtual(), el = b.closest('.im-audio');
+      if (act === 'audio-gravar') return gravarAudio();
+      if (act === 'audio-descartar') { if (c) descartarAudio(c.id); if (!toque.matches) $('#imTexto', body)?.focus(); return; }
+      if (act === 'audio-parar') return c && M.audios[c.id]?.rec?.parar();
+      if (act === 'audio-enviar') return enviarAudio();
+      if (act === 'audio-vel') return TOCADOR.trocarVelocidade();
+      if (act === 'audio-tocar') {
+        if (Object.values(M.audios).some(a => a.estado === 'gravando')) return toast('Termine a gravação antes de ouvir outro áudio.');
+        return tocarAudio(el);
+      }
+      if (act === 'audio-ir') { const r = b.getBoundingClientRect(); irNoAudio(el, (e.clientX - r.left) / r.width * Number(el.dataset.dur)); }
+    }
+    body.addEventListener('keydown', e => {
+      const b = e.target.closest?.('.im-audio-onda');
+      if (!b) return;
+      const el = b.closest('.im-audio'), pos = TOCADOR.id === el.dataset.audio ? TOCADOR.pos : 0;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); irNoAudio(el, pos + (e.key === 'ArrowRight' ? 2 : -2)); }
+      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tocarAudio(el); }
+    });
 
     /* ---------------------------------------------------------------- figurinhas dos jogadores (14/12/2026)
        Como no WhatsApp: cada conta cria as suas (paradas, 512 × 512, até 100 KB) e salva as que recebe,
@@ -1970,11 +2165,12 @@
 
     // Barra "Respondendo a …" acima do campo de mensagem.
     /* Editar mensagem (14/12/2026): só as minhas, até 15 minutos, sem figurinha nem chamado. */
-    const podeEditar = m => !!m && M.modo === 'perfil' && m.minha && !m.apagada && m.tipo !== 'sistema'
+    const podeEditar = m => !!m && M.modo === 'perfil' && m.minha && !m.apagada && m.tipo !== 'sistema' && !ehAudio(m)
       && !especial(semResposta(m.texto)) && Date.now() - new Date(m.em).getTime() < 15 * 60000 - 5000;
     function editarMsg(id) {
       const c = abertaAtual(), m = M.msgs.find(x => x.id === id), ta = $('#imTexto', body);
       if (!c || !ta || !podeEditar(m)) return toast('Só dá para editar as suas mensagens até 15 minutos depois de enviar.');
+      if (M.audios[c.id]) return toast('Envie ou descarte o áudio antes de editar uma mensagem.');
       if (!M.editando) M.rascunhoAntes = ta.value;
       M.editando = { id, conversa: c.id };
       delete M.respostas[c.id];
@@ -2251,6 +2447,7 @@
       if (act !== 'mais-menu') M.menuMais = false;
       try {
         if (act === 'figurinhas') return gavetaFigs();
+        if (act.startsWith('audio-')) return aoTocarAudio(act, b, e);
         if (act === 'tirar-anexo') { const c = abertaAtual(); if (c) tirarAnexo(c.id); return; }
         if (act === 'ver-anexo') { const img = $('img', b); if (img?.getAttribute('src')) verFoto(img, '', true); return; }
         if (act === 'aba-emo') return abaEmo(b.dataset.aba);
@@ -2542,8 +2739,10 @@
         if (c && ev.eventType === 'INSERT') { c.ultima = local; if (!minha) { c.nao_lidas = (c.nao_lidas || 0) + 1; M.digitando = {}; } }
         if (WM.isOpen('imessage')) { renderMsgs(); renderStatus(); marcarLida(); }
       }
-      agendarRecarga();
+      agendarRecarga(semTipo(m.id) ? 150 : undefined);
     }
+    // Anexo que chegou sem dizer se é foto ou áudio: recarrega logo.
+    const semTipo = id => { const a = M.msgs.find(x => x.id === id)?.anexo; return !!a && !a.tipo; };
     function aoChegarGrupo(ev) {
       const m = ev.new || {};
       if (ev.eventType === 'INSERT' && m.tipo !== 'sistema') talvezTremer(m, 'grupo');
@@ -2566,7 +2765,7 @@
         if (m.tipo === 'sistema') carregarLeitura().then(() => { if (WM.isOpen('imessage')) { renderStatus(); renderContato($('.im-main', body)); } });
         if (WM.isOpen('imessage')) { renderMsgs(); renderStatus(); marcarLida(); }
       }
-      agendarRecarga();
+      agendarRecarga(semTipo(m.id) ? 150 : undefined);
     }
     // O outro lado recebeu ou leu: atualiza os tiques na hora.
     function aoLer(ev) {

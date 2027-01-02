@@ -13,6 +13,15 @@
      mapas e artes de páginas fechadas na abertura do celular). Neste documento nada é baixado; as
      imagens só carregam quando a página aparece de fato. */
   try{window.__duoInerte=document.implementation.createHTMLDocument('');}catch(e){}
+  /* Noctes Romanae virou guia (02/01/2027): os links da janela antiga (?abrir=noctes&estudo=…) abrem a aba. */
+  try{
+    var q=new URLSearchParams(location.search);
+    if(q.get('abrir')==='noctes'&&!location.hash){
+      var e=(q.get('estudo')||'').replace(/[^a-z0-9-]/g,'');
+      P.initialHash='#page:noctes'+(e?':'+e:'');
+      history.replaceState(history.state,'',location.pathname+P.initialHash);
+    }
+  }catch(e){}
   /* Login que volta com a sessão no endereço (#access_token=…, usado no login pelo app do Discord):
      o motor do Guia troca qualquer endereço desconhecido por #page:sistema assim que carrega, antes
      de o cliente das contas existir. Guarda aqui e limpa o endereço; principia-online.js usa depois. */

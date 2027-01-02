@@ -1,12 +1,12 @@
 /* Noctes Romanae · textos (01/01/2027)
    As pesquisas que a comunidade publica no fórum do Discord. O crédito é sempre do PERSONAGEM, nunca do jogador.
    Para incluir outra, acrescente um objeto à lista (as mais novas primeiro):
-     id        endereço (?abrir=noctes&estudo=<id>), só letras minúsculas, números e hífen;
+     id        endereço (#page:noctes:<id>), só letras minúsculas, números e hífen;
      titulo, subtitulo (opcional), pesquisa (nome do personagem), assunto (um de ASSUNTOS);
-     resumo    o que aparece no acervo;
-     imagem    opcional: { src, alt, foco }. Sem imagem, a entrada fica só com o texto;
-     curto     true = o texto inteiro aparece no próprio acervo, sem página;
-     html      o texto. Cada <h2> vira um item do índice;
+     resumo    o que aparece na lista do começo, quando há mais de uma pesquisa;
+     imagem    opcional, guardada para a lista; as figuras do texto vão no html (<figure class="nx-fig">);
+     curto     true = nota curta, sem tempo de leitura;
+     html      o texto. Cada <h2> vira um subtítulo da pesquisa;
      fontes    [{ grupo, itens: [[nome, link]] }]. */
 window.NOCTES_ROMANAE = {
   ASSUNTOS: ['Religião', 'Política', 'Guerra', 'Cotidiano', 'Personalidades'],
