@@ -2,7 +2,8 @@
    As pesquisas que a comunidade publica no fórum do Discord. O crédito é sempre do PERSONAGEM, nunca do jogador.
    Para incluir outra, acrescente um objeto à lista (as mais novas primeiro):
      id        endereço (#page:noctes:<id>), só letras minúsculas, números e hífen;
-     titulo, subtitulo (opcional), pesquisa (nome do personagem; vazio = sem crédito por enquanto), assunto (um de ASSUNTOS);
+     titulo, subtitulo (opcional), pesquisa (nome do personagem; vazio = sem crédito por enquanto), tags (uma ou mais de TAGS,
+               as mesmas do fórum; o filtro mostra só as que já têm pesquisa);
      resumo    o que aparece na lista do começo, quando há mais de uma pesquisa;
      imagem    opcional, guardada para a lista; as figuras do texto vão no html (<figure class="nx-fig">);
      curto     true = nota curta, sem tempo de leitura;
@@ -10,14 +11,14 @@
                texto), nx-fig nx-fig--larga (largura toda) e várias dentro de <div class="nx-figs"> (ou nx-figs--3);
      fontes    [{ grupo, itens: [[nome, link]] }]. */
 window.NOCTES_ROMANAE = {
-  ASSUNTOS: ['Religião', 'Política', 'Guerra', 'Cotidiano', 'Arte', 'Personalidades'],
+  TAGS: ['História', 'Figuras históricas', 'Religião & culto', 'Festas & calendário', 'A legião', 'Política & cargos', 'Cotidiano', 'Aparência & moda', 'Cultura & sociedade', 'Arquitetura & lugares', 'Conhecimento', 'Latim & termos'],
   estudos: [
     {
       id: 'comer-fora',
       titulo: 'Comer fora em Roma',
       subtitulo: 'Tabernas, popinas e hospedarias, e quem se sentava nelas',
       pesquisa: 'Miwa Ruriko',
-      assunto: 'Cotidiano',
+      tags: ['Cultura & sociedade', 'Cotidiano'],
       resumo: 'Em cidades como Pompeia, comer na rua era necessidade, não luxo. O que se servia, como era um bar por dentro, quem frequentava e por que os imperadores implicavam com ele.',
       html: `
 <p>Em cidades como Pompeia, comer fora era uma necessidade para boa parte da população, não apenas um luxo. As casas em geral não tinham o necessário pra preparar e comer com segurança em casa, e só uma pequena fração da população podia pagar uma moradia com cozinha e sala de jantar. Por isso a massa comia na rua, e a cidade tem cerca de 160 imóveis que podem ter sido bares e restaurantes, além de várias hospedarias. As estimativas variam conforme a contagem.</p>
@@ -53,7 +54,7 @@ window.NOCTES_ROMANAE = {
       titulo: 'Arte e engenharia da Roma Antiga',
       subtitulo: 'A Hora da Estrela, episódio 2',
       pesquisa: 'Felicity Delyon Leclerc',
-      assunto: 'Arte',
+      tags: ['Cultura & sociedade', 'Arquitetura & lugares'],
       resumo: 'Os quatro estilos de afresco, o realismo das esculturas e a arquitetura dos templos, do jônico de Portunus ao domo do Panteão.',
       html: `
 <p>Bem-vindos outra vez! Esse é o segundo episódio de A Hora da Estrela. Meu nome é Felicity Delyon Leclerc, sou acólita da I Coorte e o assunto que trago hoje é simples, mas muito interessante: a origem de mosaicos, afrescos e esculturas de Roma. Vou tratar também um pouco sobre a arquitetura dos templos.</p>
@@ -126,7 +127,7 @@ window.NOCTES_ROMANAE = {
       titulo: 'A herança musical de Roma',
       subtitulo: 'A Hora da Estrela, episódio 1',
       pesquisa: 'Felicity Delyon Leclerc',
-      assunto: 'Arte',
+      tags: ['Cultura & sociedade', 'Cotidiano'],
       resumo: 'Os instrumentos, de que eram feitos, como os teatros levavam o som até a última fila e o que a música dizia sobre quem a tocava.',
       html: `
 <p>Olá, ouvintes e leitores. Bem-vindos ao podcast A Hora da Estrela. Não, não tem nada a ver com o livro da Clarice Lispector, eu só achei que o nome combinava comigo e decidi usar. Viva o livre-arbítrio, eba. O assunto do primeiro episódio é a herança musical de Roma. Aqui vamos abordar quais eram os instrumentos mais usados, de que eram feitos, a importância da música, dentre outros tópicos. Espero que gostem!</p>
@@ -184,7 +185,7 @@ window.NOCTES_ROMANAE = {
       titulo: 'Sálios',
       subtitulo: 'Os dançarinos-sacerdotes que Roma levava a sério',
       pesquisa: 'Carolina Pereira',
-      assunto: 'Religião',
+      tags: ['Cultura & sociedade', 'Religião & culto'],
       resumo: 'Uma Roma que desconfiava de dança tinha, no coração do seu calendário religioso, um colégio de sacerdotes que dançava em público, armado, todos os anos.',
       imagem: { src: 'assets/principia/noctes/salios.webp', alt: 'Escudo redondo com dois recortes na borda e uma espada apoiada sobre ele', foco: '50% 42%' },
       html: `

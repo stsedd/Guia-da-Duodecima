@@ -122,15 +122,29 @@
   /* ---------- Noctes Romanae: as pesquisas da comunidade (noctes-textos.js) ----------
      Cada estudo é uma seção da aba; os <h2> do texto viram subtítulos dela. */
   const ESTUDOS = window.NOCTES_ROMANAE?.estudos || [];
+  /* Lista do começo, com autor e tags, e o filtro (só as tags que já têm pesquisa, na ordem do fórum). */
+  function noctesLista() {
+    const usadas = (window.NOCTES_ROMANAE.TAGS || []).map(t => [t, ESTUDOS.filter(e => (e.tags || []).includes(t)).length]).filter(([, n]) => n);
+    const botao = (t, rotulo, n, on) => `<button type="button" data-nx-tag="${esc(t)}" aria-pressed="${on}">${esc(rotulo)} <span>${n}</span></button>`;
+    return `<div class="nx-filtro" role="group" aria-label="Filtrar pesquisas por tag">${botao('', 'Todas', ESTUDOS.length, true)}${usadas.map(([t, n]) => botao(t, t, n, false)).join('')}</div>
+<div class="jump-grid nx-lista">${ESTUDOS.map((e, i) => `<a href="#${esc(e.id)}" data-nx-tags="${esc((e.tags || []).join('|'))}"><span>${String(i + 1).padStart(2, '0')}</span><strong>${esc(e.titulo)}</strong><small>${esc(e.resumo || e.subtitulo || '')}</small><div class="nx-cred">${e.pesquisa ? `<b>${esc(e.pesquisa)}</b>` : ''}${(e.tags || []).map(t => `<i>${esc(t)}</i>`).join('')}</div></a>`).join('')}</div>`;
+  }
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest?.('[data-nx-tag]');
+    if (!b) return;
+    const tag = b.getAttribute('aria-pressed') === 'true' ? '' : b.dataset.nxTag;
+    b.parentElement.querySelectorAll('[data-nx-tag]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.nxTag === tag)));
+    b.parentElement.parentElement.querySelectorAll('.nx-lista>a').forEach(a => { a.hidden = !!tag && !a.dataset.nxTags.split('|').includes(tag); });
+  });
   function noctesHTML() {
     return ESTUDOS.map(e => {
       const f = frag(e.html);
       const minutos = Math.max(1, Math.round(f.textContent.trim().split(/\s+/).length / 200));
       f.querySelectorAll('h2').forEach((h, i) => { const n = document.createElement('h3'); n.id = `${e.id}-${i + 1}`; n.append(...h.childNodes); h.replaceWith(n); });
       const fontes = (e.fontes || []).map(g => `<div><h4>${esc(g.grupo)}</h4><ul>${g.itens.map(([t, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a></li>`).join('')}</ul></div>`).join('');
-      return `<section class="section searchable nx" id="${esc(e.id)}" data-title="${esc(e.titulo)}"><div class="section-head"><div><small>${esc(e.assunto)}</small><h2>${esc(e.titulo)}</h2></div></div>
+      return `<section class="section searchable nx" id="${esc(e.id)}" data-title="${esc(e.titulo)}"><div class="section-head"><div><small>${esc((e.tags || []).join(' · '))}</small><h2>${esc(e.titulo)}</h2></div></div>
 ${e.subtitulo ? `<p class="nx-sub">${esc(e.subtitulo)}</p>` : ''}<p class="nx-meta">${e.pesquisa ? `<span>${e.curto ? 'Nota' : 'Pesquisa'} de <b>${esc(e.pesquisa)}</b></span>` : ''}${e.curto ? '' : ` <span>${minutos} min de leitura</span>`}</p>
-<div class="nx-texto${e.curto ? ' is-nota' : ''}">${html([...f.childNodes])}</div>${fontes ? `<div class="nx-fontes"><h3 id="${esc(e.id)}-fontes">Fontes</h3><div>${fontes}</div></div>` : ''}</section>`;
+<div class="nx-texto${e.curto ? ' is-nota' : ''}">${html([...f.childNodes])}</div>${fontes ? `<div class="nx-fontes"><h3 id="${esc(e.id)}-fontes">Fontes</h3><div>${fontes}</div></div>` : ''}<button type="button" class="nx-topo" data-ir-topo>Voltar ao topo <span aria-hidden="true">↑</span></button></section>`;
     }).join('\n');
   }
 
@@ -148,8 +162,7 @@ ${e.subtitulo ? `<p class="nx-sub">${esc(e.subtitulo)}</p>` : ''}<p class="nx-me
     cursus: () => `<div class="about-opening pg-opening"><span>CURSUS HONORUM · ROMA</span><h1>Cursus Honorum.</h1><p>A carreira dentro de Roma: a hierarquia da Legião, da Religio e da Ars Magna, a fama, os cargos de honra, os salários, a economia e os trabalhos.</p></div>`,
     familiares: () => `<div class="about-opening pg-opening"><span>VINCVLA · FAMILIARES</span><h1>Familiares.</h1><p>Companheiros, montarias e vínculos lendários: categorias, fichas, formas de obtenção e limites em missão.</p></div>`,
     'roma-hoje': () => `<div class="about-opening pg-opening"><span>SPQR · HODIE</span><h1>Roma.</h1><p>Como Roma está agora: a trama em andamento, as regras do Acampamento, quem lidera a Legião, as coortes, o período probatório e a vida em Nova Roma.</p></div>`,
-    noctes: () => `<div class="about-opening pg-opening"><span>BIBLIOTHECA · PESQUISAS</span><h1>Noctes Romanae.</h1><p>Estudos, notas e curiosidades sobre a história, a religião e a vida em Roma, escritos por quem vive nela. Uma biblioteca feita aos poucos, pelas mãos dos próprios romanos.</p></div>${ESTUDOS.length > 1 ? `
-<div class="jump-grid">${ESTUDOS.map((e, i) => `<a href="#${esc(e.id)}"><span>${String(i + 1).padStart(2, '0')}</span><strong>${esc(e.titulo)}</strong><small>${esc(e.resumo || e.subtitulo || '')}</small></a>`).join('')}</div>` : ''}`,
+    noctes: () => `<div class="about-opening pg-opening"><span>BIBLIOTHECA · PESQUISAS</span><h1>Noctes Romanae.</h1><p>Estudos, notas e curiosidades sobre a história, a religião e a vida em Roma, escritos por quem vive nela. Uma biblioteca feita aos poucos, pelas mãos dos próprios romanos.</p></div>${ESTUDOS.length > 1 ? noctesLista() : ''}`,
     extras: () => `<div class="about-opening pg-opening"><span>MISCELLANEA</span><h1>Infos Extras e Mecânicas.</h1><p>A passagem do tempo, a Bolsa Décimus, a memória do retorno à Itália, os juramentos a Orcus e a presença dos outros panteões.</p></div>`
   };
 

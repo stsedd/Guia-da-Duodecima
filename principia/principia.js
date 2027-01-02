@@ -1050,6 +1050,14 @@
   }
   new MutationObserver(() => { relabelSectionNav(); groupSectionNav(); updateCrumb(); }).observe($('#sectionNav'), { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
 
+  /* "Início da página" no painel e "Voltar ao topo" no fim das pesquisas da Noctes. */
+  document.addEventListener('click', e => {
+    if (!e.target.closest?.('[data-ir-topo]')) return;
+    $('#sidebar').classList.remove('open'); $('#scrim').classList.remove('show');
+    $('#menuBtn')?.setAttribute('aria-expanded', 'false');
+    $('#toTop').click();
+  });
+
   function updateSections() {
     const n = $$('#sectionNav a[data-section-id]').length;
     $('#osSideCount').textContent = n ? String(n) : '';

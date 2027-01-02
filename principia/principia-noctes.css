@@ -20,6 +20,23 @@
 .content .nx-fontes h3{margin-top:0}
 .content .nx-fontes>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 48px}
 .content .nx-fontes li{font-size:16px;overflow-wrap:anywhere}
+.content .nx-topo{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin-top:30px;padding:0;border:0;background:none;font-family:inherit;font-size:16px;font-weight:600;color:var(--accent-tx);cursor:pointer}
+.content .nx-topo:hover{text-decoration:underline;text-underline-offset:4px}
+.content .nx-topo:focus-visible{outline:2px solid var(--accent-tx);outline-offset:4px}
+/* Lista do começo: filtro por tag e, em cada pesquisa, quem escreveu e as tags */
+.content .nx-filtro{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 26px}
+.content .nx-filtro button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border:1px solid var(--rule-2);border-radius:0;background:none;color:var(--fg-2);font-family:inherit;font-size:14.5px;font-weight:600;line-height:1.2;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.content .nx-filtro button span{font-weight:400;color:var(--fg-3)}
+.content .nx-filtro button:hover{border-color:var(--accent);color:var(--fg)}
+.content .nx-filtro button:focus-visible{outline:2px solid var(--accent-tx);outline-offset:2px}
+.content .nx-filtro button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.content .nx-filtro button[aria-pressed="true"] span{color:inherit}
+.content .nx-lista>a{align-content:center;row-gap:8px}
+.content .nx-lista>a[hidden]{display:none}
+.content .nx-lista>a>span,.content .nx-lista>a::after{grid-row:1/span 3}
+.content .nx-cred{grid-column:2;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:4px;font-size:13px;line-height:1.3;color:var(--fg-2)}
+.content .nx-cred b{margin-right:6px;font-size:14px;color:var(--fg)}
+.content .nx-cred i{padding:3px 8px;border:1px solid currentColor;font-style:normal;color:var(--fg-3)}
 @container (max-width:600px){
   .content .nx-fontes>div{grid-template-columns:minmax(0,1fr)}
   .content .nx-fig{float:none;width:100%;max-width:420px;margin:8px 0 26px}

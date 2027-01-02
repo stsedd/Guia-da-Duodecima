@@ -255,6 +255,11 @@ body.sidebar-collapsed .os-side{visibility:hidden;padding:0;border:0;overflow:hi
 .os-side-title span{color:var(--os-gold)}
 html[data-theme="light"] .os-side-title span{color:#8a6528}
 .os-side-handle{display:none}
+/* Atalho pro começo da página, antes das seções */
+.os-side-top{appearance:none;border:0;background:none;cursor:pointer;text-align:left;flex:none;position:relative;display:block;width:100%;margin-bottom:-13px;padding:7px 10px 7px 38px;border-radius:8px;font:500 12.5px/1.35 var(--os-font-ui);color:var(--os-win-muted);transition:background .15s,color .15s}
+.os-side-top .os-svg{position:absolute;left:18px;top:8px;width:14px;height:14px}
+.os-side-top:hover{background:var(--os-win-soft);color:var(--os-win-ink)}
+.os-side-top:focus-visible{outline:2px solid var(--os-red-hi);outline-offset:-2px}
 .os-secnav{display:grid;gap:1px;counter-reset:sec}
 .os-secnav a{position:relative;display:block;padding:7px 10px 7px 38px;border-radius:8px;font:500 12.5px/1.35 var(--os-font-ui);color:var(--os-win-muted);text-decoration:none;counter-increment:sec;transition:background .15s,color .15s}
 .os-secnav a::after{content:counter(sec,upper-roman);position:absolute;left:8px;top:8px;width:24px;font:600 9.5px/1.4 var(--os-font-roman);color:var(--os-win-muted);opacity:.65;text-align:right}
@@ -265,7 +270,7 @@ html[data-theme="light"] .os-side-title span{color:#8a6528}
 .os-secnav .sidebar-divider{height:1px;margin:8px 10px;background:var(--os-win-line)}
 .os-secnav .os-secnav-group{display:flex;align-items:center;gap:8px;margin:12px 0 3px;padding:0 10px;font:600 9px/1.2 var(--os-font-roman);letter-spacing:.2em;text-transform:uppercase;color:var(--os-gold)}
 .os-secnav .os-secnav-group::after{content:"";flex:1;height:1px;background:var(--os-win-line)}
-.os-secnav .os-secnav-group:first-child{margin-top:2px}
+.os-secnav .os-secnav-group:first-child{margin-top:12px}
 html[data-theme="light"] .os-secnav .os-secnav-group{color:#8a6528}
 .os-side-cta{appearance:none;border:0;width:100%;text-align:left;cursor:pointer;font:inherit;position:relative;display:block;margin-top:auto;padding:14px 14px 13px;border-radius:12px;text-decoration:none;color:#fff;background:linear-gradient(150deg,#c0101f,#7a0008 70%);box-shadow:0 10px 24px rgba(120,0,10,.28);overflow:hidden;transition:transform .25s var(--os-spring)}
 .os-side-cta::after{content:"";position:absolute;right:-26px;bottom:-30px;width:110px;height:110px;background:url('../assets/principia/brand/mark-white-128.webp') center/contain no-repeat;opacity:.13;transform:rotate(-12deg)}
@@ -658,6 +663,8 @@ html[data-boot="short"] .os-boot-meter{justify-items:center}
   .os-side-handle{display:block;width:42px;height:5px;margin:4px auto 6px;border-radius:5px;background:var(--os-win-line);flex:none}
   .os-secnav a{padding:11px 10px 11px 40px;font-size:14px}
   .os-secnav a::after{top:12px}
+  .os-side-top{padding:11px 10px 11px 40px;font-size:14px}
+  .os-side-top .os-svg{top:13px}
   .os-scrim{display:block;position:fixed;inset:0;z-index:55;background:rgba(6,2,3,.5);opacity:0;pointer-events:none;transition:opacity .3s}
   .os-scrim.show{opacity:1;pointer-events:auto}
   .os-totop{right:16px;bottom:calc(var(--sab) + 16px)}
