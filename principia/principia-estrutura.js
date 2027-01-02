@@ -433,7 +433,7 @@ ${e.subtitulo ? `<p class="nx-sub">${esc(e.subtitulo)}</p>` : ''}<p class="nx-me
       const f = frag(G[page].html);
       for (const sec of topSections(f)) {
         if (page === 'deuses' && sec.id.startsWith('deus-')) continue;
-        out.push({ page, anchor: sec.id, deity: null, title: visibleTitle(sec), text: textOf(sec).slice(0, page === 'noctes' ? 20000 : 8000) });
+        out.push({ page, anchor: sec.id, deity: null, title: visibleTitle(sec), text: textOf(sec).slice(0, page === 'noctes' ? 60000 : 8000) });
         sec.querySelectorAll('details[id], article[id], div[id]').forEach(el => {
           const t = el.querySelector('summary, h3, h4, strong');
           if (!t) return;

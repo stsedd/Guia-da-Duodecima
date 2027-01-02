@@ -12,10 +12,19 @@
 .content .nx-fig img{width:100%;height:auto}
 .content .nx-fig figcaption{margin-top:10px;font-size:14px;line-height:1.5;color:var(--fg-3)}
 .content .nx-fig--larga{float:none;clear:both;width:100%;margin:10px 0 34px}
+.content .nx-fig--solta{float:none;clear:both;width:100%;max-width:var(--nx-w,560px);margin:10px 0 34px}
 .content .nx-figs{clear:both;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 24px;align-items:start;margin:12px 0 34px}
 .content .nx-figs--3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .content .nx-figs>.nx-fig{float:none;width:auto;max-width:none;margin:0}
 .content .nx-texto blockquote{clear:both;max-width:22ch;margin:0;padding:24px 0 0;border:0;background:none;font:400 clamp(32px,4.5cqi,50px)/1.15 var(--f-cond);color:var(--accent-tx)}
+/* Fonte no fim de cada trecho, observações e citações do texto */
+.content .nx-ref{max-width:64ch;margin:-8px 0 26px;padding:0}
+.content .nx-texto .nx-ref p{margin:0;font-size:15px;line-height:1.55;color:var(--fg-3);overflow-wrap:anywhere}
+.content .nx-texto .nx-ref+.nx-ref{margin-top:-16px}
+.content .nx-cit{max-width:64ch;margin:4px 0 24px;padding-left:22px;border-left:2px solid var(--accent)}
+.content .nx-texto .nx-cit p{margin:0;font-style:italic;color:var(--fg)}
+.content .nx-texto ul{display:flow-root;max-width:64ch;margin:0 0 24px;padding-left:22px;font-size:18px;line-height:1.7;color:var(--fg-2)}
+.content .nx-texto li{margin:0 0 8px}
 .content .nx-fontes{margin-top:40px;padding-top:24px;border-top:4px solid var(--accent)}
 .content .nx-fontes h3{margin-top:0}
 .content .nx-fontes>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 48px}
