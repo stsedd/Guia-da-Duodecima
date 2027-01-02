@@ -22,7 +22,9 @@
         : tipo === 'compound' && sub ? `Legado composto de ${g.name} e ${sub.name}`
         : `Prole de ${g?.name || '—'}`;
       const rank = (S.D.roma?.legionRanks || []).find(r => r.id === s.roma?.legionRank);
-      const cargo = (rank?.id === 'outro' || s.roma?.religioRank === 'outro') ? String(s.roma?.customRank || '').trim() : rank?.id ? rank.name : '';
+      // As carreiras não se acumulam: quem tem patente na Ars Magna mostra essa.
+      const ars = (S.D.roma?.arsRanks || []).find(r => r.id && r.id === s.roma?.arsRank);
+      const cargo = (rank?.id === 'outro' || s.roma?.religioRank === 'outro') ? String(s.roma?.customRank || '').trim() : ars ? ars.name : rank?.id ? rank.name : '';
       const banda = M.fameBand();
       return {
         nome: s.name || 'Personagem', linhagem, coorte: s.roma?.cohort || '', cargo,

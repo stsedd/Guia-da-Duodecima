@@ -378,8 +378,9 @@
               <div class="fg-form">
                 <label class="fg-field"><span>Patente na Legião</span>${sel(p + '.legionRank', D.roma.legionRanks || [], r.legionRank)}</label>
                 <label class="fg-field"><span>Patente na Religio</span>${sel(p + '.religioRank', D.roma.religioRanks || [], r.religioRank)}</label>
-                <label class="fg-field fg-wide"><span>Outro cargo</span><input data-a="campo" data-render data-path="${p}.customRank" value="${esc(r.customRank || '')}" placeholder="Opcional"></label>
+                <label class="fg-field"><span>Patente na Ars Magna</span>${sel(p + '.arsRank', D.roma.arsRanks || [], r.arsRank)}</label>
                 <label class="fg-field"><span>Coorte</span>${seletorCoorte(r.cohort)}</label>
+                <label class="fg-field fg-wide"><span>Outro cargo</span><input data-a="campo" data-render data-path="${p}.customRank" value="${esc(r.customRank || '')}" placeholder="Opcional"></label>
                 <label class="fg-field"><span>Situação de cidadania</span><input data-a="campo" data-path="${p}.citizenship" value="${esc(r.citizenship || '')}" placeholder="Cidadão, estrangeiro…"></label>
                 <label class="fg-field"><span>Anos de serviço</span><input type="number" min="0" step="1" data-a="campo" data-tipo="int" data-path="${p}.legionYears" value="${Number(r.legionYears) || 0}"></label>
                 <label class="fg-field"><span>Marcas de serviço</span><input type="number" min="0" step="1" data-a="campo" data-tipo="int" data-path="${p}.serviceMarks" value="${Number(r.serviceMarks) || 0}"></label>

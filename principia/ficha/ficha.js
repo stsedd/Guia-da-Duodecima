@@ -805,6 +805,7 @@
       const fama = M.fameTotal();
       const banda = M.fameBand();
       const rank = (S.D.roma?.legionRanks || []).find(r => r.id === s.roma?.legionRank);
+      const ars = (S.D.roma?.arsRanks || []).find(r => r.id && r.id === s.roma?.arsRank);
       // "Outro / acima disso" é só a opção da lista: o cargo de verdade é o que foi escrito em "Outro cargo".
       const cargoProprio = (rank?.id === 'outro' || s.roma?.religioRank === 'outro') ? String(s.roma?.customRank || '').trim() : '';
       // Nível muda o tempo todo no servidor: fica à mão, com − / + e campo para digitar.
@@ -819,6 +820,7 @@
         s.roma?.rebentoApproved ? '<span class="fg-chip fg-chip--gold">Rebento de Roma</span>' : '',
         banda?.name && fama ? `<span class="fg-chip">${esc(banda.name)} · ${sinal(fama)} fama</span>` : '',
         rank?.id && rank.id !== 'outro' ? `<span class="fg-chip">${esc(rank.name)}</span>` : '',
+        ars ? `<span class="fg-chip">${esc(ars.name)} · Ars Magna</span>` : '',
         cargoProprio ? `<span class="fg-chip">${esc(cargoProprio)}</span>` : '',
         s.roma?.cohort ? `<span class="fg-chip">${esc(s.roma.cohort)}</span>` : '',
         s.player ? `<span class="fg-chip">Jogador(a): ${esc(s.player)}</span>` : '',

@@ -306,6 +306,12 @@ const BASE_ROMA = {
     {id:'centuriao',name:'Centurião',salary:50,detail:'50 denários.'},
     {id:'outro',name:'Outro / acima disso',salary:null,detail:'Registre manualmente abaixo.'}
   ],
+  arsRanks: [
+    {id:'',name:'Nenhum / não informado',salary:null},
+    {id:'aprendiz',name:'Aprendiz',salary:25,detail:'25 denários.'},
+    {id:'magista',name:'Magista',salary:35,detail:'35 denários; exige ao menos o 3º círculo.'},
+    {id:'reitor',name:'Reitor',salary:70,detail:'70 denários; exige ao menos o 7º círculo e ser Rebento de Roma.'}
+  ],
   religioRanks: [
     {id:'',name:'Nenhum / não informado',salary:null},
     {id:'acolito',name:'Acólito',salary:22,detail:'22 denários.'},
