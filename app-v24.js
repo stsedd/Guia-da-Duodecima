@@ -432,6 +432,8 @@
           jump='auto';
         }
         if(target.matches('details'))target.open=true;
+        // Longe demais, deslizar montaria a página inteira pelo caminho: vai direto.
+        if(jump==='smooth'&&Math.abs(target.getBoundingClientRect().top)>innerHeight*4)jump='auto';
         target.scrollIntoView({behavior:jump,block:target.matches('details')?'center':'start'});didNavigate=true;
       }
     }
@@ -494,6 +496,7 @@
   function doSearch(rawQuery){
     const q=norm(rawQuery.trim()); if(q.length<2){closeSearch();return;}
     // Sinônimos, correção de digitação e ordem dos resultados: principia/principia-busca.js.
+    void window.GUIA_SEARCH; // termina o índice, se ainda estiver pendente
     if(window.GuiaBusca){const r=window.GuiaBusca.buscar(searchIndex,rawQuery);paintSearch(r.itens,r.termos,r.aviso);return;}
     const tokens=q.split(/\s+/).filter(Boolean);const found=[];
     for(const item of searchIndex){
@@ -537,7 +540,7 @@
   menuBtn?.addEventListener('click',()=>{const open=sidebar.classList.toggle('open');scrim.classList.toggle('show',open);menuBtn.setAttribute('aria-expanded',open?'true':'false')});
   scrim.addEventListener('click',closeMenu);
   if(sidebarCollapse){let stored=false;try{stored=localStorage.getItem('guia_sidebar_collapsed')==='1'}catch{}document.body.classList.toggle('sidebar-collapsed',stored);sidebarCollapse.textContent=stored?'›':'‹';sidebarCollapse.setAttribute('aria-expanded',stored?'false':'true');sidebarCollapse.addEventListener('click',()=>{const v=document.body.classList.toggle('sidebar-collapsed');sidebarCollapse.textContent=v?'›':'‹';sidebarCollapse.setAttribute('aria-expanded',v?'false':'true');try{localStorage.setItem('guia_sidebar_collapsed',v?'1':'0')}catch{}});}
-  if(toTop){toTop.addEventListener('click',()=>scrollTo({top:0,behavior:'smooth'}));}
+  if(toTop){toTop.addEventListener('click',()=>{if(scrollY>innerHeight*4)scrollTo({top:innerHeight*2,behavior:'instant'});scrollTo({top:0,behavior:'smooth'});});}
   mobileSectionSelect?.addEventListener('change',()=>navigateAnchor(mobileSectionSelect.value,{historyMode:'push'}));
 
   search.addEventListener('input',()=>doSearch(search.value));

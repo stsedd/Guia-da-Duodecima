@@ -158,13 +158,17 @@
     saveRoot('crafting',root);
   }
 
+  // Calculado depois, uma vez só (principia-early.js).
   function rebuildSearch(){
+    if(window.GUIA_BUSCA_DEPOIS)window.GUIA_BUSCA_DEPOIS(montarBusca,true);else window.GUIA_SEARCH=montarBusca();
+  }
+  function montarBusca(){
     const out=[];
     for(const [page,obj] of Object.entries(window.GUIA_CONTENT||{})){
       const root=(window.__duoInerte||document).createElement('div');root.innerHTML=obj.html;
       root.querySelectorAll('.searchable[id]').forEach(el=>out.push({page,anchor:el.id,deity:el.closest('.deity-detail')?.id||null,title:el.dataset.title||el.querySelector('h2,h3,summary')?.textContent.trim()||el.id,text:el.textContent.replace(/\s+/g,' ').trim()}));
     }
-    window.GUIA_SEARCH=out;
+    return out;
   }
 
   function keepCombatEyebrow(){

@@ -766,14 +766,22 @@
     revealIO?.disconnect();
     revealIO = null;
     if (reduced() || !('IntersectionObserver' in window)) return;
-    const sr = scroller.getBoundingClientRect();
-    const limit = sr.top + scroller.clientHeight * 1.02;
+    // As posições vêm do próprio observador: medir cada seção aqui obrigava o navegador a montar a página inteira.
+    const vistos = new WeakSet();
     revealIO = new IntersectionObserver(entries => {
-      for (const en of entries) if (en.isIntersecting) { en.target.classList.add('is-in'); revealIO?.unobserve(en.target); }
+      for (const en of entries) {
+        const el = en.target;
+        if (!vistos.has(el)) {
+          vistos.add(el);
+          const quadro = en.rootBounds;
+          if (quadro && en.boundingClientRect.top > quadro.top + scroller.clientHeight * 1.02) el.classList.add('os-reveal');
+          else revealIO?.unobserve(el);
+        } else if (en.isIntersecting) { el.classList.add('is-in'); revealIO?.unobserve(el); }
+      }
     }, { root: scroller, rootMargin: '0px 0px -8% 0px', threshold: 0 });
     for (const el of content.children) {
-      if (!el.matches('.section,section,.rules-section,.paper-card') || el.hidden) continue;
-      if (el.getBoundingClientRect().top > limit) { el.classList.add('os-reveal'); revealIO.observe(el); }
+      if (el.hidden || el.classList.contains('is-in') || !el.matches('.section,section,.rules-section,.paper-card')) continue;
+      revealIO.observe(el);
     }
   }
 
@@ -1084,10 +1092,10 @@
   /* Segurança: ao parar de rolar, nada que já passou pela tela fica escondido. */
   let revealSweepT = 0;
   function revealSweep() {
-    const bottom = scroller.getBoundingClientRect().bottom;
-    for (const el of content.querySelectorAll(':scope > .os-reveal:not(.is-in)')) {
-      if (el.getBoundingClientRect().top < bottom) { el.classList.add('is-in'); revealIO?.unobserve(el); }
-    }
+    // Tudo que vem antes da última seção já mostrada também passou pela tela.
+    const todas = [...content.querySelectorAll(':scope > .os-reveal')];
+    const ultima = todas.findLastIndex ? todas.findLastIndex(el => el.classList.contains('is-in')) : todas.map(el => el.classList.contains('is-in')).lastIndexOf(true);
+    for (const el of todas.slice(0, Math.max(0, ultima))) if (!el.classList.contains('is-in')) { el.classList.add('is-in'); revealIO?.unobserve(el); }
   }
   let progFrame = 0;
   // --progress fica só na barra: uma variável na janela inteira obrigava o navegador a recalcular o estilo

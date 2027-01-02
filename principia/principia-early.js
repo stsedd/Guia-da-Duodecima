@@ -83,6 +83,26 @@
      window.GUIA_SEARCH por listas novas, e o motor continuava pesquisando na primeira (por isso a
      busca mostrava textos antigos). Aqui a primeira lista é atualizada no lugar a cada troca. */
   var searchRef=null;
+  /* O índice é caro (relê o Guia inteiro) e cada camada refazia o seu durante a abertura. Agora elas só
+     deixam a receita (GUIA_BUSCA_DEPOIS); a conta é feita uma vez, com o navegador ocioso ou na hora em
+     que alguém pesquisar. Uma receita completa substitui as anteriores; a parcial parte do que já existe. */
+  var receitas=[],semKits=false,ocioso=0;
+  function emDia(){
+    if(receitas.length){var r=receitas;receitas=[];for(var i=0;i<r.length;i++){try{window.GUIA_SEARCH=r[i]();}catch(e){console.warn('[Guia] Falha ao montar o índice de busca.',e);}}}
+    if(semKits){semKits=false;comKits(searchRef);}
+  }
+  function quandoOcioso(fn,ms){if(window.requestIdleCallback)requestIdleCallback(fn,{timeout:ms});else setTimeout(function(){fn(null);},200);}
+  function aquecer(){
+    clearTimeout(ocioso);
+    ocioso=setTimeout(function passo(){
+      quandoOcioso(function(d){
+        var K=window.KitsArvore;
+        if(K&&K.aquecer&&!K.aquecer(d)){passo();return;}
+        emDia();
+      },4000);
+    },3500);
+  }
+  window.GUIA_BUSCA_DEPOIS=function(fn,completa){receitas=completa?[fn]:receitas.filter(function(x){return x!==fn;}).concat(fn);aquecer();};
   /* Cartas dos kits: a página Deuses só monta o kit do deus aberto (kits-arvore.js), então as
      habilidades entram no índice a partir dos dados, sem duplicar as que já estiverem lá. */
   function comKits(arr){
@@ -95,14 +115,14 @@
   }
   try{
     Object.defineProperty(window,'GUIA_SEARCH',{configurable:true,enumerable:true,
-      get:function(){return searchRef;},
+      get:function(){emDia();return searchRef;},
       set:function(v){
-        if(!Array.isArray(v)||!Array.isArray(searchRef)){searchRef=v;comKits(searchRef);return;}
-        if(v===searchRef){comKits(searchRef);return;}
+        if(!Array.isArray(v)||!Array.isArray(searchRef)){searchRef=v;semKits=true;return;}
+        if(v===searchRef){semKits=true;return;}
         var copy=v.slice();
         searchRef.length=0;
         for(var i=0;i<copy.length;i++)searchRef.push(copy[i]);
-        comKits(searchRef);
+        semKits=true;
       }
     });
   }catch(err){console.warn('[Guia] Não foi possível acompanhar o índice de busca.',err);}

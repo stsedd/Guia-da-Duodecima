@@ -469,20 +469,35 @@
     for (let n = w.nextNode(); n; n = w.nextNode()) { const t = n.nodeValue.trim(); if (t) partes.push(t); }
     return partes.join(' ').replace(/\s+/g, ' ');
   }
-  function indice() {
-    if (indiceCache) return indiceCache;
-    const doc = document.implementation.createHTMLDocument('');   // documento inerte: nada é baixado
-    const out = [];
-    for (const [, g] of GUARDADOS) {
-      const box = doc.createElement('div');
+  const INERTE = document.implementation.createHTMLDocument('');   // documento inerte: nada é baixado
+  const fichasDe = g => {
+    if (!g.idx) {
+      const out = g.idx = [];
+      const box = INERTE.createElement('div');
       box.innerHTML = g.h;
       box.querySelectorAll('.kt-carta[id]').forEach(c => out.push({ page: 'deuses', anchor: c.id, deity: g.secId || null, title: c.dataset.title || c.querySelector('.kt-nome')?.textContent.trim() || c.id, text: textoSeparado(c).replace(/\bCD\b/g, 'DT').slice(0, 4000) }));
     }
+    return g.idx;
+  };
+  function indice() {
+    if (indiceCache) return indiceCache;
+    const out = [];
+    for (const [, g] of GUARDADOS) out.push(...fichasDe(g));
     return (indiceCache = out);
+  }
+  // Prepara o índice aos poucos, um deus por vez, enquanto sobrar tempo no quadro. Devolve true ao terminar.
+  function aquecer(prazo) {
+    for (const [, g] of GUARDADOS) {
+      if (g.idx) continue;
+      fichasDe(g);
+      if (!prazo || prazo.timeRemaining() < 8) return false;
+    }
+    return true;
   }
 
   window.KitsArvore = {
     usar,
+    aquecer,
     html(coreDeus, core, secId) {
       if (core?.kits) usar(core.kits);
       if (!KITS) return null;

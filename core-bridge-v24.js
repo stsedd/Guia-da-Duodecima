@@ -249,7 +249,11 @@ const acessoGuia = (d, core) => ACESSO_GUIA[(core?.kits?.deities || []).find(k =
     box.insertAdjacentHTML('beforeend',kits.map(d=>renderDeityDetail(d,core,fallbackSections.get(d.id))).join(''));
     saveRoot('deuses',box);
   }
+  // Calculado depois, uma vez só (principia-early.js).
   function rebuildSearch(){
+    if(window.GUIA_BUSCA_DEPOIS)window.GUIA_BUSCA_DEPOIS(montarBusca,true);else window.GUIA_SEARCH=montarBusca();
+  }
+  function montarBusca(){
     const out=[];
     for(const [page,obj] of Object.entries(window.GUIA_CONTENT)){
       const root=(window.__duoInerte||document).createElement('div');root.innerHTML=obj.html;
@@ -259,7 +263,7 @@ const acessoGuia = (d, core) => ACESSO_GUIA[(core?.kits?.deities || []).find(k =
         out.push({page,anchor:el.id,deity:deity?.id||null,title,text:el.textContent.replace(/\s+/g,' ').trim()});
       });
     }
-    window.GUIA_SEARCH=out;
+    return out;
   }
   function patchTalentEnhancerCompatibility(){window.GUIA_CORE_PATCHED=true;}
   function updateCoreStatus(){

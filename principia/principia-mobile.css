@@ -6,7 +6,6 @@
 
 /* ---------- Fase 1 · desempenho: efeitos fixos no celular ---------- */
 @media (max-width:759px){
-  .os-wall-grain{animation:none}
   .os-home-search{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(25,10,13,.74)!important}
   .os-dock{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(24,8,11,.86)!important}
   .content .kt-lazy{min-height:240px;display:grid;place-items:center;color:var(--fg-3);font:500 14px/1.4 var(--f-body,Inter,sans-serif)}

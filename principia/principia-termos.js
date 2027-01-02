@@ -24,7 +24,7 @@
 
   /* ---------- Glossário (montado do conteúdo do Guia quando ele existe) ---------- */
   let glossario = null, regex = null;
-  function frag(html) { const d = document.createElement('div'); d.innerHTML = html || ''; return d; }
+  function frag(html) { const d = (window.__duoInerte || document).createElement('div'); d.innerHTML = html || ''; return d; }
   function trechoDe(el, max = 520) {
     if (!el) return '';
     const partes = [];

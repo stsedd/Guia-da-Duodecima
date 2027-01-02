@@ -80,7 +80,7 @@ html.os-html body.os-body{margin:0;background:var(--os-desk)!important;color:var
 .os-wall{position:fixed;inset:0;z-index:0;overflow:hidden;background:#7d0008;pointer-events:none}
 .os-wall-art{position:absolute;inset:-28px;background:#7d0008 url('../assets/principia/wallpaper-spqr.webp') center/cover no-repeat;transform:translate3d(var(--px,0px),var(--py,0px),0) scale(1.03);transition:transform .9s var(--os-out),filter .6s;will-change:transform}
 .os-wall-art::after{content:"";position:absolute;left:50%;top:50%;width:min(46vmin,420px);aspect-ratio:1;transform:translate(-50%,-52%);background:url('../assets/principia/brand/mark-white-512.webp') center/contain no-repeat;opacity:0;transition:opacity .6s}
-.os-wall-grain{position:absolute;inset:-60%;opacity:.17;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");animation:os-grain 1.4s steps(6) infinite}
+.os-wall-grain{position:absolute;inset:0;opacity:.17;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}   /* grão parado: animado, obrigava a tela inteira a ser composta de novo sem parar */
 .os-wall-vignette{position:absolute;inset:0;background:radial-gradient(130% 95% at 50% 44%,transparent 42%,rgba(20,0,3,.5) 100%)}
 html[data-theme="light"] .os-wall-vignette{background:radial-gradient(130% 95% at 50% 44%,transparent 50%,rgba(40,0,6,.32) 100%)}
 html[data-wall="lacre"] .os-wall-art{background:radial-gradient(120% 90% at 50% 40%,#c8101f 0%,#a50009 42%,#4e0007 100%)}
@@ -93,7 +93,6 @@ html[data-cor][data-wall="onix"] .os-wall-art::after{background:var(--os-red-hi)
 /* Imagem do próprio jogador (principia-papel.js guarda no aparelho e preenche --wall-propria). */
 html[data-wall="propria"] .os-wall-art{background:#0b0a0a var(--wall-propria,none) center/cover no-repeat}
 html[data-wall="propria"] .os-wall-art::after{opacity:0}
-@keyframes os-grain{0%{transform:translate(0,0)}17%{transform:translate(-4%,3%)}33%{transform:translate(3%,-5%)}50%{transform:translate(-2%,5%)}67%{transform:translate(5%,1%)}83%{transform:translate(-5%,-2%)}100%{transform:translate(0,0)}}
 
 /* ---------- Barra de menus ---------- */
 .os-bar{position:fixed;z-index:1000;top:0;left:0;right:0;height:var(--os-bar-h);display:flex;align-items:center;gap:2px;padding:0 8px 0 6px;color:var(--os-bar-ink);background:var(--os-bar-bg);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);border-bottom:1px solid var(--os-bar-line);font:500 13px/1 var(--os-font-ui);-webkit-user-select:none;user-select:none}
@@ -135,7 +134,7 @@ html[data-theme="light"] .os-bar .os-mark{background-image:url('../assets/princi
 .os-clock{all:unset;box-sizing:border-box;height:28px;padding:0 9px;border-radius:7px;display:inline-flex;align-items:center;font:600 12.5px/1 var(--os-font-ui);font-variant-numeric:tabular-nums;cursor:pointer;white-space:nowrap}
 .os-clock:hover,.os-clock[aria-expanded="true"]{background:var(--os-bar-hover)}
 .os-clock:focus-visible{outline:2px solid var(--os-focus)}
-@keyframes os-pulse{0%,100%{box-shadow:0 0 0 3px rgba(79,192,108,.18),0 0 8px rgba(79,192,108,.45)}50%{box-shadow:0 0 0 5px rgba(79,192,108,.06),0 0 14px rgba(79,192,108,.75)}}
+@keyframes os-pulse{0%,100%{opacity:1}50%{opacity:.6}}
 
 /* Atalho do iMessage na barra superior */
 .os-bar-btn--msg b{font-weight:600}
@@ -279,6 +278,19 @@ html[data-theme="light"] .os-secnav .os-secnav-group{color:#8a6528}
 .os-side-cta strong{display:block;font:700 17px/1.1 var(--os-font-display)}
 .os-side-cta small{display:block;margin-top:6px;font:500 11.5px/1.3 var(--os-font-ui);opacity:.85}
 .os-scroller{position:relative;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;container-type:inline-size;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:var(--os-win-line) transparent}
+/* Fluidez (02/01/2027): mudar algo fora da leitura (barra de status, migalhas) não recalcula a página inteira,
+   e as seções longe da tela só são montadas quando chegam perto. A altura real fica guardada depois disso. */
+/* A leitura fica fora do fluxo da grade (ocupa a mesma célula): dentro dele, qualquer mudança no menu lateral,
+   como marcar a seção atual ao rolar, refazia o estilo e o layout de toda a página. */
+.os-reader-body{grid-template-rows:minmax(0,1fr)}
+.os-scroller{contain:strict;position:absolute;inset:0;grid-area:1/2/2/3}
+.os-statusbar{contain:strict}
+.os-reader .content>.nx{content-visibility:auto;contain-intrinsic-size:auto var(--nx-alt,6000px)}
+@container (max-width:600px){.os-reader .content>.nx{contain-intrinsic-size:auto var(--nx-alt-cel,9000px)}}
+/* As outras abas têm faixas que passam da borda da seção: só onde o navegador permite essa folga sem cortar. */
+@supports (overflow-clip-margin:80px) and (not (-moz-appearance:none)){
+  .os-reader .content>:is(section,.section):not(.nx){content-visibility:auto;contain-intrinsic-size:auto 1800px;overflow-clip-margin:80px}
+}
 .os-scroller::-webkit-scrollbar{width:10px}
 .os-scroller::-webkit-scrollbar-thumb{background:var(--os-win-line);border-radius:10px;border:3px solid var(--os-win-bg)}
 .os-statusbar{flex:none;height:27px;display:flex;align-items:center;gap:16px;padding:0 14px;border-top:1px solid var(--os-win-line);background:var(--os-win-chrome);font:500 10.5px/1 var(--os-font-mono);color:var(--os-win-muted);white-space:nowrap;overflow:hidden}
@@ -657,6 +669,7 @@ html[data-boot="short"] .os-boot-meter{justify-items:center}
   #pageEyebrow{font-size:8.5px}
   #pageTitle{font:700 18px/1.05 var(--os-font-display);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .os-reader-body{grid-template-columns:minmax(0,1fr)!important}
+  .os-scroller{grid-area:1/1/2/2}
   .os-side{position:fixed;left:0;right:0;bottom:0;z-index:60;max-height:min(78dvh,640px);padding:6px 12px calc(var(--sab) + 16px);border:0;border-radius:22px 22px 0 0;background:var(--os-win-bg);box-shadow:0 -24px 60px rgba(0,0,0,.45);transform:translateY(105%);transition:transform .42s var(--os-out),visibility 0s linear .42s;visibility:hidden!important}
   .os-side.open{transform:none;visibility:visible!important;transition:transform .42s var(--os-out)}
   body.sidebar-collapsed .os-side{padding:6px 12px calc(var(--sab) + 16px);overflow:auto}
@@ -719,7 +732,8 @@ html[data-motion="reduce"] .os-reader .content .os-reveal{opacity:1;transform:no
   .os-reader{position:static!important;display:block!important;visibility:visible!important;opacity:1!important;width:auto!important;height:auto!important;box-shadow:none!important;border-radius:0!important;overflow:visible!important}
   .os-reader .os-titlebar,.os-reader .os-toolbar,.os-reader .os-statusbar,.os-side,.os-totop,.os-splash{display:none!important}
   .os-reader-body{display:block!important}
-  .os-scroller{overflow:visible!important;height:auto!important}
+  .os-scroller{overflow:visible!important;height:auto!important;contain:none!important;position:static!important}
+  .os-reader .content>*{content-visibility:visible!important}
   .os-reader .content .os-reveal{opacity:1!important;transform:none!important}
 }
 

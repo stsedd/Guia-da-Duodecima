@@ -77,6 +77,16 @@
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     let n; while ((n = w.nextNode())) { if (re.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(re, to); re.lastIndex = 0; }
   }
+  // Várias trocas numa passada só: percorrer o texto inteiro a cada regra pesava na abertura.
+  function replaceMany(root, regras) {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let n; while ((n = w.nextNode())) {
+      const antes = n.nodeValue; if (!/\S/.test(antes)) continue;
+      let v = antes;
+      for (const [re, to] of regras) { re.lastIndex = 0; v = v.replace(re, to); re.lastIndex = 0; }
+      if (v !== antes) n.nodeValue = v;
+    }
+  }
   const NUM = ['zero', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez', 'onze', 'doze', 'treze', 'catorze', 'quinze', 'dezesseis', 'dezessete', 'dezoito', 'dezenove', 'vinte'];
   const numero = (n, fem = false) => {
     let w = NUM[n] || String(n);
@@ -144,8 +154,12 @@
       const f = frag(e.html);
       const minutos = Math.max(1, Math.round(f.textContent.trim().split(/\s+/).length / 200));
       f.querySelectorAll('h2').forEach((h, i) => { const n = document.createElement('h3'); n.id = `${e.id}-${i + 1}`; n.append(...h.childNodes); h.replaceWith(n); });
+      // Altura estimada no computador e no celular: o navegador só monta a pesquisa quando ela chega perto da tela.
+      const letras = f.textContent.length + (e.fontes || []).reduce((n, g) => n + g.itens.reduce((m, [t]) => m + t.length, 0), 0);
+      const figs = f.querySelectorAll('.nx-fig--larga,.nx-fig--solta,.nx-figs').length, subs = f.querySelectorAll('h3').length;
+      const alt = (a, b) => Math.round(a * letras + b * figs + 140 * subs + 500);
       const fontes = (e.fontes || []).map(g => `<div><h4>${esc(g.grupo)}</h4><ul>${g.itens.map(([t, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a></li>`).join('')}</ul></div>`).join('');
-      return `<section class="section searchable nx" id="${esc(e.id)}" data-title="${esc(e.titulo)}"><div class="section-head"><div><small>${esc((e.tags || []).join(' · '))}</small><h2>${esc(e.titulo)}</h2></div></div>
+      return `<section class="section searchable nx" id="${esc(e.id)}" data-title="${esc(e.titulo)}" style="--nx-alt:${alt(.46, 600)}px;--nx-alt-cel:${alt(.84, 300)}px"><div class="section-head"><div><small>${esc((e.tags || []).join(' · '))}</small><h2>${esc(e.titulo)}</h2></div></div>
 ${e.subtitulo ? `<p class="nx-sub">${esc(e.subtitulo)}</p>` : ''}<p class="nx-meta">${e.pesquisa ? `<span>${e.curto ? 'Nota' : 'Pesquisa'} de <b>${esc(e.pesquisa)}</b></span>` : ''}${e.curto ? '' : ` <span>${minutos} min de leitura</span>`}</p>
 <div class="nx-texto${e.curto ? ' is-nota' : ''}">${html([...f.childNodes])}</div>${fontes ? `<div class="nx-fontes"><h3 id="${esc(e.id)}-fontes">Fontes</h3><div>${fontes}</div></div>` : ''}<button type="button" class="nx-topo" data-ir-topo>Voltar ao topo <span aria-hidden="true">↑</span></button></section>`;
     }).join('\n');
@@ -391,11 +405,11 @@ ${e.subtitulo ? `<p class="nx-sub">${esc(e.subtitulo)}</p>` : ''}<p class="nx-me
 
   /* Correções que valem para todas as abas. */
   function fixAll(root, page) {
-    // Dificuldade: o Guia passa a usar só DT.
-    replaceText(root, /\bCD\b/g, 'DT');
-    // Praetoria atual: triunvirato; Blume é ex-pretora.
-    replaceText(root, /esposa da Pretora Blume/g, 'esposa da ex-pretora Blume');
-    TYPOS.forEach(([re, to]) => replaceText(root, re, to));
+    replaceMany(root, [
+      [/\bCD\b/g, 'DT'], // Dificuldade: o Guia passa a usar só DT.
+      [/esposa da Pretora Blume/g, 'esposa da ex-pretora Blume'], // Praetoria atual: triunvirato; Blume é ex-pretora.
+      ...TYPOS
+    ]);
     rewriteLinks(root, page);
   }
 
@@ -449,7 +463,19 @@ ${e.subtitulo ? `<p class="nx-sub">${esc(e.subtitulo)}</p>` : ''}<p class="nx-me
   }
 
   /* ---------- Ciclo ---------- */
+  // Devolve o controle ao navegador entre uma aba e outra, para a tela não congelar na remontagem.
+  const respiro = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => r(); c.port2.postMessage(0); });
+  async function runAosPoucos() {
+    const passos = etapas(true);
+    let p; while (!(p = passos.next()).done) await respiro();
+    return p.value;
+  }
   function run(final) {
+    const passos = etapas(final);
+    let p; while (!(p = passos.next()).done);
+    return p.value;
+  }
+  function* etapas(final) {
     buildLoc();
     const cache = {};
     const meta = Object.fromEntries(TABS.map(t => [t.key, t]));
@@ -460,6 +486,7 @@ ${e.subtitulo ? `<p class="nx-sub">${esc(e.subtitulo)}</p>` : ''}<p class="nx-me
       if (needs.some(src => !G[src]?.html)) continue;
       if (!final && OWNED.includes(page)) continue; // as páginas do motor só são reescritas na versão final
       written[page] = compose(page, cache);
+      yield page;
     }
     for (const [page, out] of Object.entries(written)) {
       if (!G[page]) G[page] = { title: meta[page].title, html: out };
@@ -467,7 +494,7 @@ ${e.subtitulo ? `<p class="nx-sub">${esc(e.subtitulo)}</p>` : ''}<p class="nx-me
       G[page].html = out;
       if (OWNED.includes(page)) WROTE[page] = out;
     }
-    if (final) window.GUIA_SEARCH = buildSearch();
+    if (final) { if (window.GUIA_BUSCA_DEPOIS) window.GUIA_BUSCA_DEPOIS(buildSearch); else window.GUIA_SEARCH = buildSearch(); }
     return Object.keys(written);
   }
 
@@ -512,14 +539,14 @@ ${e.subtitulo ? `<p class="nx-sub">${esc(e.subtitulo)}</p>` : ''}<p class="nx-me
       window.DUODECIMA_GUIDE_TALENTS_READY
     ]);
     await settle(80); // deixa as camadas de Nazzano e editorial gravarem suas correções
-    run(true);
+    await runAosPoucos();
     lastSig = signature();
     window.dispatchEvent(new CustomEvent('principia:estrutura'));
     window.dispatchEvent(new PopStateEvent('popstate', { state: history.state }));
     // Rede de segurança: se alguma camada ainda alterar as fontes depois disso, remonta.
     await settle(2200);
     if (signature() !== lastSig) {
-      run(true);
+      await runAosPoucos();
       lastSig = signature();
       window.dispatchEvent(new CustomEvent('principia:estrutura'));
       window.dispatchEvent(new PopStateEvent('popstate', { state: history.state }));
